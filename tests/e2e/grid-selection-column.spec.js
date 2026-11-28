@@ -297,3 +297,18 @@ test("Shift+click on a row's checkbox selects the rows between (issue #567)", as
       .map((cell) => cell.getAttribute("data-row")));
   expect([...new Set(selected)]).toEqual(["1", "2", "3", "4"]);
 });
+
+test("Ctrl/Cmd+click on a cell toggles its row, and a plain click does not (issue #566)", async ({ page }) => {
+  const cell = (row) => page.locator(`opengrid-grid td[data-row="${row}"][data-col="1"]`);
+  const selected = () =>
+    page.evaluate(() =>
+      [...new Set([...document.querySelector("opengrid-grid").shadowRoot.querySelectorAll("tbody tr[aria-selected=true] td[data-row]")]
+        .map((td) => td.getAttribute("data-row")))]);
+  await cell(2).click();
+  expect(await selected()).toEqual([]);
+  await cell(2).click({ modifiers: ["ControlOrMeta"] });
+  await cell(5).click({ modifiers: ["ControlOrMeta"] });
+  expect(await selected()).toEqual(["2", "5"]);
+  await cell(2).click({ modifiers: ["ControlOrMeta"] });
+  expect(await selected()).toEqual(["5"]);
+});

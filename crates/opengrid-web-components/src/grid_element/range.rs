@@ -219,6 +219,13 @@ pub(super) fn press(
     if mouse.button() != 0 || !allowed(host) {
         return;
     }
+    // With the selection column on, `Ctrl`/`Cmd`+click toggles the row (issue
+    // #566): the pointer path to what `Space` does. On a Mac `Ctrl`+click is
+    // the context menu, so there it is `Cmd` alone.
+    if shows_selection(host) && (mouse.meta_key() || (mouse.ctrl_key() && !is_apple())) {
+        toggle_row(host, runtime, cell.row, false);
+        return;
+    }
     if mouse.shift_key() {
         // From where the focus stands (or the range began) to the cell.
         let anchor = {
@@ -238,6 +245,15 @@ pub(super) fn press(
         return;
     }
     begin_drag(host, runtime, cell);
+}
+
+/// Whether this is an Apple platform, where `Ctrl`+click is a right click.
+fn is_apple() -> bool {
+    web_sys::window()
+        .and_then(|window| js_sys::Reflect::get(&window, &"navigator".into()).ok())
+        .and_then(|navigator| js_sys::Reflect::get(&navigator, &"platform".into()).ok())
+        .and_then(|platform| platform.as_string())
+        .is_some_and(|platform| platform.starts_with("Mac") || platform.starts_with("iP"))
 }
 
 /// A drag may begin at `cell`: the old block ends.

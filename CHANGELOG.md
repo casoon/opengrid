@@ -27,6 +27,7 @@ Two things belong in every release entry and are easy to leave out:
 
 ### Fixed
 
+- **Grid:** with `selection`, `Ctrl`/`Cmd`+click on a cell toggles its row (on a Mac `Cmd` alone, as `Ctrl`+click is the context menu); a plain click and `Shift`+click are unchanged ([#566](https://github.com/casoon/opengrid/issues/566)).
 - **Grid:** a header that sorts shows the pointer cursor, the `⋯` menu button has a title ("Column menu"), and a header label that is cut off gets its full text as a title on hover ([#570](https://github.com/casoon/opengrid/issues/570)).
 - **Grid:** with `column-menu`, a right click on a header opens the column menu; until now only `Alt`+`↓` and the `⋯` button did ([#569](https://github.com/casoon/opengrid/issues/569)).
 - **Grid:** `Ctrl`/`Cmd`+`C` on a single focused cell copies it, with the same text the cell menu's `Copy` puts on the clipboard; until now only a marked block was copied by the key ([#568](https://github.com/casoon/opengrid/issues/568)).
