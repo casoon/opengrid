@@ -19,6 +19,18 @@ Two things belong in every release entry and are easy to leave out:
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-11-28
+
+Not yet verified by a screen reader: no pass with assistive technology has been recorded for this
+release ([#5](https://github.com/casoon/opengrid/issues/5)). The keyboard and `axe-core` checks run on
+every change. The new header drags (width, order), the double-click autosize and the `Ctrl`/`Cmd`+click
+on a row were tried with a mouse in Chromium only: not with a finger, not on a Mac, not in WebKit or
+Firefox by hand, and not with assistive technology.
+
+**What breaks:** nothing. The names, attributes, events, parts and custom properties are those of
+0.21.1; one text key is new (`autosizeColumn`). What is different is behaviour: a grid header now
+sorts on a click, and a double-click on its edge fits the column.
+
 ### Added
 
 - **Grid:** a column moves by dragging its header onto another (mouse or pen), with a mark where it lands; it stops at the end of its pinned or unpinned run, as the keys do, which stay ([#565](https://github.com/casoon/opengrid/issues/565)).
