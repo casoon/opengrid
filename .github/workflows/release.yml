@@ -128,3 +128,24 @@ jobs:
           done
           [ "${#args[@]}" -gt 0 ] || { echo "everything is published already"; exit 0; }
           cargo publish --locked "${args[@]}"
+
+  # Publishes the GitHub release once the packages are out, with the matching
+  # CHANGELOG section as release notes.
+  github-release:
+    name: GitHub release
+    needs: [publish-npm, publish-crates]
+    if: startsWith(github.ref_name, 'v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Release notes from CHANGELOG
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v v="$version" '$0 ~ "^## \\[" v "\\]" {f=1; next} f && /^## \[/ {exit} f' CHANGELOG.md > notes.md
+          test -s notes.md
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md
