@@ -9,26 +9,132 @@ use super::*;
 /// value/operator control applies the filter (the clear button keeps its native
 /// click). `Tab`/`Shift+Tab` and any other key are left to the browser: the
 /// roving tabindex makes the browser move focus out of the grid on its own.
+///
+/// The order below is the order of the matrix: the controls around the table,
+/// the popups and editors, and only then the keys of the grid itself. Each
+/// handler answers whether it took the key.
 pub(super) fn on_key_down(event: KeyboardEvent) {
     let Some(root) = current_shadow_root(&event) else {
         return;
     };
+    if handle_columns_key(&root, &event)
+        || handle_filter_key(&root, &event)
+        || handle_outside_key(&root, &event)
+    {
+        return;
+    }
+
+    let Ok(host) = root.host().dyn_into::<HtmlElement>() else {
+        return;
+    };
+    let Some(runtime) = runtime(&host) else {
+        return;
+    };
+    let viewport_rows = viewport_rows(&runtime);
+
+    if handle_popup_key(&host, &event) || handle_editor_key(&host, &runtime, &event) {
+        return;
+    }
+
+    // Everything below is the grid's matrix, and it acts on the *remembered*
+    // active cell — so it may only run for a key pressed inside the table. The
+    // viewport is focusable by mouse (`tabindex="-1"`, so that Firefox does not
+    // make it a tab stop): a click on the blank space under the rows, or on the
+    // empty state's text, focuses it, and `Space` there selected a row, `Enter`
+    // sorted. A key on the viewport itself does what the browser does: scroll.
+    if !target_of(&event).is_some_and(|target| target.closest("table").ok().flatten().is_some()) {
+        return;
+    }
+
+    if handle_menu_key(&host, &runtime, &event) {
+        return;
+    }
+
+    // Column operations live on the header cell and are **keyboard first**:
+    // WCAG 2.5.7 requires that everything reachable by dragging is reachable
+    // without it, so this is the primary way, not a fallback (point 36).
+    // Read the active cell out first: a `borrow()` held across the body makes
+    // the `borrow_mut` inside panic, and a panic in an event handler is a
+    // silently dead key.
+    let active = runtime.borrow().active;
+    // `←` and `→` by what the reader sees (issue #320): in a right-to-left
+    // layout the next cell is on the left, so the two change places — for
+    // moving, for a column's place and width, and for a group or a node.
+    // `Home` and `End` name the row's ends and stay as they are.
+    let pressed = event.key();
+    let sideways = matches!(pressed.as_str(), "ArrowLeft" | "ArrowRight");
+    let key = match pressed.as_str() {
+        "ArrowLeft" if crate::element::is_rtl(&host) => "ArrowRight",
+        "ArrowRight" if crate::element::is_rtl(&host) => "ArrowLeft",
+        other => other,
+    };
+    if handle_column_key(&host, &event, active, key, sideways)
+        || handle_group_key(&host, &event, active, key)
+        || handle_tree_key(&host, &runtime, &event, active, key)
+        || handle_history_key(&host, &event)
+        || handle_action_key(&host, &runtime, &event, active)
+        || handle_refused_key(&host, &runtime, &event, active)
+        || handle_panel_key(&host, &runtime, &event, active)
+    {
+        return;
+    }
+    // `F2` and a typed character open no editor there either; they are left
+    // to the browser, as on any cell that edits nothing.
+    let typed = grid::typed_character(&event.key(), event.ctrl_key(), event.meta_key())
+        .filter(|_| !event.is_composing())
+        .map(str::to_owned);
+    let opens_editor = event.key() == "F2" || typed.is_some();
+    if opens_editor && (is_tree(&host) || (is_grouped(&host) && !editable_group_row(&host, active)))
+    {
+        return;
+    }
+
+    if handle_select_all_key(&host, &runtime, &event)
+        || handle_add_record_key(&host, &runtime, &event, active)
+    {
+        return;
+    }
+
+    handle_navigation_key(
+        &host,
+        &runtime,
+        &event,
+        active,
+        key,
+        viewport_rows,
+        opens_editor,
+        typed.as_deref(),
+    );
+}
+
+/// The element a key was pressed on, if it is one.
+fn target_of(event: &KeyboardEvent) -> Option<Element> {
+    event
+        .target()
+        .and_then(|node| node.dyn_into::<Element>().ok())
+}
+
+/// The column list (issue #101): `Escape` closes it and the focus goes back to its
+/// button.
+fn handle_columns_key(root: &ShadowRoot, event: &KeyboardEvent) -> bool {
     // The column list (issue #101): `Escape` closes it and the focus goes back
     // to its button, which a light-dismissed popover would not do by itself.
     if event.key() == "Escape"
-        && event
-            .target()
-            .and_then(|node| node.dyn_into::<Element>().ok())
+        && target_of(event)
             .and_then(|target| target.closest("[part=\"columns\"]").ok().flatten())
             .is_some()
     {
         event.prevent_default();
-        close_columns(&root, true);
-        return;
+        close_columns(root, true);
+        return true;
     }
-    if let Some(target) = event
-        .target()
-        .and_then(|node| node.dyn_into::<Element>().ok())
+    false
+}
+
+/// A key typed into a filter control is the control's; the operator select, the
+/// operator button and `Enter` are the filter row's own.
+fn handle_filter_key(root: &ShadowRoot, event: &KeyboardEvent) -> bool {
+    if let Some(target) = target_of(event)
         && is_filter_control(&target)
     {
         // The operator select is driven directly: native `<select>` keyboard
@@ -71,7 +177,7 @@ pub(super) fn on_key_down(event: KeyboardEvent) {
         {
             event.prevent_default();
             open_operator_menu(&host, col, event.key() == "ArrowUp");
-            return;
+            return true;
         }
         // A button (the clear control) keeps its native Enter/Space activation.
         if event.key() == "Enter" && !target.tag_name().eq_ignore_ascii_case("button") {
@@ -80,22 +186,24 @@ pub(super) fn on_key_down(event: KeyboardEvent) {
                 apply_filters(&host);
             }
         }
-        return;
+        return true;
     }
+    false
+}
+
+/// The controls around the table keep their own keys: the page's toolbar items,
+/// its presets, and the pager, the toolbar, the chips and the facets.
+fn handle_outside_key(root: &ShadowRoot, event: &KeyboardEvent) -> bool {
     // A menu button of the page's own items opens with the arrows (issue #531).
-    if let Some(target) = event
-        .target()
-        .and_then(|node| node.dyn_into::<Element>().ok())
+    if let Some(target) = target_of(event)
         && let Ok(host) = root.host().dyn_into::<HtmlElement>()
-        && toolbar_items::on_button_key(&host, &event, &target)
+        && toolbar_items::on_button_key(&host, event, &target)
     {
-        return;
+        return true;
     }
     // The segments of the page's presets (issue #532) are a radiogroup: the
     // arrows move and choose, and the rest is the browser's.
-    if let Some(target) = event
-        .target()
-        .and_then(|node| node.dyn_into::<Element>().ok())
+    if let Some(target) = target_of(event)
         && target
             .closest("[part=\"presets\"]")
             .ok()
@@ -103,18 +211,16 @@ pub(super) fn on_key_down(event: KeyboardEvent) {
             .is_some()
     {
         if let Ok(host) = root.host().dyn_into::<HtmlElement>() {
-            presets::on_key(&host, &event, &target);
+            presets::on_key(&host, event, &target);
         }
-        return;
+        return true;
     }
     // The paging buttons sit outside the grid table and keep their **native**
     // keyboard activation: the grid's matrix below would call
     // `prevent_default()` on `Enter` and swallow the click (point 38). The
     // toolbar and the chips of point 65 are the same kind of control, and hit
     // the same trap the first time they were tried.
-    if let Some(target) = event
-        .target()
-        .and_then(|node| node.dyn_into::<Element>().ok())
+    if let Some(target) = target_of(event)
         && target
             .closest(
                 "[part=\"pager\"], [part=\"toolbar\"], [part=\"chips\"], [part=\"facets\"], \
@@ -127,71 +233,58 @@ pub(super) fn on_key_down(event: KeyboardEvent) {
         // are the combobox's below.
         && target.closest("[part=\"search\"]").ok().flatten().is_none()
     {
-        return;
+        return true;
     }
+    false
+}
 
-    let Ok(host) = root.host().dyn_into::<HtmlElement>() else {
-        return;
-    };
-    let Some(runtime) = runtime(&host) else {
-        return;
-    };
-    let viewport_rows = viewport_rows(&runtime);
-
+/// The search field's combobox, the open menus and dialogs, the editors' combobox,
+/// the record form, a cell template, a detail panel, the bulk panel and the paste
+/// preview: each takes its own keys, and the grid's matrix stays out of it.
+fn handle_popup_key(host: &HtmlElement, event: &KeyboardEvent) -> bool {
     // In the search field the keys are the combobox's (point 67).
-    if let Some(target) = event
-        .target()
-        .and_then(|node| node.dyn_into::<Element>().ok())
+    if let Some(target) = target_of(event)
         && target.closest("[part=\"search\"]").ok().flatten().is_some()
     {
-        on_search_key(&host, &event, &target);
-        return;
+        on_search_key(host, event, &target);
+        return true;
     }
 
     // Inside an open menu of the page's toolbar items, the same (issue #531).
-    if let Some(target) = event
-        .target()
-        .and_then(|node| node.dyn_into::<Element>().ok())
+    if let Some(target) = target_of(event)
         && toolbar_items::contains(&target)
     {
-        toolbar_items::on_menu_key(&host, &event, &target);
-        return;
+        toolbar_items::on_menu_key(host, event, &target);
+        return true;
     }
     // Inside an open cell menu the keys are the menu's (issue #524).
-    if let Some(target) = event
-        .target()
-        .and_then(|node| node.dyn_into::<Element>().ok())
+    if let Some(target) = target_of(event)
         && cell_menu::contains(&target)
     {
-        cell_menu::on_menu_key(&host, &event, &target);
-        return;
+        cell_menu::on_menu_key(host, event, &target);
+        return true;
     }
     // Inside an open column menu the keys are the menu's (point 64).
-    if let Some(target) = event
-        .target()
-        .and_then(|node| node.dyn_into::<Element>().ok())
+    if let Some(target) = target_of(event)
         && target
             .closest("[part=\"column-menu\"]")
             .ok()
             .flatten()
             .is_some()
     {
-        on_menu_key(&host, &event, &target);
-        return;
+        on_menu_key(host, event, &target);
+        return true;
     }
     // The quick doors of issue #34: the dialog's and the menu's own keys.
-    if let Some(target) = event
-        .target()
-        .and_then(|node| node.dyn_into::<Element>().ok())
-    {
+    if let Some(target) = target_of(event) {
         if target
             .closest("[part=\"filter-dialog\"]")
             .ok()
             .flatten()
             .is_some()
         {
-            on_dialog_key(&host, &event, &target);
-            return;
+            on_dialog_key(host, event, &target);
+            return true;
         }
         if target
             .closest("[part=\"grouping-menu\"]")
@@ -199,8 +292,8 @@ pub(super) fn on_key_down(event: KeyboardEvent) {
             .flatten()
             .is_some()
         {
-            on_group_menu_key(&host, &event, &target);
-            return;
+            on_group_menu_key(host, event, &target);
+            return true;
         }
         if target
             .closest("[part=\"operator-menu\"]")
@@ -208,110 +301,99 @@ pub(super) fn on_key_down(event: KeyboardEvent) {
             .flatten()
             .is_some()
         {
-            on_operator_menu_key(&host, &event, &target);
-            return;
+            on_operator_menu_key(host, event, &target);
+            return true;
         }
     }
 
     // The combobox of an editor (issue #185) takes its own keys first: the arrows,
     // `Backspace` on its chips, `Enter` on an option.
-    if let Some(target) = event
-        .target()
-        .and_then(|node| node.dyn_into::<Element>().ok())
-        && combo::on_key(&host, &event, &target)
+    if let Some(target) = target_of(event)
+        && combo::on_key(host, event, &target)
     {
-        return;
+        return true;
     }
     // The record form (issue #325) is a modal dialog: its keys are the
     // platform's — `Enter` submits, `Escape` closes — and the grid's matrix
     // stays out of it.
-    if let Some(target) = event
-        .target()
-        .and_then(|node| node.dyn_into::<Element>().ok())
+    if let Some(target) = target_of(event)
         && record::in_dialog(&target)
     {
-        return;
+        return true;
     }
     // A control inside a cell template (issue #317) keeps its own keys, bar
     // `Escape`, which comes back to the cell.
-    if let Some(target) = event
-        .target()
-        .and_then(|node| node.dyn_into::<Element>().ok())
-        && template::on_key(&host, &event, &target)
+    if let Some(target) = target_of(event)
+        && template::on_key(host, event, &target)
     {
-        return;
+        return true;
     }
     // A page's panel under a row (issue #318) keeps its own keys, bar `Escape`.
-    if let Some(target) = event
-        .target()
-        .and_then(|node| node.dyn_into::<Element>().ok())
-        && detail::on_key(&host, &event, &target)
+    if let Some(target) = target_of(event)
+        && detail::on_key(host, event, &target)
     {
-        return;
+        return true;
     }
     // The bulk panel (issue #187) answers `Enter` and `Escape`.
-    if let Some(target) = event
-        .target()
-        .and_then(|node| node.dyn_into::<Element>().ok())
+    if let Some(target) = target_of(event)
         && bulk::in_panel(&target)
     {
-        bulk::on_key(&host, &event, &target);
-        return;
+        bulk::on_key(host, event, &target);
+        return true;
     }
     // The preview of a paste (issue #184) answers `Enter` and `Escape`.
-    if let Some(target) = event
-        .target()
-        .and_then(|node| node.dyn_into::<Element>().ok())
+    if let Some(target) = target_of(event)
         && paste::in_preview(&target)
     {
-        paste::on_preview_key(&host, &event, &target);
-        return;
+        paste::on_preview_key(host, event, &target);
+        return true;
     }
+    false
+}
 
+/// Keys inside an open editor belong to the editor.
+fn handle_editor_key(
+    host: &HtmlElement,
+    runtime: &Rc<RefCell<GridRuntime>>,
+    event: &KeyboardEvent,
+) -> bool {
     // Keys inside an open editor belong to the editor (point 37): `Enter`
     // commits, `Escape` discards, everything else is ordinary typing. The grid
     // matrix below would eat the arrow keys mid-word.
-    if let Some(target) = event
-        .target()
-        .and_then(|node| node.dyn_into::<Element>().ok())
+    if let Some(target) = target_of(event)
         && target.closest("[part=\"editor\"]").ok().flatten().is_some()
     {
         match event.key().as_str() {
             "Enter" => {
                 event.prevent_default();
                 let cell = runtime.borrow().state.editing();
-                let committed = end_edit(&host, true);
+                let committed = end_edit(host, true);
                 // A refused value keeps the editor open: the new row waits.
                 if let Some(cell) = cell
                     && runtime.borrow().state.editing().is_none()
                 {
-                    after_new_row_enter(&host, cell, event.ctrl_key() || event.meta_key());
-                    after_enter_commit(&host, cell, committed, event.shift_key());
+                    after_new_row_enter(host, cell, event.ctrl_key() || event.meta_key());
+                    after_enter_commit(host, cell, committed, event.shift_key());
                 }
             }
             "Escape" => {
                 event.prevent_default();
-                end_edit(&host, false);
+                end_edit(host, false);
             }
             _ => {}
         }
-        return;
+        return true;
     }
+    false
+}
 
-    // Everything below is the grid's matrix, and it acts on the *remembered*
-    // active cell — so it may only run for a key pressed inside the table. The
-    // viewport is focusable by mouse (`tabindex="-1"`, so that Firefox does not
-    // make it a tab stop): a click on the blank space under the rows, or on the
-    // empty state's text, focuses it, and `Space` there selected a row, `Enter`
-    // sorted. A key on the viewport itself does what the browser does: scroll.
-    if !event
-        .target()
-        .and_then(|node| node.dyn_into::<Element>().ok())
-        .is_some_and(|target| target.closest("table").ok().flatten().is_some())
-    {
-        return;
-    }
-
+/// The menus a key opens: a header's column menu, a data cell's menu and a band's,
+/// and `Delete` on a band.
+fn handle_menu_key(
+    host: &HtmlElement,
+    runtime: &Rc<RefCell<GridRuntime>>,
+    event: &KeyboardEvent,
+) -> bool {
     // The column menu opens from its header cell (point 64): `Alt`+`↓`, the
     // way a menu button or a combobox opens, and the two context-menu keys.
     let opens_menu = (event.alt_key() && event.key() == "ArrowDown")
@@ -322,8 +404,8 @@ pub(super) fn on_key_down(event: KeyboardEvent) {
         && let ActiveCell::Header { col } = runtime.borrow().active
     {
         event.prevent_default();
-        open_column_menu(&host, col);
-        return;
+        open_column_menu(host, col);
+        return true;
     }
     // A data cell opens its own menu with the two context-menu keys (issue
     // #524) — not with `Alt`+`↓`, which opens the panel under the row.
@@ -331,8 +413,8 @@ pub(super) fn on_key_down(event: KeyboardEvent) {
     let data_cell = runtime.borrow().active.data();
     if context_key && let Some(cell) = data_cell {
         event.prevent_default();
-        cell_menu::open(&host, cell);
-        return;
+        cell_menu::open(host, cell);
+        return true;
     }
     // A band's cell offers hiding the band (issue #352): in its menu and with
     // `Delete`, which needs no menu.
@@ -340,34 +422,26 @@ pub(super) fn on_key_down(event: KeyboardEvent) {
     if let ActiveCell::Band { col } = band_cell {
         if opens_menu && host.has_attribute(grid::COLUMN_MENU_ATTRIBUTE) {
             event.prevent_default();
-            column_menu::open_band_menu(&host, col);
-            return;
+            column_menu::open_band_menu(host, col);
+            return true;
         }
         if event.key() == "Delete" && !event.ctrl_key() && !event.meta_key() && !event.alt_key() {
             event.prevent_default();
-            hide_band(&host, col);
-            return;
+            hide_band(host, col);
+            return true;
         }
     }
+    false
+}
 
-    // Column operations live on the header cell and are **keyboard first**:
-    // WCAG 2.5.7 requires that everything reachable by dragging is reachable
-    // without it, so this is the primary way, not a fallback (point 36).
-    // Read the active cell out first: a `borrow()` held across the body makes
-    // the `borrow_mut` inside panic, and a panic in an event handler is a
-    // silently dead key.
-    let active = runtime.borrow().active;
-    // `←` and `→` by what the reader sees (issue #320): in a right-to-left
-    // layout the next cell is on the left, so the two change places — for
-    // moving, for a column's place and width, and for a group or a node.
-    // `Home` and `End` name the row's ends and stay as they are.
-    let pressed = event.key();
-    let sideways = matches!(pressed.as_str(), "ArrowLeft" | "ArrowRight");
-    let key = match pressed.as_str() {
-        "ArrowLeft" if crate::element::is_rtl(&host) => "ArrowRight",
-        "ArrowRight" if crate::element::is_rtl(&host) => "ArrowLeft",
-        other => other,
-    };
+/// Column operations on the header and band cells: move, resize, pin.
+fn handle_column_key(
+    host: &HtmlElement,
+    event: &KeyboardEvent,
+    active: ActiveCell,
+    key: &str,
+    sideways: bool,
+) -> bool {
     if (event.ctrl_key() || event.meta_key())
         && sideways
         && let ActiveCell::Header { col } = active
@@ -375,11 +449,11 @@ pub(super) fn on_key_down(event: KeyboardEvent) {
         event.prevent_default();
         let by = if key == "ArrowLeft" { -1 } else { 1 };
         if event.shift_key() {
-            resize_column(&host, col, by * WIDTH_STEP as i32);
+            resize_column(host, col, by * WIDTH_STEP as i32);
         } else {
-            move_column(&host, col, by);
+            move_column(host, col, by);
         }
-        return;
+        return true;
     }
     // A band's cell (issue #319) moves the band as a whole. A band has no
     // width of its own — its columns have — so the resize key does nothing.
@@ -389,9 +463,9 @@ pub(super) fn on_key_down(event: KeyboardEvent) {
     {
         event.prevent_default();
         if !event.shift_key() {
-            move_band(&host, col, if key == "ArrowLeft" { -1 } else { 1 });
+            move_band(host, col, if key == "ArrowLeft" { -1 } else { 1 });
         }
-        return;
+        return true;
     }
     // Pinning lives on the header cell as well (issue #316): one press takes
     // the column one step towards that side — from the other end to not
@@ -403,15 +477,24 @@ pub(super) fn on_key_down(event: KeyboardEvent) {
         && let ActiveCell::Header { col } | ActiveCell::Band { col } = active
     {
         event.prevent_default();
-        step_pin(&host, col, key == "ArrowRight");
-        return;
+        step_pin(host, col, key == "ArrowRight");
+        return true;
     }
+    false
+}
 
+/// A group header opens and closes with `Enter`, `Space` and the arrows.
+fn handle_group_key(
+    host: &HtmlElement,
+    event: &KeyboardEvent,
+    active: ActiveCell,
+    key: &str,
+) -> bool {
     // A group header (point 62): `Enter` and `Space` open and close it, and on
     // its first cell `→` opens and `←` closes — the treegrid keys (F2). `→` on
     // an open group and `←` on a closed one fall through to moving, so nothing
     // is a dead end.
-    if let Some((position, expanded)) = active_group(&host) {
+    if let Some((position, expanded)) = active_group(host) {
         let on_first = matches!(active, ActiveCell::Data(cell) if cell.col == 0);
         let toggles = match key {
             "Enter" | " " => true,
@@ -421,16 +504,27 @@ pub(super) fn on_key_down(event: KeyboardEvent) {
         };
         if toggles && !event.ctrl_key() && !event.meta_key() {
             event.prevent_default();
-            toggle_group(&host, position);
-            return;
+            toggle_group(host, position);
+            return true;
         }
     }
+    false
+}
+
+/// A tree's node: the WAI-ARIA treegrid keys on its first cell.
+fn handle_tree_key(
+    host: &HtmlElement,
+    runtime: &Rc<RefCell<GridRuntime>>,
+    event: &KeyboardEvent,
+    active: ActiveCell,
+    key: &str,
+) -> bool {
     // A tree's node (issue #135), the WAI-ARIA treegrid keys on its first
     // cell: `→` opens a closed node and goes to the first child of an open
     // one; `←` closes an open node and goes to the parent of a closed one or a
     // leaf — so the reader climbs without counting rows. `Enter` and `Space`
     // keep their grid meaning; `Space` selects the node.
-    if let Some((position, entry)) = active_tree(&host)
+    if let Some((position, entry)) = active_tree(host)
         && !event.ctrl_key()
         && !event.meta_key()
     {
@@ -439,8 +533,8 @@ pub(super) fn on_key_down(event: KeyboardEvent) {
         match key {
             "ArrowRight" if on_first && opens && !entry.expanded => {
                 event.prevent_default();
-                toggle_tree(&host, position);
-                return;
+                toggle_tree(host, position);
+                return true;
             }
             "ArrowRight" if on_first && entry.expanded => {
                 event.prevent_default();
@@ -451,14 +545,14 @@ pub(super) fn on_key_down(event: KeyboardEvent) {
                     .and_then(|tree| tree.first_child_of(position));
                 // Still loading: the key waits for the children, not moves on.
                 if let Some(child) = child {
-                    move_to_row(&host, &runtime, child);
+                    move_to_row(host, runtime, child);
                 }
-                return;
+                return true;
             }
             "ArrowLeft" if on_first && entry.expanded => {
                 event.prevent_default();
-                toggle_tree(&host, position);
-                return;
+                toggle_tree(host, position);
+                return true;
             }
             "ArrowLeft" if on_first => {
                 let parent = runtime
@@ -468,13 +562,18 @@ pub(super) fn on_key_down(event: KeyboardEvent) {
                     .and_then(|tree| tree.parent_of(position));
                 if let Some(parent) = parent {
                     event.prevent_default();
-                    move_to_row(&host, &runtime, parent);
-                    return;
+                    move_to_row(host, runtime, parent);
+                    return true;
                 }
             }
             _ => {}
         }
     }
+    false
+}
+
+/// Undo and redo of what the reader did.
+fn handle_history_key(host: &HtmlElement, event: &KeyboardEvent) -> bool {
     // Undo and redo of what the reader did (issue #186): `Ctrl`/`Cmd`+`Z`, and
     // forward with `Shift` or `Ctrl`+`Y`. An open editor has its own, above.
     if (event.ctrl_key() || event.meta_key()) && !event.alt_key() {
@@ -482,20 +581,30 @@ pub(super) fn on_key_down(event: KeyboardEvent) {
             "z" => {
                 event.prevent_default();
                 if event.shift_key() {
-                    history::redo(&host);
+                    history::redo(host);
                 } else {
-                    history::undo(&host);
+                    history::undo(host);
                 }
-                return;
+                return true;
             }
             "y" if event.ctrl_key() => {
                 event.prevent_default();
-                history::redo(&host);
-                return;
+                history::redo(host);
+                return true;
             }
             _ => {}
         }
     }
+    false
+}
+
+/// An action cell: `Enter` and `Space` press its button.
+fn handle_action_key(
+    host: &HtmlElement,
+    runtime: &Rc<RefCell<GridRuntime>>,
+    event: &KeyboardEvent,
+    active: ActiveCell,
+) -> bool {
     // An action cell (issue #189): `Enter` and `Space` press its button.
     if let ActiveCell::Data(cell) = active
         && let Some(index) = cell.col.checked_sub(runtime.borrow().state.schema().len())
@@ -504,14 +613,24 @@ pub(super) fn on_key_down(event: KeyboardEvent) {
         && !event.meta_key()
     {
         event.prevent_default();
-        fire_action(&host, cell.row, index);
-        return;
+        fire_action(host, cell.row, index);
+        return true;
     }
+    false
+}
+
+/// What a grouped grid and a tree refuse: a selection or an edit by position.
+fn handle_refused_key(
+    host: &HtmlElement,
+    runtime: &Rc<RefCell<GridRuntime>>,
+    event: &KeyboardEvent,
+    active: ActiveCell,
+) -> bool {
     // Grouped, a position is a display position: a selection would name
     // headers as well as rows and move on every toggle. So a grouped grid
     // selects and edits by `row-key` (issues #322 and #190), on its data rows
     // only — and without one it does neither.
-    if is_grouped(&host) {
+    if is_grouped(host) {
         let borrowed = runtime.borrow();
         let keyed = keyed(&borrowed);
         // The selection header, or a data row — its cells or its selection
@@ -528,11 +647,11 @@ pub(super) fn on_key_down(event: KeyboardEvent) {
         let refused = match event.key().as_str() {
             " " => !picks,
             // A templated data row's control takes `Enter` first (issue #533).
-            "Enter" if matches!(active, ActiveCell::Data(cell) if template::enter(&host, cell)) => {
+            "Enter" if matches!(active, ActiveCell::Data(cell) if template::enter(host, cell)) => {
                 event.prevent_default();
-                return;
+                return true;
             }
-            "Enter" if matches!(active, ActiveCell::Data(_)) => !editable_group_row(&host, active),
+            "Enter" if matches!(active, ActiveCell::Data(_)) => !editable_group_row(host, active),
             "Enter" => !picks,
             key => {
                 key.eq_ignore_ascii_case("a") && (event.ctrl_key() || event.meta_key()) && !keyed
@@ -540,71 +659,88 @@ pub(super) fn on_key_down(event: KeyboardEvent) {
         };
         if refused {
             event.prevent_default();
-            return;
+            return true;
         }
     }
     // In a tree a node is selected by its key, but an edit would still be
     // reported against a display position: `Enter` on a leaf opens no editor.
-    if is_tree(&host) && event.key() == "Enter" && matches!(active, ActiveCell::Data(_)) {
+    if is_tree(host) && event.key() == "Enter" && matches!(active, ActiveCell::Data(_)) {
         event.prevent_default();
-        return;
+        return true;
     }
+    false
+}
+
+/// The block of cells, the panel under a row, the record form and the bulk panel.
+fn handle_panel_key(
+    host: &HtmlElement,
+    runtime: &Rc<RefCell<GridRuntime>>,
+    event: &KeyboardEvent,
+    active: ActiveCell,
+) -> bool {
     // `Shift`+arrows mark a block of cells; any other key that moves or edits
     // ends it (issue #327).
-    if range::on_key(&host, &runtime, &event, active) {
-        return;
+    if range::on_key(host, runtime, event, active) {
+        return true;
     }
     // `Alt`+`↓` and `Alt`+`↑` open and close the panel under the row (issue #318).
-    if detail::on_key_down(&host, &event, active) {
-        return;
+    if detail::on_key_down(host, event, active) {
+        return true;
     }
     // `Shift`+`F2` opens the record as a form (issue #325).
     if event.key() == "F2"
         && event.shift_key()
         && let ActiveCell::Data(cell) = active
-        && record::applicable(&host, &runtime.borrow(), cell)
+        && record::applicable(host, &runtime.borrow(), cell)
     {
         event.prevent_default();
-        record::open(&host, cell);
-        return;
+        record::open(host, cell);
+        return true;
     }
     // `F2` with rows selected sets one value for all of them (issue #187).
     if event.key() == "F2"
         && let ActiveCell::Data(cell) = active
-        && bulk::applicable(&host, &runtime.borrow())
+        && bulk::applicable(host, &runtime.borrow())
     {
         event.prevent_default();
-        bulk::open(&host, cell.col);
-        return;
+        bulk::open(host, cell.col);
+        return true;
     }
-    // `F2` and a typed character open no editor there either; they are left
-    // to the browser, as on any cell that edits nothing.
-    let typed = grid::typed_character(&event.key(), event.ctrl_key(), event.meta_key())
-        .filter(|_| !event.is_composing())
-        .map(str::to_owned);
-    let opens_editor = event.key() == "F2" || typed.is_some();
-    if opens_editor && (is_tree(&host) || (is_grouped(&host) && !editable_group_row(&host, active)))
-    {
-        return;
-    }
+    false
+}
 
+/// `Ctrl`/`Cmd`+`A` selects every matching row, not only the loaded page.
+fn handle_select_all_key(
+    host: &HtmlElement,
+    runtime: &Rc<RefCell<GridRuntime>>,
+    event: &KeyboardEvent,
+) -> bool {
     // `Ctrl`/`Cmd`+`A` selects every matching row, not only the loaded page —
     // in a tree, every node shown.
     if event.key().eq_ignore_ascii_case("a") && (event.ctrl_key() || event.meta_key()) {
         event.prevent_default();
-        if is_tree(&host) {
-            select_in_tree(&host, &runtime, Tree::select_shown);
-            return;
+        if is_tree(host) {
+            select_in_tree(host, runtime, Tree::select_shown);
+            return true;
         }
-        if is_grouped(&host) || keyed(&runtime.borrow()) {
-            pick_all(&host, &runtime, false);
-            return;
+        if is_grouped(host) || keyed(&runtime.borrow()) {
+            pick_all(host, runtime, false);
+            return true;
         }
         let patches = runtime.borrow_mut().state.select_all();
-        settle_selection(&host, &runtime, patches);
-        return;
+        settle_selection(host, runtime, patches);
+        return true;
     }
+    false
+}
 
+/// `Ctrl`/`Cmd`+`Enter` anywhere in the new row adds the record.
+fn handle_add_record_key(
+    host: &HtmlElement,
+    runtime: &Rc<RefCell<GridRuntime>>,
+    event: &KeyboardEvent,
+    active: ActiveCell,
+) -> bool {
     // `Ctrl`/`Cmd`+`Enter` anywhere in the new row adds the record (issue #183).
     if event.key() == "Enter"
         && (event.ctrl_key() || event.meta_key())
@@ -612,10 +748,24 @@ pub(super) fn on_key_down(event: KeyboardEvent) {
         && runtime.borrow().state.row_kind(cell.row) == RowKind::Draft
     {
         event.prevent_default();
-        add_record(&host);
-        return;
+        add_record(host);
+        return true;
     }
+    false
+}
 
+/// `Enter`, `Space`, `Escape`, the editor's other doors and the keys that move.
+#[allow(clippy::too_many_arguments)]
+fn handle_navigation_key(
+    host: &HtmlElement,
+    runtime: &Rc<RefCell<GridRuntime>>,
+    event: &KeyboardEvent,
+    active: ActiveCell,
+    key: &str,
+    viewport_rows: u64,
+    opens_editor: bool,
+    typed: Option<&str>,
+) {
     match (key, event.ctrl_key()) {
         ("Enter", _) => {
             event.prevent_default();
@@ -625,14 +775,14 @@ pub(super) fn on_key_down(event: KeyboardEvent) {
                 // The selection column's two cells do the same on `Enter` as
                 // on `Space`: there is nothing else they could mean, and a key
                 // that does nothing on a focusable cell is a dead end.
-                ActiveCell::SelectAll => toggle_all(&host, &runtime),
-                ActiveCell::Select { row } => toggle_row(&host, &runtime, row, false),
-                ActiveCell::Header { .. } => activate_header(&host, &runtime, event.shift_key()),
+                ActiveCell::SelectAll => toggle_all(host, runtime),
+                ActiveCell::Select { row } => toggle_row(host, runtime, row, false),
+                ActiveCell::Header { .. } => activate_header(host, runtime, event.shift_key()),
                 // A band sorts nothing: its columns do, each on its own.
                 ActiveCell::Band { .. } => {}
                 ActiveCell::Data(cell) => {
-                    if !template::enter(&host, cell) {
-                        begin_edit(&host, cell, None);
+                    if !template::enter(host, cell) {
+                        begin_edit(host, cell, None);
                     }
                 }
             }
@@ -643,7 +793,7 @@ pub(super) fn on_key_down(event: KeyboardEvent) {
         // Only on a data cell; a header or the selection column takes neither.
         _ if opens_editor => {
             if let ActiveCell::Data(cell) = active {
-                begin_edit(&host, cell, typed.as_deref());
+                begin_edit(host, cell, typed);
                 // Kept only if the editor opened: a read-only cell leaves the
                 // key to the browser. Prevented, the typed character is not
                 // typed a second time into the editor that now has the focus.
@@ -657,37 +807,33 @@ pub(super) fn on_key_down(event: KeyboardEvent) {
             // On a header `Space` sorts, as it always has; on a data cell it
             // now selects the row (point 35). `Shift` extends from the anchor.
             match active {
-                ActiveCell::SelectAll => toggle_all(&host, &runtime),
-                ActiveCell::Select { row } => toggle_row(&host, &runtime, row, event.shift_key()),
+                ActiveCell::SelectAll => toggle_all(host, runtime),
+                ActiveCell::Select { row } => toggle_row(host, runtime, row, event.shift_key()),
                 ActiveCell::Header { .. } => {
-                    activate_header(&host, &runtime, event.shift_key());
+                    activate_header(host, runtime, event.shift_key());
                 }
                 ActiveCell::Band { .. } => {}
                 ActiveCell::Data(cell) => {
-                    toggle_row(&host, &runtime, cell.row, event.shift_key());
+                    toggle_row(host, runtime, cell.row, event.shift_key());
                 }
             }
         }
         ("Escape", _) => {
             event.prevent_default();
-            escape_to_first(&host, &runtime);
+            escape_to_first(host, runtime);
         }
-        ("ArrowUp", _) => move_with_key(&event, &host, &runtime, viewport_rows, GridKey::ArrowUp),
-        ("ArrowDown", _) => {
-            move_with_key(&event, &host, &runtime, viewport_rows, GridKey::ArrowDown)
-        }
-        ("ArrowLeft", _) => {
-            move_with_key(&event, &host, &runtime, viewport_rows, GridKey::ArrowLeft)
-        }
+        ("ArrowUp", _) => move_with_key(event, host, runtime, viewport_rows, GridKey::ArrowUp),
+        ("ArrowDown", _) => move_with_key(event, host, runtime, viewport_rows, GridKey::ArrowDown),
+        ("ArrowLeft", _) => move_with_key(event, host, runtime, viewport_rows, GridKey::ArrowLeft),
         ("ArrowRight", _) => {
-            move_with_key(&event, &host, &runtime, viewport_rows, GridKey::ArrowRight)
+            move_with_key(event, host, runtime, viewport_rows, GridKey::ArrowRight)
         }
-        ("Home", true) => move_with_key(&event, &host, &runtime, viewport_rows, GridKey::CtrlHome),
-        ("End", true) => move_with_key(&event, &host, &runtime, viewport_rows, GridKey::CtrlEnd),
-        ("Home", false) => move_with_key(&event, &host, &runtime, viewport_rows, GridKey::Home),
-        ("End", false) => move_with_key(&event, &host, &runtime, viewport_rows, GridKey::End),
-        ("PageUp", _) => move_with_key(&event, &host, &runtime, viewport_rows, GridKey::PageUp),
-        ("PageDown", _) => move_with_key(&event, &host, &runtime, viewport_rows, GridKey::PageDown),
+        ("Home", true) => move_with_key(event, host, runtime, viewport_rows, GridKey::CtrlHome),
+        ("End", true) => move_with_key(event, host, runtime, viewport_rows, GridKey::CtrlEnd),
+        ("Home", false) => move_with_key(event, host, runtime, viewport_rows, GridKey::Home),
+        ("End", false) => move_with_key(event, host, runtime, viewport_rows, GridKey::End),
+        ("PageUp", _) => move_with_key(event, host, runtime, viewport_rows, GridKey::PageUp),
+        ("PageDown", _) => move_with_key(event, host, runtime, viewport_rows, GridKey::PageDown),
         _ => {}
     }
 }
