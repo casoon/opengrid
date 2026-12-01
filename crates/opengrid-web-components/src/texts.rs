@@ -775,10 +775,12 @@ pub(crate) const KEYS: &[&str] = &[
 /// `gte` is not a word. The wire token stays the option's `value`; only what the
 /// user reads changes.
 pub const DEFAULT_OPERATORS: &[&str] = &[
+    // The exact forms are named for what they add; the ones that ignore case are
+    // the default of a grid and read as plain words (issue #625).
+    "contains (match case)",
+    "starts with (match case)",
     "contains",
     "starts with",
-    "contains (any case)",
-    "starts with (any case)",
     "is",
     "is not",
     "greater than",
@@ -2301,7 +2303,10 @@ mod tests {
     #[test]
     fn operators_read_as_words() {
         let texts = GridTexts::default();
-        assert_eq!(texts.operator(0, "contains"), "contains");
+        // The form that ignores case is the plain word (issue #625), the exact one
+        // says so.
+        assert_eq!(texts.operator(2, "icontains"), "contains");
+        assert_eq!(texts.operator(0, "contains"), "contains (match case)");
         assert_eq!(texts.operator(7, "gte"), "greater or equal");
 
         // A missing or empty label falls back to the token rather than shifting

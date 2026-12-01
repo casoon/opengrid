@@ -144,6 +144,10 @@ pub struct FilterColumnNodes {
     /// its input is typed and read as the scaled number. Known when the
     /// skeleton is built, like `lookup`.
     pub scale: Option<u8>,
+    /// Whether the column's text filters take the capitals as written (issue
+    /// #625): which operator leads its list. Known when the skeleton is built —
+    /// the page's `caseSensitive` for the column, else `filter-case-sensitive`.
+    pub case_sensitive: bool,
 }
 
 /// The nodes of one recycled pool row.
@@ -197,6 +201,10 @@ pub struct GridSkeleton<'a> {
     pub toolbar: bool,
     /// Whether the toolbar has the button of the filter builder (issue #324).
     pub filter_builder: bool,
+    /// The grid's `filter-case-sensitive` (issue #625): whether a text column's
+    /// filters take the capitals as written, where the page's `caseSensitive`
+    /// for the column does not say.
+    pub case_sensitive: bool,
     /// Whether the toolbar has the switch for editing (issue #527), and whether
     /// editing is on now: `Some(pressed)`.
     pub edit_toggle: Option<bool>,

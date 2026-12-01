@@ -263,7 +263,7 @@ test("has no axe violations with toolbar and chips", async ({ page }) => {
 });
 
 // Issue #96: a view writes the whole filter row. A column it does not filter
-// keeps its type's default comparison — "contains" over text — and not the
+// keeps its type's default comparison — "icontains" over text — and not the
 // `eq` every unfiltered entry carries.
 test("a view leaves an unfiltered text column on its default comparison", async ({ page }) => {
   await page.evaluate(() => {
@@ -276,5 +276,5 @@ test("a view leaves an unfiltered text column on its default comparison", async 
     const root = document.querySelector("opengrid-grid").shadowRoot;
     return [1, 2].map((col) => root.querySelector(`[part="filter-operator"][data-col="${col}"]`).dataset.op);
   });
-  expect(ops).toEqual(["contains", "eq"]);
+  expect(ops).toEqual(["icontains", "eq"]);
 });

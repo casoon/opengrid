@@ -192,11 +192,12 @@ export const OpengridGrid = component(
     toolbar: "toolbar",
     columnMenu: "column-menu",
     filterBuilder: "filter-builder",
+    filterCaseSensitive: "filter-case-sensitive",
     selection: "selection",
     density: "density",
     theme: "theme",
   },
-  ["search", "facets", "toolbar", "columnMenu", "filterBuilder", "selection", "addRow", "editLocked", "editToggle"],
+  ["search", "facets", "toolbar", "columnMenu", "filterBuilder", "filterCaseSensitive", "selection", "addRow", "editLocked", "editToggle"],
 );
 
 export const OpengridTable = component(

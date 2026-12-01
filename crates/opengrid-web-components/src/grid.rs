@@ -434,6 +434,10 @@ pub const FILTER_DELAY_ATTRIBUTE: &str = "filter-delay";
 /// `filter-min-chars`: how many characters a text field of the filter row needs
 /// before it filters while typing (issue #571).
 pub const FILTER_MIN_CHARS_ATTRIBUTE: &str = "filter-min-chars";
+/// `filter-case-sensitive`: text filters take the capitals as they are written
+/// (issue #625). Without it they ignore case. A column's `caseSensitive`
+/// leads over it.
+pub const FILTER_CASE_SENSITIVE_ATTRIBUTE: &str = "filter-case-sensitive";
 
 /// The boolean attribute that shows the facet sidebar (point 66).
 ///
@@ -606,6 +610,9 @@ pub const OBSERVED: &[&str] = &[
     // Read when the typing in a filter field rests.
     FILTER_DELAY_ATTRIBUTE,
     FILTER_MIN_CHARS_ATTRIBUTE,
+    // Read when a filter is made: which of the two forms of a text operator is
+    // the first, and what the search and its expression use.
+    FILTER_CASE_SENSITIVE_ATTRIBUTE,
     // CSS alone: the look is `:host([theme=…])` rules (issue #32).
     crate::theme::THEME_ATTRIBUTE,
 ];

@@ -99,6 +99,10 @@ pub enum Problem {
 pub struct Typing<'a> {
     pub scales: &'a [(String, u8)],
     pub notation: Notation,
+    /// The columns whose `~` and `^` ignore case (issue #625): the grid's text
+    /// columns that are not case sensitive. Empty, as for the pivot, they are
+    /// exact.
+    pub ignore_case: &'a [String],
 }
 
 /// What an expression became.
@@ -289,9 +293,20 @@ impl<'a> Parser<'a> {
             .iter()
             .find(|(candidate, _)| *candidate == symbol)
             .map_or("eq", |(_, token)| *token);
+        // `~` and `^` follow the column's case (issue #625): they ignore it
+        // unless the page asked for the capitals to count.
+        let token = if self.typing.ignore_case.iter().any(|name| name == column) {
+            match token {
+                "contains" => "icontains",
+                "starts_with" => "istarts_with",
+                other => other,
+            }
+        } else {
+            token
+        };
         let op = FilterOp::parse(token).filter(|_| {
             let lookup = self.lookups.iter().any(|name| name == column);
-            crate::grid::operators_of(field.data_type, true, lookup).contains(&token)
+            crate::grid::operators_of(field.data_type, true, lookup, false).contains(&token)
         });
         let Some(op) = op else {
             return Err(Problem::WrongOperator {
@@ -495,8 +510,9 @@ pub fn complete(input: &str, and_word: &str, or_word: &str, column: &str) -> Str
 
 /// Free text as a filter: `contains` on every shown text column, or-ed.
 ///
-/// On values, not display (phase E), and case-sensitive (S5).
-pub fn free_text(text: &str, schema: &Schema) -> Option<FilterExpr> {
+/// On values, not display (phase E). It ignores case (`icontains`, S5a) — except
+/// on the columns named in `exact`, whose capitals count (issue #625).
+pub fn free_text(text: &str, schema: &Schema, exact: &[String]) -> Option<FilterExpr> {
     let text = text.trim();
     if text.is_empty() {
         return None;
@@ -507,8 +523,12 @@ pub fn free_text(text: &str, schema: &Schema) -> Option<FilterExpr> {
         .filter(|field| field.data_type == DataType::Utf8)
         .filter_map(|field| FieldName::new(field.name.as_str()).ok())
         .map(|field| FilterExpr::Cmp {
+            op: if exact.iter().any(|name| name == field.as_str()) {
+                CmpOp::Contains
+            } else {
+                CmpOp::IContains
+            },
             field,
-            op: CmpOp::IContains,
             value: opengrid_json::Json::String(text.to_owned()),
         })
         .collect();
@@ -610,6 +630,7 @@ mod tests {
                 decimal: ',',
                 group: Some('.'),
             },
+            ignore_case: &[],
         };
         let parse = |input: &str| parse_typed(input, "and", Some("or"), &schema(), &[], &typing);
         assert_eq!(
@@ -1005,10 +1026,60 @@ mod tests {
 
     #[test]
     fn free_text_is_contains_on_every_text_column() {
-        let Some(FilterExpr::Or(parts)) = free_text("Al", &schema()) else {
+        let Some(FilterExpr::Or(parts)) = free_text("Al", &schema(), &[]) else {
             panic!("two text columns are an or");
         };
         assert_eq!(parts.len(), 2);
-        assert!(free_text("  ", &schema()).is_none());
+        assert!(free_text("  ", &schema(), &[]).is_none());
+    }
+
+    /// Free text ignores case, except on the columns that are case sensitive
+    /// (issue #625).
+    #[test]
+    fn free_text_ignores_case_except_on_the_exact_columns() {
+        let ops = |exact: &[String]| -> Vec<CmpOp> {
+            let Some(FilterExpr::Or(parts)) = free_text("Al", &schema(), exact) else {
+                panic!("two text columns are an or");
+            };
+            parts
+                .iter()
+                .map(|part| match part {
+                    FilterExpr::Cmp { op, .. } => *op,
+                    other => panic!("a comparison, not {other:?}"),
+                })
+                .collect()
+        };
+        assert_eq!(ops(&[]), [CmpOp::IContains, CmpOp::IContains]);
+        assert_eq!(
+            ops(&["customer".to_owned()]),
+            [CmpOp::Contains, CmpOp::IContains]
+        );
+    }
+
+    /// `~` and `^` follow the grid's case (issue #625): they ignore it on the
+    /// columns named, and are exact elsewhere, as the pivot has them.
+    #[test]
+    fn the_substring_signs_follow_the_columns_case() {
+        let parse = |input: &str, ignore_case: &[String]| {
+            let typing = Typing {
+                ignore_case,
+                ..Typing::default()
+            };
+            match parse_typed(input, "and", Some("or"), &schema(), &[], &typing) {
+                Ok(Parsed::Row(entries)) => entries
+                    .iter()
+                    .map(|entry| entry.op.as_str().to_owned())
+                    .collect::<Vec<_>>(),
+                other => panic!("one entry, not {other:?}"),
+            }
+        };
+        let folding = ["customer".to_owned()];
+        assert_eq!(parse("customer ~ al", &folding), ["icontains"]);
+        assert_eq!(parse("customer ^ al", &folding), ["istarts_with"]);
+        // The columns not named are exact, so is a grid that is case sensitive.
+        assert_eq!(parse("customer ~ al", &[]), ["contains"]);
+        assert_eq!(parse("customer ^ al", &[]), ["starts_with"]);
+        // Only the substring signs follow it.
+        assert_eq!(parse("customer = al", &folding), ["eq"]);
     }
 }

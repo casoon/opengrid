@@ -225,6 +225,10 @@ pub struct ColumnPresentation {
     /// The band the column stands under (issue #319): the header it shares
     /// with the other columns that name the same one.
     pub band: Option<String>,
+    /// Whether this text column's filters take the capitals as written (issue
+    /// #625): `Some` leads over the grid's `filter-case-sensitive`, in either
+    /// direction.
+    pub case_sensitive: Option<bool>,
 }
 
 /// A configuration this grid refuses, in words.
@@ -279,6 +283,7 @@ pub struct RawColumn {
     /// `Some(None)`: something was given that is no whole number of places.
     pub scale: Option<Option<u8>>,
     pub band: Option<String>,
+    pub case_sensitive: Option<bool>,
 }
 
 /// Where a configuration pins and which columns it puts under a band, read
@@ -496,6 +501,22 @@ pub fn validate(
             }
         }
 
+        // The capitals of a filter are a text's (issue #625); a lookup column
+        // is compared by key and has no substring test to be exact about.
+        match entry.case_sensitive {
+            None => {}
+            Some(_) if data_type.is_some_and(|data_type| data_type != DataType::Utf8) => problems
+                .push(PresentationProblem::new(
+                    name,
+                    "caseSensitive needs a utf8 column",
+                )),
+            Some(_) if lookup => problems.push(PresentationProblem::new(
+                name,
+                "a lookup column takes no caseSensitive",
+            )),
+            Some(exact) => column.case_sensitive = Some(exact),
+        }
+
         if let Some(token) = &entry.aggregate {
             match aggregate_from(token) {
                 Some(aggregate)
@@ -594,6 +615,7 @@ pub fn validate_for_table(
             (entry.pin_narrow.is_some(), "pinNarrow"),
             (entry.lookup.is_some(), "lookup"),
             (entry.band.is_some(), "band"),
+            (entry.case_sensitive.is_some(), "caseSensitive"),
         ] {
             if given {
                 problems.push(PresentationProblem::new(
@@ -716,6 +738,15 @@ impl ColumnStyles {
         self.get(name).and_then(|column| column.scale)
     }
 
+    /// Whether a text column's filters take the capitals as written (issue
+    /// #625): what the page said about the column, else `grid_wide` — the
+    /// grid's `filter-case-sensitive`.
+    pub fn case_sensitive(&self, name: &str, grid_wide: bool) -> bool {
+        self.get(name)
+            .and_then(|column| column.case_sensitive)
+            .unwrap_or(grid_wide)
+    }
+
     pub fn width(&self, name: &str) -> Option<u32> {
         self.get(name).and_then(|column| column.width)
     }
@@ -782,6 +813,51 @@ mod tests {
         );
         let problems = validate(&raw(narrow("left")), &schema(), &[]).expect_err("is refused");
         assert_eq!(problems[0].reason, "pinNarrow: left is not a pin");
+    }
+
+    /// `caseSensitive` (issue #625) is the page's word about a text column's
+    /// filters; it leads over the grid's setting in either direction, and a
+    /// column that is no text, a lookup and a table refuse it.
+    #[test]
+    fn case_sensitive_is_a_text_columns_and_leads_over_the_grid() {
+        let given = |name: &str, exact: bool| {
+            vec![(
+                name.to_owned(),
+                RawColumn {
+                    case_sensitive: Some(exact),
+                    ..RawColumn::default()
+                },
+            )]
+        };
+        let checked = validate(&given("customer", true), &schema(), &[]).expect("a text column");
+        let styles = ColumnStyles::new(checked);
+        // Said: it wins over the grid's setting, whichever way that points.
+        assert!(styles.case_sensitive("customer", false));
+        let checked = validate(&given("customer", false), &schema(), &[]).expect("a text column");
+        let styles = ColumnStyles::new(checked);
+        assert!(!styles.case_sensitive("customer", true));
+        // Not said: the grid's.
+        assert!(styles.case_sensitive("amount", true));
+        assert!(!styles.case_sensitive("amount", false));
+
+        for column in ["id", "amount", "ordered_on"] {
+            let problems = validate(&given(column, true), &schema(), &[]).expect_err("no text");
+            assert_eq!(problems[0].reason, "caseSensitive needs a utf8 column");
+        }
+        let lookup = RawColumn {
+            case_sensitive: Some(true),
+            lookup: Some(Some(vec![("a".to_owned(), "Alpha".to_owned())])),
+            ..RawColumn::default()
+        };
+        let problems = validate(&[("customer".to_owned(), lookup)], &schema(), &[])
+            .expect_err("a lookup is compared by key");
+        assert_eq!(problems[0].reason, "a lookup column takes no caseSensitive");
+        let problems =
+            validate_for_table(&given("customer", true), &schema(), &[]).expect_err("a table");
+        assert_eq!(
+            problems[0].reason,
+            "caseSensitive belongs to the grid, not to a table"
+        );
     }
 
     /// `scale` (issue #537) is a whole number of places of an `int64` column;
@@ -1726,6 +1802,7 @@ mod host {
                         lookup,
                         scale,
                         band: text("band"),
+                        case_sensitive: flag("caseSensitive"),
                     },
                 ));
             }

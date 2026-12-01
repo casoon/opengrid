@@ -113,10 +113,11 @@ test("the operator names are words, the query keeps the wire tokens", async ({
   const { operatorTexts, operatorValues } = await operatorWords(page);
   // `gte` is not a word; the user reads one and the query sends the token.
   expect(operatorTexts).toEqual([
+    // The forms that ignore case lead and read as plain words (issue #625).
     "contains",
     "starts with",
-    "contains (any case)",
-    "starts with (any case)",
+    "contains (match case)",
+    "starts with (match case)",
     "is",
     "is not",
     "greater than",
@@ -128,10 +129,10 @@ test("the operator names are words, the query keeps the wire tokens", async ({
     "has a value",
   ]);
   expect(operatorValues).toEqual([
-    "contains",
-    "starts_with",
     "icontains",
     "istarts_with",
+    "contains",
+    "starts_with",
     "eq",
     "ne",
     "gt",
@@ -152,7 +153,7 @@ test("set_texts overrides a subset and carries its language", async ({ page }) =
       empty: "Keine Treffer",
       clear: "Leeren",
       filterGroup: "Filter",
-      operators: { contains: "enthält", gte: "größer gleich" },
+      operators: { icontains: "enthält", gte: "größer gleich" },
     }),
   );
   await expect.poll(() => texts(page).then((t) => t.status)).toBe("5 Treffer");
@@ -179,7 +180,7 @@ test("set_texts overrides a subset and carries its language", async ({ page }) =
   expect(german.operatorTexts[1]).toBe("starts with");
   // The wire tokens are untouched by a translation.
   expect(german.operatorValues[7]).toBe("gte");
-  expect(german.operatorValues[1]).toBe("starts_with");
+  expect(german.operatorValues[1]).toBe("istarts_with");
   // Keys the page did not mention keep their English default.
   // The name of the button says the comparison in the new words.
   expect(german.operatorLabel).toBe("customer operator: enthält");

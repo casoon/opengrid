@@ -391,7 +391,7 @@ test("pinning keeps the view: sort, filter and search stay", async ({ page }) =>
   }));
   expect(kept).toEqual({ filter: "DE", sort: [["qty", "ascending"]] });
   const view = await page.evaluate(() => window.__opengridModule.get_view(document.getElementById("pinned")));
-  expect(view.filters).toEqual([{ column: "country", op: "contains", value: "DE" }]);
+  expect(view.filters).toEqual([{ column: "country", op: "icontains", value: "DE" }]);
   expect(view.columns.pinned).toEqual({ customer: "end" });
 });
 

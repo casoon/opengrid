@@ -444,6 +444,7 @@ pub(super) fn on_attribute_changed(
         grid::SELECTION_ATTRIBUTE
         | grid::COLUMN_MENU_ATTRIBUTE
         | grid::FILTER_BUILDER_ATTRIBUTE
+        | grid::FILTER_CASE_SENSITIVE_ATTRIBUTE
         | grid::EDIT_TOGGLE_ATTRIBUTE
         | grid::TOOLBAR_ATTRIBUTE
         | grid::FACETS_ATTRIBUTE
@@ -540,6 +541,7 @@ pub(super) fn ensure_skeleton(host: &HtmlElement) {
             column_menu: host.has_attribute(grid::COLUMN_MENU_ATTRIBUTE),
             toolbar: host.has_attribute(grid::TOOLBAR_ATTRIBUTE),
             filter_builder: host.has_attribute(grid::FILTER_BUILDER_ATTRIBUTE),
+            case_sensitive: host.has_attribute(grid::FILTER_CASE_SENSITIVE_ATTRIBUTE),
             edit_toggle: host
                 .has_attribute(grid::EDIT_TOGGLE_ATTRIBUTE)
                 .then(|| !edit_locked(host)),
@@ -715,7 +717,12 @@ pub(super) fn render(host: &HtmlElement, focus_after: bool) {
         let edits = column_edits(host, &schema, &styles, locked);
         let decorated = Decorated::of(&schema, &styles, locked, edits.clone());
         if runtime.borrow().look.decorated.as_ref() != Some(&decorated) {
-            fix_operator_choices(&root, &schema, &styles);
+            fix_operator_choices(
+                &root,
+                &schema,
+                &styles,
+                host.has_attribute(grid::FILTER_CASE_SENSITIVE_ATTRIBUTE),
+            );
             fix_presentation(&root, &schema, &styles, locked, &edits);
             // The grid says it, and its cells with it.
             if let Ok(Some(table)) = root.query_selector("table[role=\"grid\"]") {

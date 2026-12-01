@@ -918,6 +918,13 @@ export interface ColumnConfig {
    * table shows it scaled too; the pivot ignores it.
    */
   scale?: number;
+  /**
+   * Whether this text column's filters take the capitals as written: `contains` leads its
+   * operator list, the search is exact, `~` and `^` are exact. It leads over the grid's
+   * `filter-case-sensitive`, in either direction. For a `utf8` column; not for a lookup column.
+   * The grid only.
+   */
+  caseSensitive?: boolean;
 }
 
 /** What `set_cell_state` says became of an edit. */
@@ -1736,7 +1743,7 @@ export interface OpengridEventMap {
  * The attributes of `<opengrid-grid>`, as strings the way HTML has them — for
  * adapters and JSX typings to build on. For
  * the boolean ones — `selection`, `toolbar`, `search`, `facets`,
- * `column-menu`, `filter-builder`, `add-row`, `edit-locked` — presence is what counts, whatever the value.
+ * `column-menu`, `filter-builder`, `filter-case-sensitive`, `add-row`, `edit-locked` — presence is what counts, whatever the value.
  */
 export interface OpengridGridAttributes {
   label?: string;
@@ -1779,6 +1786,8 @@ export interface OpengridGridAttributes {
   "edit-toggle"?: string;
   /** `down`: `Enter` that commits an editor moves the focus to the next data row (`Shift`+`Enter`: the previous one). A page setting, not part of the view. */
   "enter-moves"?: string;
+  /** Present: text filters take the capitals as written (`contains` is the first operator, the search is exact). Without it they ignore case. A column's `caseSensitive` leads over it. A page setting, not part of the view. */
+  "filter-case-sensitive"?: string;
   /** Milliseconds the typing in a filter-row field rests before the filter runs; default 250, 0 = every keystroke. A page setting, not part of the view. */
   "filter-delay"?: string;
   /** Characters a text field of the filter row needs before it filters while typing; default 3. `Enter` applies at any length. A page setting, not part of the view. */

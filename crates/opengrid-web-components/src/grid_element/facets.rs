@@ -79,7 +79,8 @@ pub(super) fn reader_filter(
 ) -> Result<Option<FilterExpr>, String> {
     // The free text of the search field is one more filter under the facets
     // (point 67) — part of the base, so the facet counts see it too.
-    let text = crate::search::free_text(&runtime.query.search_text, runtime.state.schema());
+    let exact = text_columns(host, runtime.state.schema(), true);
+    let text = crate::search::free_text(&runtime.query.search_text, runtime.state.schema(), &exact);
     // The filter row, the free text and the nested filter (issue #324), and-ed.
     let mut parts: Vec<FilterExpr> = runtime
         .state

@@ -185,7 +185,13 @@ pub fn patch_grid(
         buffer.push(Patch::SetAttribute {
             node: column.operator,
             name: "data-ops".to_owned(),
-            value: operators_of(field.data_type, field.nullable, column.lookup).join(" "),
+            value: operators_of(
+                field.data_type,
+                field.nullable,
+                column.lookup,
+                column.case_sensitive,
+            )
+            .join(" "),
         });
         if field.data_type == DataType::Bool && !column.lookup {
             buffer.push(Patch::SetAttribute {

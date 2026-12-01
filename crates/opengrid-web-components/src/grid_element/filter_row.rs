@@ -422,7 +422,12 @@ pub(super) fn on_filter_change(event: Event) {
         return;
     };
     let schema = runtime.borrow().state.schema().clone();
-    fix_operator_choices(&root, &schema, &presentation::styles(&host));
+    fix_operator_choices(
+        &root,
+        &schema,
+        &presentation::styles(&host),
+        host.has_attribute(grid::FILTER_CASE_SENSITIVE_ATTRIBUTE),
+    );
 }
 
 /// What [`fix_operator_choices`] and [`fix_presentation`] work from: the
@@ -563,6 +568,7 @@ pub(super) fn fix_operator_choices(
     root: &ShadowRoot,
     schema: &opengrid_types::Schema,
     styles: &presentation::ColumnStyles,
+    case_sensitive: bool,
 ) {
     for (col, field) in schema.fields().iter().enumerate() {
         let Some(operator) = OperatorControl::of(root, col) else {
@@ -572,6 +578,7 @@ pub(super) fn fix_operator_choices(
             field.data_type,
             field.nullable,
             styles.lookup(field.name.as_str()).is_some(),
+            styles.case_sensitive(field.name.as_str(), case_sensitive),
         );
         let chosen = operator
             .element()
@@ -981,4 +988,23 @@ pub(super) fn on_filter_clear(event: Event) {
         }
     }
     apply_filters(&host);
+}
+
+/// The text columns of `schema` whose filters take the capitals as written
+/// (`exact`) or ignore them (issue #625): the page's `caseSensitive` for the
+/// column, else the grid's `filter-case-sensitive`.
+pub(super) fn text_columns(
+    host: &HtmlElement,
+    schema: &opengrid_types::Schema,
+    exact: bool,
+) -> Vec<String> {
+    let styles = presentation::styles(host);
+    let grid_wide = host.has_attribute(grid::FILTER_CASE_SENSITIVE_ATTRIBUTE);
+    schema
+        .fields()
+        .iter()
+        .filter(|field| field.data_type == opengrid_types::DataType::Utf8)
+        .filter(|field| styles.case_sensitive(field.name.as_str(), grid_wide) == exact)
+        .map(|field| field.name.as_str().to_owned())
+        .collect()
 }

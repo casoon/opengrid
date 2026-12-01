@@ -26,12 +26,20 @@ pub fn density_of(raw: Option<&str>) -> &'static (&'static str, u64, u64, &'stat
 /// filtering only ever worked on text. Now the column decides:
 ///
 /// * `contains`/`starts_with` are substring tests and belong to `Utf8` alone.
+///   Each has a form that ignores case (`icontains`/`istarts_with`, rule S5a).
+///   The first operator of the list is the one a new filter starts with, so
+///   the order is the default (issue #625): the forms that ignore case lead,
+///   unless the column is `case_sensitive`, and then the exact ones do.
 /// * the ordered comparisons apply to every type but `Bool`, which has two
 ///   values and no order worth offering.
 /// * `eq`/`ne` apply everywhere.
 /// * `is_null`/`is_not_null` only where the column may actually be null — on a
 ///   required column they would be a question with a constant answer.
-pub fn operators_for(data_type: DataType, nullable: bool) -> Vec<&'static str> {
+pub fn operators_for(
+    data_type: DataType,
+    nullable: bool,
+    case_sensitive: bool,
+) -> Vec<&'static str> {
     let mut operators = Vec::with_capacity(FILTER_OPERATORS.len());
     // A list answers whether it holds a value, holds all of them, or holds none
     // (issue #185); it is not compared as a whole.
@@ -43,10 +51,11 @@ pub fn operators_for(data_type: DataType, nullable: bool) -> Vec<&'static str> {
         return operators;
     }
     if data_type == DataType::Utf8 {
-        operators.push("contains");
-        operators.push("starts_with");
-        operators.push("icontains");
-        operators.push("istarts_with");
+        if case_sensitive {
+            operators.extend(["contains", "starts_with", "icontains", "istarts_with"]);
+        } else {
+            operators.extend(["icontains", "istarts_with", "contains", "starts_with"]);
+        }
     }
     operators.push("eq");
     operators.push("ne");
@@ -62,9 +71,14 @@ pub fn operators_for(data_type: DataType, nullable: bool) -> Vec<&'static str> {
 /// [`operators_for`], for a column that may be a lookup (issue #326): its
 /// value is a choice among labels, so it is one of them or it is not — a
 /// label has no order the key shares, and no part to look for in the key.
-pub fn operators_of(data_type: DataType, nullable: bool, lookup: bool) -> Vec<&'static str> {
+pub fn operators_of(
+    data_type: DataType,
+    nullable: bool,
+    lookup: bool,
+    case_sensitive: bool,
+) -> Vec<&'static str> {
     if !lookup {
-        return operators_for(data_type, nullable);
+        return operators_for(data_type, nullable, case_sensitive);
     }
     let mut operators = vec!["eq", "ne"];
     if nullable {
@@ -86,10 +100,12 @@ pub fn takes_value(op: &str) -> bool {
 /// words.
 pub fn operator_glyph(op: &str) -> &'static str {
     match op {
-        "contains" => "\u{2217}",
-        "starts_with" => "a\u{2026}",
-        "icontains" => "\u{2217}\u{2248}",
-        "istarts_with" => "a\u{2026}\u{2248}",
+        // The form that ignores case is the default (issue #625) and carries the
+        // plain sign; the exact one adds `≡`, identical, and says so.
+        "icontains" => "\u{2217}",
+        "istarts_with" => "a\u{2026}",
+        "contains" => "\u{2217}\u{2261}",
+        "starts_with" => "a\u{2026}\u{2261}",
         "eq" => "=",
         "ne" => "\u{2260}",
         "gt" => ">",
