@@ -70,6 +70,7 @@
     "loader.d.ts",
     "worker.js",
     "collation.js",
+    "src/",
     "react/",
     "vue/",
     "svelte/",
