@@ -18,25 +18,22 @@ const presets = [
 ---
 
 <Base
-  title="Demo"
-  description="opengrid running in the browser: the WASM engine answers queries from <opengrid-grid> and <opengrid-table> — search, facets, grouping, views and theming included."
+  title="A first look"
+  description="A few opengrid elements running in this page: the WASM engine answers queries from <opengrid-grid> and <opengrid-table>. The full demos, one app per framework, are on the demo site."
 >
   <div class="page" data-assets={assets}>
-    <h1>Live demo</h1>
+    <h1>A first look</h1>
     <p class="lead">
-      Every element below runs on the WebAssembly engine in this tab, over the 50-row dataset the
-      conformance suite is written against (<code>crates/opengrid-conformance/data/orders.csv</code>) —
-      NULLs, empty strings, <code>-0.01</code> and <code>999999999.99</code> included on purpose.
-      Nothing is sent to a server. The pivot needs an <code>opengrid-server</code> and is not part of
-      this page.
+      The full demos — the grid with its toolbar, the pivot, one app for each framework — are on the
+      <a href="https://og-vanilla.casoon.dev/">demo site</a>. This page only shows a few single
+      elements running in this tab on the WebAssembly engine, over the 50-row dataset the conformance
+      suite is written against (<code>crates/opengrid-conformance/data/orders.csv</code>) — NULLs,
+      empty strings, <code>-0.01</code> and <code>999999999.99</code> included on purpose. Nothing is
+      sent to a server. The pivot needs an <code>opengrid-server</code> and is not part of this page.
     </p>
 
     <aside class="frameworks-teaser" aria-labelledby="frameworks-teaser-title">
-      <h2 id="frameworks-teaser-title">The full demos, per framework</h2>
-      <p>
-        This page shows single elements. The bigger demos — the grid, the pivot and the query behind
-        them — run as a small app for each framework:
-      </p>
+      <h2 id="frameworks-teaser-title">The demos, per framework</h2>
       <FrameworkDemos compact />
     </aside>
 
