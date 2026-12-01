@@ -817,19 +817,26 @@ typeInteger typeList typeNumber typeText typeTime undoAdded undoCell undoNothing
             line.strip_prefix("export function ")
                 .or_else(|| line.strip_prefix("export async function "))
         }
+        // `export { a, b };` re-exports what the internal modules in `src/`
+        // define; it names functions all the same, and is the only other form.
+        fn reexport(line: &str) -> Option<Vec<&str>> {
+            let list = line.strip_prefix("export { ")?.strip_suffix(" };")?;
+            Some(list.split(", ").collect())
+        }
         let mut exported: Vec<&str> = loader
             .lines()
             .filter_map(function)
             .filter_map(|rest| rest.split('(').next())
             .collect();
+        exported.extend(loader.lines().filter_map(reexport).flatten());
         exported.sort_unstable();
         let mut frozen = LOADER_EXPORTS.to_vec();
         frozen.sort_unstable();
         assert_eq!(exported, frozen);
         assert!(
-            !loader
-                .lines()
-                .any(|line| line.starts_with("export ") && function(line).is_none()),
+            !loader.lines().any(|line| line.starts_with("export ")
+                && function(line).is_none()
+                && reexport(line).is_none()),
             "loader.js exports something other than a function"
         );
     }
@@ -904,10 +911,16 @@ typeInteger typeList typeNumber typeText typeTime undoAdded undoCell undoNothing
     /// where a failure came from by its code alone.
     #[test]
     fn the_export_codes_are_the_loaders() {
-        let loader = include_str!("../../../packages/opengrid/loader.js");
-        let mut given: Vec<&str> = loader
-            .split("coded(")
-            .skip(1)
+        // The loader and the modules it is made of: the codes are given where
+        // the error is made, not only in `loader.js`.
+        let sources = [
+            include_str!("../../../packages/opengrid/loader.js"),
+            include_str!("../../../packages/opengrid/src/schema.js"),
+            include_str!("../../../packages/opengrid/src/wasm.js"),
+        ];
+        let mut given: Vec<&str> = sources
+            .iter()
+            .flat_map(|source| source.split("coded(").skip(1))
             .filter_map(|rest| {
                 // A call, `coded(\n      "too_many_rows",`, not the definition.
                 let rest = rest.trim_start().strip_prefix('"')?;
