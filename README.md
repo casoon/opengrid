@@ -1,4 +1,9 @@
-# opengrid
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/casoon/opengrid/main/site/public/brand/logo-dark.svg">
+    <img src="https://raw.githubusercontent.com/casoon/opengrid/main/site/public/brand/logo.svg" alt="opengrid" height="40">
+  </picture>
+</h1>
 
 [![npm](https://img.shields.io/npm/v/@casoon/opengrid?color=3d5fd6&label=npm)](https://www.npmjs.com/package/@casoon/opengrid)
 [![licence](https://img.shields.io/badge/licence-MIT%20OR%20Apache--2.0-3d5fd6)](#licence)

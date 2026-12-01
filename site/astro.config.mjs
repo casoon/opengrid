@@ -26,6 +26,7 @@ export default defineConfig({
         appleTouch: 'brand/apple-touch-icon.png',
       },
       logo: { light: 'brand/logo.svg', dark: 'brand/logo-dark.svg' },
+      ogImage: 'brand/og.png',
       packages: [
         { label: 'npm', href: 'https://www.npmjs.com/package/@casoon/opengrid' },
         { label: 'crates.io', href: 'https://crates.io/crates/opengrid-server' },
