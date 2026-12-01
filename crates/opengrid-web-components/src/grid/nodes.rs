@@ -174,12 +174,6 @@ impl GridNodes {
     }
 }
 
-/// Builds the empty grid skeleton (point 17): the scrollable viewport, the
-/// `<table role="grid">` with its sticky header and a fixed pool of empty data
-/// rows, all hidden until the first result arrives.
-///
-/// This runs exactly once per data-attribute configuration. [`patch_grid`] then
-/// recycles the returned nodes for every frame.
 /// Everything the skeleton is built from, in one place.
 ///
 /// A struct rather than eight parameters, and not only because clippy counts:
