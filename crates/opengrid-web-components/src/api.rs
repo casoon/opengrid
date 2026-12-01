@@ -824,12 +824,13 @@ typeInteger typeList typeNumber typeText typeTime undoAdded undoCell undoNothing
             line.strip_prefix("export function ")
                 .or_else(|| line.strip_prefix("export async function "))
         }
-        // `export { a, b };` re-exports what the internal modules in `src/`
-        // define; it names functions all the same, and is the only other form.
+        // `export { a, b } from "./src/…";` re-exports what the internal modules
+        // in `src/` define; it names functions all the same, and is the only
+        // other form.
         let reexported: Vec<&str> = loader
             .split("\nexport {")
             .skip(1)
-            .filter_map(|rest| rest.split_once("};").map(|(list, _)| list))
+            .filter_map(|rest| rest.split_once('}').map(|(list, _)| list))
             .flat_map(|list| {
                 list.split(',')
                     .map(str::trim)
@@ -930,6 +931,8 @@ typeInteger typeList typeNumber typeText typeTime undoAdded undoCell undoNothing
             include_str!("../../../packages/opengrid/loader.js"),
             include_str!("../../../packages/opengrid/src/schema.js"),
             include_str!("../../../packages/opengrid/src/wasm.js"),
+            include_str!("../../../packages/opengrid/src/connect.js"),
+            include_str!("../../../packages/opengrid/src/export.js"),
             include_str!("../../../packages/opengrid/src/pack.js"),
             include_str!("../../../packages/opengrid/src/providers/worker.js"),
             include_str!("../../../packages/opengrid/src/providers/local.js"),
