@@ -156,8 +156,8 @@ use facets::{
 };
 use filter_row::{
     ColumnEdit, Decorated, OperatorControl, ValueControl, apply_filters, fix_operator_choices,
-    fix_presentation, is_filter_control, on_filter_change, on_filter_clear, operator_word,
-    read_filter_entries,
+    fix_presentation, is_filter_control, on_filter_change, on_filter_clear, on_filter_input,
+    operator_word, read_filter_entries,
 };
 use group_path::{active_group, run_grouped, toggle_group};
 use presentation_columns::recolumn;
@@ -2356,6 +2356,9 @@ fn add_listeners(root: &ShadowRoot) {
     let _ = root.add_event_listener_with_callback("change", validating.unchecked_ref());
     let typing = Closure::<dyn FnMut(Event)>::new(combo::on_input).into_js_value();
     let _ = root.add_event_listener_with_callback("input", typing.unchecked_ref());
+    // The filter row follows the typing, after a pause (issue #571).
+    let filtering = Closure::<dyn FnMut(Event)>::new(on_filter_input).into_js_value();
+    let _ = root.add_event_listener_with_callback("input", filtering.unchecked_ref());
     let copied = Closure::<dyn FnMut(Event)>::new(range::on_copy).into_js_value();
     let _ = root.add_event_listener_with_callback("copy", copied.unchecked_ref());
     // WebKit and Firefox aim the event at the host, past the shadow root.

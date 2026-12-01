@@ -262,6 +262,8 @@ An interactive `<table role="grid">`: virtualized, keyboard-driven, filterable.
 | `edit-locked` | **Locks editing** for the whole grid; remove it to unlock. See [Locking edits](#locking-edits). |
 | `edit-toggle` | Puts an **Edit** switch into the toolbar that sets and removes `edit-locked`. Needs `toolbar`. See [Locking edits](#locking-edits). |
 | `enter-moves` | `down`: an `Enter` that commits an editor moves the focus to the same column of the **next data row** (`Shift`+`Enter`: the previous one) and opens nothing. A page setting, not part of the view. See [Typing a column of values](#typing-a-column-of-values). |
+| `filter-delay` | How long the typing in a filter-row field rests, in milliseconds, before the filter runs. Default `250`; `0` filters on every keystroke. A page setting, not part of the view. |
+| `filter-min-chars` | How many characters a **text** field of the filter row needs before it filters while the reader types. Default `3`; `1` filters from the first letter. Numbers, dates and choices have no floor, and `Enter` applies whatever the length. A page setting, not part of the view. |
 | `filter-builder` | Puts **Advanced filter** into the toolbar: the button that opens the builder of the [nested filter](#nested-filter). Opt-in, and only with `toolbar`. Without it a nested filter still works — the search expression writes it, the view carries it — and its chip still opens the builder. |
 | `column-menu` | Gives every header a **column menu**: sort, filter, aggregate, group, hide. Opt-in. See [Column menu](#column-menu). |
 | `selection` | Shows the **selection column**: a checkbox per row and one in the header. Opt-in — selecting rows works from the keyboard either way; what this adds is the column that shows it and the pointer path to it. |
@@ -344,7 +346,14 @@ contains`); it opens a menu (`operator-menu`, `menuitemradio` items) of the
 comparisons the type allows, with the column menu's keys — `↓`/`↑` also open it
 from the button, `Escape` closes it and returns the focus. A comparison picked
 while the field has a value, or one that takes none (*has no value*), filters at
-once. `Enter` in the field applies as before.
+once.
+
+The filter follows the typing: it runs once the typing has rested `filter-delay`
+(250 ms), and for a text field from `filter-min-chars` (3) characters on — one or two
+letters match nearly every row, and on a source far away each is a query. Text below
+the floor filters by nothing, so a field emptied down to two letters lets go of what it
+filtered; an emptied field removes its filter. `Enter` in a field applies at once,
+whatever the length.
 
 **The filter row's fields** follow the column's type: text for text, a number
 field for numbers, a date field for dates (a timestamp is typed as text), a

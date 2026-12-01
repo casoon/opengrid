@@ -180,6 +180,8 @@ export const OpengridGrid = component(
     editLocked: "edit-locked",
     editToggle: "edit-toggle",
     enterMoves: "enter-moves",
+    filterDelay: "filter-delay",
+    filterMinChars: "filter-min-chars",
     search: "search",
     facets: "facets",
     toolbar: "toolbar",

@@ -19,6 +19,10 @@ Two things belong in every release entry and are easy to leave out:
 
 ## [Unreleased]
 
+### Added
+
+- **Grid:** the filter row filters while the reader types: after the typing has rested `filter-delay` ms (default 250) and, for a text field, from `filter-min-chars` characters on (default 3); a field emptied below that lets go of its filter. `Enter` still applies at once. A page setting, also as `filterDelay` / `filterMinChars` in the adapters ([#571](https://github.com/casoon/opengrid/issues/571)).
+
 ### Changed
 
 - **Pages:** the *Demos* link in the header and footer goes to the demo site, og-vanilla.casoon.dev; the few elements that ran on the Pages site are *A first look* at `/first-look/` and point to the demo site first ([#583](https://github.com/casoon/opengrid/issues/583)).
