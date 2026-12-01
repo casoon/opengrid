@@ -404,7 +404,7 @@ elements
 
 attributes
   opengrid-table: columns datasource label theme
-  opengrid-grid: add-row collation column-menu columns datasource density edit-locked edit-toggle enter-moves facets filter filter-builder group-by label mode page-size \
+  opengrid-grid: add-row collation column-menu columns datasource density edit-locked edit-toggle enter-moves facets filter filter-builder filter-delay filter-min-chars group-by label mode page-size \
 row-key row-muted search selection theme toolbar tree tree-key window-size
   opengrid-pivot: collapsed columns datasource drill-down fields filter label measures rows sort theme toolbar values
 

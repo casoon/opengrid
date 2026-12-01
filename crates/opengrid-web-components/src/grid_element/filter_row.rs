@@ -240,6 +240,97 @@ pub(super) fn read_filter_entries(root: &ShadowRoot, columns: &[String]) -> Vec<
 /// the user hears about it, rather than the engine answering with a validation
 /// error about a value nobody can see.
 pub(super) fn apply_filters(host: &HtmlElement) {
+    apply_filters_with(host, false);
+}
+
+/// Text typed into a filter field filters from this many characters on, unless
+/// the page says `filter-min-chars` (issue #571). Three: one or two letters
+/// match nearly every row, and on a source far away each one is a query.
+const DEFAULT_MIN_CHARS: usize = 3;
+/// How long the typing rests before the filter runs, in ms, unless the page
+/// says `filter-delay`.
+const DEFAULT_DELAY_MS: i32 = 250;
+
+fn attribute_number<T: std::str::FromStr>(host: &HtmlElement, name: &str, default: T) -> T {
+    host.get_attribute(name)
+        .and_then(|value| value.trim().parse().ok())
+        .unwrap_or(default)
+}
+
+thread_local! {
+    /// The timer of each grid whose filter waits for the typing to rest.
+    static FILTER_TIMERS: RefCell<HashMap<u32, i32>> = RefCell::new(HashMap::new());
+}
+
+/// Takes back the timer of `host`'s waiting filter, if there is one.
+fn cancel_filter_timer(host: &HtmlElement) {
+    let Some(id) = host::existing_id(host) else {
+        return;
+    };
+    if let Some(timer) = FILTER_TIMERS.with(|timers| timers.borrow_mut().remove(&id))
+        && let Some(window) = web_sys::window()
+    {
+        window.clear_timeout_with_handle(timer);
+    }
+}
+
+/// Whether the text typed into column `col`'s filter field is too short to
+/// filter by: a text field with something in it, but fewer than `min`
+/// characters. Numbers, dates and choices have no such floor.
+fn too_short(root: &ShadowRoot, col: usize, min: usize) -> bool {
+    match ValueControl::of(root, col) {
+        Some(ValueControl::Input(input)) => {
+            input.type_() == "text"
+                && !input.value().is_empty()
+                && input.value().chars().count() < min
+        }
+        _ => false,
+    }
+}
+
+/// Typing in a filter field (issue #571): the filter follows once the typing
+/// has rested `filter-delay` ms, from `filter-min-chars` characters on for
+/// text. `Enter` still applies at once, whatever the length.
+pub(super) fn on_filter_input(event: Event) {
+    let Some(root) = current_shadow_root(&event) else {
+        return;
+    };
+    let Some(target) = event
+        .target()
+        .and_then(|node| node.dyn_into::<Element>().ok())
+    else {
+        return;
+    };
+    if target.get_attribute("data-col").is_none()
+        || target.closest("[part=\"filter\"]").ok().flatten().is_none()
+    {
+        return;
+    }
+    let Ok(host) = root.host().dyn_into::<HtmlElement>() else {
+        return;
+    };
+    cancel_filter_timer(&host);
+    let delay = attribute_number(&host, grid::FILTER_DELAY_ATTRIBUTE, DEFAULT_DELAY_MS).max(0);
+    if delay == 0 {
+        apply_filters_with(&host, true);
+        return;
+    }
+    let id = host::id(&host);
+    let timer_host = host.clone();
+    let callback = Closure::once_into_js(move || {
+        FILTER_TIMERS.with(|timers| timers.borrow_mut().remove(&id));
+        apply_filters_with(&timer_host, true);
+    });
+    if let Some(window) = web_sys::window()
+        && let Ok(timer) = window
+            .set_timeout_with_callback_and_timeout_and_arguments_0(callback.unchecked_ref(), delay)
+    {
+        FILTER_TIMERS.with(|timers| timers.borrow_mut().insert(id, timer));
+    }
+}
+
+fn apply_filters_with(host: &HtmlElement, typing: bool) {
+    cancel_filter_timer(host);
     let Some(root) = host.shadow_root() else {
         return;
     };
@@ -247,7 +338,19 @@ pub(super) fn apply_filters(host: &HtmlElement) {
         return;
     };
     let columns = columns_of(host);
-    let entries = read_filter_entries(&root, &columns);
+    let mut entries = read_filter_entries(&root, &columns);
+    if typing {
+        // Text below the floor is no filter yet: a field emptied down to two
+        // letters stops filtering by what was there.
+        let min = attribute_number(host, grid::FILTER_MIN_CHARS_ATTRIBUTE, DEFAULT_MIN_CHARS);
+        let kept = entries
+            .into_iter()
+            .enumerate()
+            .filter(|(col, _)| !too_short(&root, *col, min))
+            .map(|(_, entry)| entry)
+            .collect();
+        entries = kept;
+    }
     let schema = runtime.borrow().state.schema().clone();
 
     let filter = match grid::filter_expr(&entries, &schema) {
@@ -267,6 +370,11 @@ pub(super) fn apply_filters(host: &HtmlElement) {
             return;
         }
     };
+    // Typing that changes nothing — a third letter that was the second one's
+    // filter already, a letter under the floor — asks no question.
+    if typing && runtime.borrow().state.filter() == filter.as_ref() {
+        return;
+    }
 
     let pool = pool_of(host);
     {
