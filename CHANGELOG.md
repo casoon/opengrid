@@ -19,6 +19,22 @@ Two things belong in every release entry and are easy to leave out:
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-01
+
+Not yet verified by a screen reader: no pass with assistive technology has been recorded for this
+release ([#5](https://github.com/casoon/opengrid/issues/5)). The keyboard and `axe-core` checks run on
+every change. The filter row that filters while typing, *Clear sort* and the click on a row were tried
+with a mouse and a keyboard in Chromium only: not with a finger, not on a Mac, not in WebKit or Firefox
+by hand, and not with assistive technology.
+
+**What breaks:** nothing is renamed or removed; two behaviours differ. With `selection`, a click on a
+cell now selects its row (it used to select nothing), replacing what was selected; a page that read the
+selection as only what the checkboxes chose sees it change on a click. And a filter-row field now
+filters while the reader types, after a pause and from three characters for text, where it used to wait
+for `Enter`; on a remote source that is more queries, which `filter-delay` and `filter-min-chars` tune.
+New: the attributes `filter-delay` and `filter-min-chars` (adapters `filterDelay`, `filterMinChars`) and
+the text key `sortClear`.
+
 ### Added
 
 - **Grid:** with `selection`, a click on a cell selects its row alone, `Ctrl`/`Cmd`+click toggles it (on a Mac `Cmd` alone, as `Ctrl`+click is the context menu) and `Shift`+click selects the rows from the last one toggled while it marks the block of cells as before. A finger scrolls and a drag marks cells; neither selects ([#566](https://github.com/casoon/opengrid/issues/566)).
