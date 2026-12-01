@@ -1,0 +1,819 @@
+${themes}
+         :host { ${FONT_SIZE_PROPERTY}: ${normal_font};
+                   /* The colours, the fonts and the radius come from the look
+                      above (issue #32): Base, or the `theme` the page picked. */
+                   ${PAD_PROPERTY}: ${normal_pad}px;
+                   ${FOCUS_WIDTH_PROPERTY}: ${DEFAULT_FOCUS_WIDTH};
+                   ${ROW_HEIGHT_PROPERTY}: ${DEFAULT_ROW_HEIGHT}px;
+                   ${HEADER_HEIGHT_PROPERTY}: var(${ROW_HEIGHT_PROPERTY});
+                   ${FILTER_HEIGHT_PROPERTY}: ${FILTER_HEIGHT}px;
+                   ${STATUS_HEIGHT_PROPERTY}: ${STATUS_HEIGHT}px;
+                   /* Computed from the eleven above; reset under forced colors. */
+                   ${ACCENT_SOFT_PROPERTY}: color-mix(in oklab, var(${ACCENT_PROPERTY}) 13%, var(${SURFACE_PROPERTY}));
+                   ${ACCENT_INK_PROPERTY}: color-mix(in oklab, var(${ACCENT_PROPERTY}) 80%, var(${INK_PROPERTY}));
+                   ${SELECTED_PROPERTY}: color-mix(in oklab, var(${ACCENT_PROPERTY}) 9%, var(${SURFACE_PROPERTY}));
+                   ${HOVER_PROPERTY}: color-mix(in oklab, var(${INK_PROPERTY}) 4%, var(${SURFACE_PROPERTY}));
+                   ${EDITABLE_PROPERTY}: color-mix(in oklab, var(${ACCENT_PROPERTY}) 6%, transparent);
+                   background: var(${SURFACE_PROPERTY}); color: var(${INK_PROPERTY});
+                   font-family: var(${FONT_PROPERTY}); font-size: var(${FONT_SIZE_PROPERTY}); }
+         /* Density (point 58). `normal` is `:host` itself, so a grid without the
+            attribute is a normal one rather than a fourth, nameless density. */
+         :host([${DENSITY_ATTRIBUTE}="${compact_name}"]) { ${ROW_HEIGHT_PROPERTY}: ${compact_row}px;
+                   ${PAD_PROPERTY}: ${compact_pad}px; ${FONT_SIZE_PROPERTY}: ${compact_font}; }
+         :host([${DENSITY_ATTRIBUTE}="${comfy_name}"]) { ${ROW_HEIGHT_PROPERTY}: ${comfy_row}px;
+                   ${PAD_PROPERTY}: ${comfy_pad}px; ${FONT_SIZE_PROPERTY}: ${comfy_font}; }
+         [part="layout"] { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+         [part="filter"] { display: block; box-sizing: border-box;
+                             flex: 0 0 auto;
+                             height: var(${FILTER_HEIGHT_PROPERTY}); padding: 0 var(${PAD_PROPERTY});
+                             background: var(${SURFACE_2_PROPERTY});
+                             border-bottom: 1px solid var(${LINE_STRONG_PROPERTY});
+                             overflow-x: auto; overflow-y: hidden; white-space: nowrap; }
+         /* The row is the scroller; its fields stand in this track (see
+            `build_filter`). */
+         [part="filter"] > [data-filter-track] { display: flex; align-items: center; gap: 0;
+                             height: 100%; width: max-content; }
+         /* Each group is as wide as its column (issue #62) and holds one field
+            (issue #96): the value control takes the width, the operator button
+            sits inside it, at its start. */
+         [data-filter-track] > span > select, [data-filter-track] > span > input {
+                             flex: 1 1 0; min-width: 0; }
+         [data-filter-track] > span[data-filter-field] { position: relative; }
+         [data-filter-track] > span > [part="filter-operator"] { position: absolute;
+                             inset-inline-start: 4px; top: 50%; transform: translateY(-50%); z-index: 1;
+                             min-width: ${MIN_TARGET_SIZE}px; min-height: ${MIN_TARGET_SIZE}px;
+                             padding: 0 4px; border: 0; background: transparent;
+                             color: var(${INK_MUTED_PROPERTY}); font-weight: 600; line-height: 1;
+                             cursor: pointer; }
+         [data-filter-track] > span > [part="filter-operator"]:hover {
+                             background: var(${HOVER_PROPERTY}); color: var(${INK_PROPERTY}); }
+         [data-filter-track] > span > [part="filter-operator"][hidden] { display: none; }
+         [data-filter-track] > span > [part="filter-operator"]:not([hidden]) + input,
+         [data-filter-track] > span > [part="filter-operator"]:not([hidden]) ~ select {
+                             padding-inline-start: calc(${MIN_TARGET_SIZE}px + 10px); }
+         /* The operator menu (issue #96): a popover like the grouping menu. */
+         [part="operator-menu"] { position: fixed; inset: auto; margin: 0; padding: 6px;
+                             min-width: 11rem; box-sizing: border-box;
+                             background: var(${SURFACE_PROPERTY}); color: var(${INK_PROPERTY});
+                             border: 1px solid var(${LINE_STRONG_PROPERTY});
+                             border-radius: min(var(${RADIUS_PROPERTY}), 10px);
+                             box-shadow: 0 12px 32px rgb(0 0 0 / 0.16);
+                             font-family: var(${FONT_PROPERTY}); font-size: var(${FONT_SIZE_PROPERTY}); }
+         [part="operator-menu"] [role="menuitemradio"] { display: flex; align-items: center;
+                             gap: 0.5rem; min-height: 32px; padding: 0 8px; cursor: pointer;
+                             border-radius: min(var(${RADIUS_PROPERTY}), 6px); }
+         [part="operator-menu"] [role="menuitemradio"]:hover { background: var(${HOVER_PROPERTY}); }
+         [part="operator-menu"] [role="menuitemradio"]:focus {
+                             outline: var(${FOCUS_WIDTH_PROPERTY}) solid Highlight;
+                             outline-offset: calc(-1 * var(${FOCUS_WIDTH_PROPERTY})); }
+         [part="operator-menu"] [role="menuitemradio"] > span:first-child {
+                             display: inline-block; min-width: 1.5em; text-align: center;
+                             color: var(${INK_MUTED_PROPERTY}); font-weight: 600; }
+         [part="operator-menu"] [role="menuitemradio"][aria-checked="true"] {
+                             background: var(${ACCENT_SOFT_PROPERTY}); color: var(${ACCENT_INK_PROPERTY}); }
+         [part="filter"] select, [part="filter"] input, [part="filter"] button {
+                             font: inherit; min-height: 32px; box-sizing: border-box;
+                             padding: 0 8px;
+                             color: var(${INK_PROPERTY}); background: var(${SURFACE_PROPERTY});
+                             border: 1px solid var(${LINE_STRONG_PROPERTY});
+                             border-radius: min(var(${RADIUS_PROPERTY}), 7px); }
+         td[data-changed] { font-style: italic; }
+         td[data-changed]::after { content: " *"; }
+         /* The new row (issue #183): a different ground, and a star on what it needs. */
+         tbody tr[data-new-row] td { background: var(${SURFACE_2_PROPERTY}); }
+         tbody tr[data-new-row] td[aria-required]::after { content: " *";
+                             color: var(${INK_MUTED_PROPERTY}); }
+         td[aria-invalid="true"] { text-decoration: underline wavy; text-underline-offset: 3px; }
+         td[data-validation="warning"] { text-decoration: underline dotted; text-underline-offset: 3px; }
+         /* The sentence under the editor (issue #188): it overlaps the rows below, as a
+            tooltip would, and the cell lets it out while it is there. */
+         td[data-validating] { position: relative; overflow: visible; z-index: 4; }
+         [part="validation"] { position: absolute; inset-inline-start: 0; top: 100%; z-index: 4;
+                             min-width: 100%; box-sizing: border-box; padding: 2px var(${PAD_PROPERTY});
+                             white-space: normal; font-size: 0.9em;
+                             color: var(${INK_PROPERTY}); background: var(${SURFACE_2_PROPERTY});
+                             border: 1px solid var(${LINE_STRONG_PROPERTY}); }
+         [part="validation"][data-level="error"] { border-color: var(${ACCENT_PROPERTY}); }
+         /* In the bulk panel (issue #535) it is a line of the panel, not a tooltip. */
+         [part="bulk"] [part="validation"] { position: static; display: block; }
+         tr[data-added="error"] td { text-decoration: underline wavy; text-underline-offset: 3px; }
+         /* The preview of a paste (issue #184). */
+         [part="paste-preview"] { padding: 8px 12px; background: var(${SURFACE_2_PROPERTY});
+                             border-bottom: 1px solid var(${LINE_STRONG_PROPERTY}); }
+         [part="paste-summary"] { margin: 0 0 6px; font-weight: 600; }
+         [data-paste-scroll] { max-height: 12em; overflow: auto; }
+         [part="paste-preview"] table { border-collapse: collapse; }
+         [part="paste-preview"] th, [part="paste-preview"] td { padding: 2px 10px; text-align: start;
+                             border-bottom: 1px solid var(${LINE_PROPERTY}); }
+         [part="paste-preview"] tr[data-new] td { font-style: italic; }
+         [part="paste-preview"] td[aria-invalid="true"] { text-decoration: underline wavy;
+                             text-underline-offset: 3px; }
+         [data-reason] { color: var(${INK_MUTED_PROPERTY}); }
+         [part="paste-preview"] button { font: inherit; min-height: ${MIN_TARGET_SIZE}px; margin: 6px 0 0; margin-inline-end: 6px;
+                             padding: 0 12px; color: var(${INK_PROPERTY}); background: var(${SURFACE_PROPERTY});
+                             border: 1px solid var(${LINE_STRONG_PROPERTY});
+                             border-radius: min(var(${RADIUS_PROPERTY}), 7px); }
+         /* List columns (issue #185): chips in the cell, and in the editor. */
+         [part~="list"] { display: inline-flex; flex-wrap: nowrap; gap: 4px; align-items: center; }
+         [part~="list-item"] { display: inline-flex; align-items: center; gap: 2px; padding: 0 8px;
+                             border-radius: 999px; font-size: 0.9em; white-space: nowrap;
+                             color: var(${ACCENT_INK_PROPERTY}); background: var(${ACCENT_SOFT_PROPERTY}); }
+         td:focus [part~="list"] { flex-wrap: wrap; }
+         [part="editor"][data-combo] { display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
+                             padding: 2px 6px; box-sizing: border-box;
+                             background: var(${SURFACE_PROPERTY}); border: 1px solid var(${LINE_STRONG_PROPERTY}); }
+         [part="editor"][data-combo] [part~="list"] { display: contents; }
+         [part="editor"][data-combo] input { flex: 1 1 6em; min-width: 4em; min-height: 24px; border: 0;
+                             font: inherit; color: var(${INK_PROPERTY}); background: transparent; }
+         [part~="list-item-remove"] { font: inherit; min-width: 24px; min-height: 24px; border: 0;
+                             background: transparent; color: inherit; cursor: pointer; }
+         [part~="listbox"] { position: absolute; inset-inline-start: 0; top: 100%; z-index: 5;
+                             min-width: 100%; max-height: 12em; overflow: auto; margin: 0; padding: 0;
+                             list-style: none; box-sizing: border-box; white-space: normal;
+                             color: var(${INK_PROPERTY}); background: var(${SURFACE_PROPERTY});
+                             border: 1px solid var(${LINE_STRONG_PROPERTY}); }
+         [part~="listbox"] [role="option"] { padding: 4px 10px; min-height: 24px; cursor: pointer; }
+         [part~="listbox"] [role="option"][aria-selected="true"] {
+                             color: var(${ACCENT_INK_PROPERTY}); background: var(${ACCENT_SOFT_PROPERTY}); }
+         td[data-state="saving"] { color: var(${INK_MUTED_PROPERTY}); }
+         td[data-state="error"] { text-decoration: underline wavy; text-underline-offset: 3px; }
+         [part="editor"] { font: inherit; width: 100%; box-sizing: border-box;
+                             min-height: ${MIN_TARGET_SIZE}px;
+                             color: var(${INK_PROPERTY});
+                             border-radius: min(var(${RADIUS_PROPERTY}), 8px); }
+         /* WebKit draws a native `select` at a height of its own — 20px in the
+            compact density — and with a corner of its own, whatever `min-height`
+            and the radius token say: under the 24px target and off the theme, in
+            Safari alone. Only `appearance: none` hands the box to this sheet, and
+            then the arrow is drawn here, as two gradient halves in the ink. The
+            query is true in WebKit only; the other engines size their native
+            select as asked, so they keep it. */
+         @supports (font: -apple-system-body) {
+           [part="filter"] select, select[part="editor"] { appearance: none;
+                             padding: 0; padding-inline: 0.3em 1.5em; background-repeat: no-repeat;
+                             background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
+                                               linear-gradient(135deg, currentColor 50%, transparent 50%);
+                             background-position: calc(100% - 0.9em) 55%, calc(100% - 0.55em) 55%;
+                             background-size: 0.35em 0.35em; }
+           /* Right to left the arrow stands at the other end (issue #320). */
+           [part="filter"] select:dir(rtl), select[part="editor"]:dir(rtl) {
+                             background-position: 0.55em 55%, 0.9em 55%; }
+         }
+         /* The column list: a panel under its button (issue #101), like the
+            filter dialog. */
+         [part="columns"] { position: fixed; inset: auto; margin: 0; padding: 8px;
+                   min-width: 12rem; max-height: 60vh; overflow: auto; box-sizing: border-box;
+                   background: var(${SURFACE_PROPERTY}); color: var(${INK_PROPERTY});
+                   border: 1px solid var(${LINE_STRONG_PROPERTY});
+                   border-radius: min(var(${RADIUS_PROPERTY}), 10px);
+                   box-shadow: 0 12px 32px rgb(0 0 0 / 0.16);
+                   font-family: var(${FONT_PROPERTY}); font-size: var(${FONT_SIZE_PROPERTY}); }
+         [part="columns"]:popover-open { display: flex; flex-direction: column; gap: 2px; }
+         [part="columns"] [part="column-toggle"] { display: flex; align-items: center;
+                   gap: 0.5rem; min-height: 32px; padding: 0 6px; cursor: pointer;
+                   border-radius: min(var(${RADIUS_PROPERTY}), 6px); }
+         [part="columns"] [part="column-toggle"]:hover { background: var(${HOVER_PROPERTY}); }
+         [part="column-toggle"] { display: inline-flex; gap: 0.25rem; align-items: center;
+                             min-height: ${MIN_TARGET_SIZE}px; }
+         [part="column-toggle"] input { min-width: ${MIN_TARGET_SIZE}px;
+                             min-height: ${MIN_TARGET_SIZE}px;
+                             accent-color: var(${ACCENT_PROPERTY}); }
+         /* In the footer, between the status and the source (issue #75). */
+         [part="pager"] { flex: 0 0 auto; display: flex; gap: 2px; align-items: center; }
+         [part="page-label"] { padding: 0 0.5rem; color: var(${INK_PROPERTY});
+                             font-variant-numeric: tabular-nums; }
+         /* `display` beats the user agent's `[hidden] { display: none }`, so
+            the hidden pager has to be told again — otherwise it takes height
+            and shrinks the viewport that PageUp/PageDown step by. */
+         [part="pager"][hidden] { display: none; }
+         [part="pager"] button { font: inherit; font-size: 1rem; line-height: 1;
+                             min-height: 28px; min-width: 28px; padding: 0 6px;
+                             color: var(${INK_PROPERTY}); background: transparent; border: 0;
+                             border-radius: min(var(${RADIUS_PROPERTY}), 8px); cursor: pointer; }
+         [part="pager"] button:hover:not(:disabled) { background: var(${HOVER_PROPERTY}); }
+         [part="pager"] button:disabled { color: var(${INK_MUTED_PROPERTY}); opacity: 0.5;
+                             cursor: default; }
+         /* The footer (issue #33): the status line on the left, where the
+            queries ran on the right. */
+         /* As tall as the status line was: the viewport keeps its height, and
+            the viewport is what PageUp/PageDown step by. */
+         [part="footer"] { flex: 0 0 auto; display: flex; align-items: center;
+                             justify-content: space-between; gap: 1rem; box-sizing: border-box;
+                             padding: 0 14px;
+                             /* No rule of its own: the last row draws one. */
+                             background: var(${SURFACE_PROPERTY});
+                             color: var(${INK_MUTED_PROPERTY}); font-size: 0.8125rem; }
+         [part="status"] { margin: 0; min-width: 0; box-sizing: border-box;
+                             min-height: var(${STATUS_HEIGHT_PROPERTY});
+                             display: flex; align-items: center; }
+         [part="source"] { font-family: var(${FONT_MONO_PROPERTY}); font-size: 0.75rem;
+                             white-space: nowrap; }
+         [part="source"]:empty { display: none; }
+         [part="edit-hint"] { font-size: 0.75rem; white-space: nowrap; }
+         /* Where the focus is (issue #525): the room the status line leaves,
+            so it gives way first on a phone. */
+         [part="position"] { flex: 1 1 0; min-width: 0; overflow: hidden;
+                             text-overflow: ellipsis; white-space: nowrap;
+                             font-variant-numeric: tabular-nums; }
+         [part="position"]:empty { display: none; }
+         /* The overlays of the viewport (issue #525), placed by the element
+            over the viewport's inner box. The fade is a transition, which the
+            reduced-motion rule at the end of the sheet takes away. */
+         [part="layout"], [part="body"] { position: relative; }
+         [part="edge-start"], [part="edge-end"], [part="scroll-position"] {
+                   position: absolute; top: 0; left: 0; pointer-events: none; z-index: 3;
+                   opacity: 0; visibility: hidden;
+                   transition: opacity 150ms, visibility 0s 150ms; }
+         [part="edge-start"], [part="edge-end"] { width: 10px; height: 0; }
+         [part="edge-start"] { background: linear-gradient(to right, color-mix(in oklab, var(${INK_PROPERTY}) 16%, transparent), transparent); }
+         [part="edge-end"] { background: linear-gradient(to left, color-mix(in oklab, var(${INK_PROPERTY}) 16%, transparent), transparent); }
+         [part="edge-start"]:dir(rtl) { background: linear-gradient(to left, color-mix(in oklab, var(${INK_PROPERTY}) 16%, transparent), transparent); }
+         [part="edge-end"]:dir(rtl) { background: linear-gradient(to right, color-mix(in oklab, var(${INK_PROPERTY}) 16%, transparent), transparent); }
+         [part="scroll-position"] { padding: 4px 10px; border-radius: 999px; white-space: nowrap;
+                   background: var(${INK_PROPERTY}); color: var(${SURFACE_PROPERTY});
+                   font-size: 0.8125rem; font-variant-numeric: tabular-nums;
+                   box-shadow: 0 2px 8px color-mix(in oklab, var(${INK_PROPERTY}) 25%, transparent); }
+         [data-shown]:is([part="edge-start"], [part="edge-end"], [part="scroll-position"]) {
+                   opacity: 1; visibility: visible; transition: opacity 150ms; }
+         [part="edit-hint"]:empty { display: none; }
+         [part="status"][data-state="error"] { font-weight: bold; color: var(${INK_PROPERTY}); }
+         /* Sideways the grid keeps a swipe past its left edge from being the
+            browser's back gesture (issue #526); vertically the page scrolls on
+            at the grid's end, so nobody is trapped in a grid that fills the
+            screen. */
+         [part="viewport"] { flex: 1 1 0; min-height: 0; overflow-y: auto; position: relative; display: block;
+                               overscroll-behavior-x: contain; }
+         [part="sort-direction"], [part="sort-index"] { margin-inline-start: 0.25rem; font-size: 0.75em;
+                             color: var(${ACCENT_INK_PROPERTY}); }
+         /* An empty mark must not reserve space: an unsorted header would
+            otherwise truncate its name earlier than the cells below it. */
+         [part="sort-direction"]:empty, [part="sort-index"]:empty { margin-inline-start: 0; }
+         /* The marks are last in the header, so a name wider than its column
+            would push them out of the clipped box — and the direction would be
+            invisible exactly where it is needed (point 49). Letting the *name*
+            ellipsize instead keeps them: measured, a flex header would drop out
+            of the table layout and break the column alignment. */
+         /* What stands beside the name is reserved as it is, not as the most
+            it could be: a fixed 2.75em for the marks cut a narrow sorted
+            column's name to nothing (issue #61). The name keeps two characters
+            at least; `header_min_width` keeps the column wide enough for them. */
+         [part="header"] { cursor: pointer; }
+         [part="header"] > span:first-child { display: inline-block; min-width: 2ch;
+                   max-width: calc(100% - var(--og-reserve-sort, 0px) - var(--og-reserve-index, 0px)
+                                        - var(--og-reserve-menu, 0px) - var(--og-reserve-edit, 0px));
+                   overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+         [part="header"][aria-sort="ascending"],
+         [part="header"][aria-sort="descending"] { --og-reserve-sort: 1.1em; }
+         [part="header"]:has([part="sort-index"]:not(:empty)) { --og-reserve-index: 1.1em; }
+         [part="header"]:has([part="column-menu-button"]) {
+                   --og-reserve-menu: calc(${MIN_TARGET_SIZE}px + 0.25rem); }
+         /* Where a pointer over a header's edge drags its width (issue #563): the
+            element notes it as `data-edge`; nothing is added to the header. */
+         [part="header"][data-edge] { cursor: col-resize; }
+         /* A header being dragged to another place (issue #565), and the side of
+            the one it would land beside. */
+         :where(th[part="header"]) { user-select: none; }
+         [part="header"][data-moving] { opacity: 0.6; cursor: grabbing; }
+         [part="header"][data-drop="before"] { box-shadow: inset 3px 0 0 var(${ACCENT_PROPERTY}); }
+         [part="header"][data-drop="after"] { box-shadow: inset -3px 0 0 var(${ACCENT_PROPERTY}); }
+         table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+         thead { position: sticky; top: 0; z-index: 2;
+                  background: var(${SURFACE_2_PROPERTY}); color: var(${INK_PROPERTY}); }
+         tbody tr { position: absolute; inset-inline-start: 0;
+                     width: max(100%, var(${TABLE_LEAST_PROPERTY}, 0px)); display: table; table-layout: fixed;
+                     background: var(${SURFACE_PROPERTY}); }
+         tbody tr:hover { background: var(${HOVER_PROPERTY}); }
+         /* Until now a selected row was announced and invisible. The tint alone
+            would be 1.4.1, so the bar carries the information and the tint only
+            helps it. Selected beats hovered, hence the order. */
+         /* A block of cells (issue #327): the tint is the row selection's, so the
+            outline carries it where colours are taken away. */
+         /* What can be edited (issue #523). A column the page means to be
+            edited is tinted — translucent, over the row's own background, so a
+            selected or hovered row still shows; one that cannot be is drawn in
+            the muted ink. Group and total rows edit nothing. `:where` keeps the
+            rules as weak as the range's below, which follows and wins. */
+         :where(tbody tr:not([data-kind])) td[data-edit="editable"] {
+                   background: var(${EDITABLE_PROPERTY}); }
+         :where(tbody tr:not([data-kind])) td[data-edit="readonly"] {
+                   color: var(${INK_MUTED_PROPERTY}); }
+         td[data-range] { background: var(${SELECTED_PROPERTY});
+                   outline: 1px solid color-mix(in oklab, var(${ACCENT_PROPERTY}) 55%, transparent);
+                   outline-offset: -1px; }
+         table[data-ranging] td { user-select: none; }
+         /* The pointer on cells (issue #524): a double-click or a double-tap
+            edits instead of selecting the cell's text, and a long-press opens
+            the cell menu instead of the phone's callout. The focused cell keeps
+            its text selectable, for copying. */
+         tbody td[data-col]:not(:focus) { user-select: none; -webkit-user-select: none; }
+         tbody td[data-col] { -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+         [part="viewport"] { touch-action: manipulation; }
+         /* A finger needs 44 px (issue #524): rows, the header with them, and
+            the buttons and menu entries. A page's own row height still wins. */
+         @media (pointer: coarse) {
+           :host, :host([${DENSITY_ATTRIBUTE}="${compact_name}"]) { ${ROW_HEIGHT_PROPERTY}: ${COARSE_ROW_HEIGHT}px; }
+           /* `:host` first: these come before the rules they raise. */
+           :host [part="column-menu-button"] { height: ${COARSE_ROW_HEIGHT}px; }
+           :host :is([part="toolbar"], [part="pager"]) button,
+           :host :is([part="column-menu"], [part="cell-menu"], [part="toolbar-menu"]) [role^="menuitem"] {
+                   min-height: ${COARSE_ROW_HEIGHT}px; }
+         }
+         tbody tr[data-selected="true"] { background: var(${SELECTED_PROPERTY});
+                     box-shadow: inset 3px 0 0 var(${ACCENT_PROPERTY}); }
+         /* The bar stands where the row starts (issue #320). */
+         tbody tr[data-selected="true"]:dir(rtl) {
+                     box-shadow: inset -3px 0 0 var(${ACCENT_PROPERTY}); }
+         tbody tr:has(:focus) { z-index: 1; }
+         /* The crosshair (issue #525): the focused cell's row and its column's
+            header take a light tint over their own background, so a reader
+            scrolled sideways still sees which row and which column. The focus
+            ring stays the mark; this only echoes it. */
+         tbody tr:focus-within, table:focus-within th[data-crosshair] {
+                   background-image: linear-gradient(color-mix(in oklab, var(${ACCENT_PROPERTY}) 8%, transparent), color-mix(in oklab, var(${ACCENT_PROPERTY}) 8%, transparent)); }
+         table:focus-within th[data-crosshair] { color: var(${INK_PROPERTY}); }
+         tbody td:focus { white-space: normal; overflow-wrap: anywhere; }
+         tbody td { scroll-margin-top: var(${HEADER_HEIGHT_PROPERTY}); }
+         /* Column bands (issue #319): the header is two rows tall, and a cell
+            scrolled to stays clear of both. */
+         table[${BANDS_ATTRIBUTE}] tbody td {
+                     scroll-margin-top: calc(2 * var(${HEADER_HEIGHT_PROPERTY})); }
+         /* A line at either side of a band says which columns it spans, and
+            the line under it is drawn the same way — shadows, not borders. A
+            collapsed border belongs to the table: it stays behind when the
+            band is pinned, and the strip it leaves between the band and its
+            columns shows what scrolls under them. A forced palette drops
+            shadows, so there the border stays. */
+         [part="band"] { box-shadow: inset 1px 0 0 var(${LINE_PROPERTY}),
+                                       inset -1px 0 0 var(${LINE_PROPERTY}),
+                                       inset 0 -1px 0 var(${LINE_PROPERTY}); }
+         @media (forced-colors: none) { [part="band"] { border-bottom: 0; } }
+         th, td { box-sizing: border-box; padding: 0 var(${PAD_PROPERTY});
+                   border-bottom: 1px solid var(${LINE_PROPERTY});
+                   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+         td { height: var(${ROW_HEIGHT_PROPERTY}); }
+         /* A detail panel (issue #318) is as tall as the page's node. */
+         tbody tr[data-detail-row] { height: auto; }
+         tbody tr[data-detail-row]:hover { background: var(${SURFACE_PROPERTY}); }
+         td[part="detail"] { height: auto; padding: 0; white-space: normal; overflow: visible;
+                   text-overflow: clip; }
+         /* The selection column (point 61). A fixed, narrow column: its
+            content is one glyph, and letting it share the table's flexible
+            width would make it move as the data changes. */
+         [part="select"], [part="select-all"] { width: 44px; text-align: center;
+                   padding: 0;
+                   cursor: pointer; }
+         [part="select-mark"] { position: relative; display: inline-flex;
+                   align-items: center; justify-content: center;
+                   width: 16px; height: 16px; box-sizing: border-box;
+                   border: 1.5px solid var(${LINE_STRONG_PROPERTY});
+                   border-radius: min(var(${RADIUS_PROPERTY}), 4px);
+                   font-size: 0.75em; line-height: 1; }
+         /* The drawn box stays 16px — that is the design. The **target** is the
+            whole cell, which is 44px wide and a row tall: WCAG 2.2 §2.5.8
+            measures what a pointer can hit, not what it can see. */
+         [part="select-mark"][aria-checked="true"],
+         [part="select-mark"][aria-checked="mixed"],
+         tr[data-selected="true"] [part="select-mark"] {
+                   border-color: var(${ACCENT_PROPERTY});
+                   background: var(${ACCENT_PROPERTY}); color: var(${ON_ACCENT_PROPERTY}); }
+         /* Group rows (point 62). The label runs across the empty cells beside
+            it — they have no background, so the text stays visible. The
+            chevron is drawn from `aria-expanded` with an empty alternative
+            text: it is seen, and not read a second time after the state. */
+         tr[data-kind="group"] { background: var(${SURFACE_2_PROPERTY}); font-weight: 600; }
+         /* Left-aligned whatever the column is: the label is a sentence, and in
+            a right-aligned number column it would overflow to the left, out of
+            the row. */
+         /* One line when focused too: the label is wider than its cell by
+            design, and the unfolding of `td:focus` would wrap it inside the
+            narrow first column. */
+         tr[data-kind="group"] td[data-col="0"] { overflow: visible; text-align: start;
+                   white-space: nowrap; }
+         /* The ring goes round the row: the label runs far past its cell, and a
+            ring on the cell would sit in the middle of it. */
+         tr[data-kind="group"] td[data-col="0"]:focus { outline: none; }
+         tr[data-kind="group"]:has(> td[data-col="0"]:focus) {
+                   outline: var(${FOCUS_WIDTH_PROPERTY}) solid Highlight;
+                   outline-offset: calc(-1 * var(${FOCUS_WIDTH_PROPERTY})); }
+         tr[data-kind="group"] td[data-col="0"]::before { content: "\25B8" / "";
+                   display: inline-block; width: 1.25em; color: var(${INK_MUTED_PROPERTY}); }
+         tr[data-kind="group"][aria-expanded="true"] td[data-col="0"]::before {
+                   content: "\25BE" / ""; }
+                  tr[data-kind="group"][data-level="2"] td[data-col="0"] {
+                   padding-inline-start: calc(var(${PAD_PROPERTY}) + 1.25em); }
+                  tr[data-kind="group"][data-level="3"] td[data-col="0"] {
+                   padding-inline-start: calc(var(${PAD_PROPERTY}) + 2.5em); }
+         /* A tree's node (issue #135): the first column indented by depth,
+            a chevron where it opens — drawn from `aria-expanded` with an
+            empty alternative, like a group's — and room for one on a leaf so
+            the names line up. Context rows (T5) are muted. */
+         tr[data-tree] td[data-col="0"] {
+                   padding-inline-start: calc(var(${PAD_PROPERTY}) + (var(--og-depth, 1) - 1) * 1.25em); }
+         tr[data-tree] td[data-col="0"]::before { content: "" / "";
+                   display: inline-block; width: 1.25em; color: var(${INK_MUTED_PROPERTY}); }
+         tr[data-tree][aria-expanded="false"] td[data-col="0"]::before { content: "\25B8" / ""; }
+         tr[data-tree][aria-expanded="true"] td[data-col="0"]::before { content: "\25BE" / ""; }
+         /* A closed group or node points the way the row reads (issue #320);
+            the open one's mark is the same both ways. */
+         tr:is([data-kind="group"], [data-tree]) td[data-col="0"]:dir(rtl)::before {
+                   transform: scaleX(-1); text-align: left; }
+         tr[data-tree][data-context] td { color: var(${INK_MUTED_PROPERTY}); }
+         /* Aggregates (point 63): the glyph is drawn, with an empty
+            alternative — the cell's `aria-label` says the word. */
+         tr[data-kind="total"] { background: var(${SURFACE_2_PROPERTY}); font-weight: 600;
+                   border-top: 1px solid var(${LINE_STRONG_PROPERTY}); }
+         tr[data-kind="total"] td[data-col="0"] { overflow: visible; text-align: start; }
+         td[data-aggregate]::before, th[data-aggregate]::after {
+                   color: var(${ACCENT_INK_PROPERTY}); font-weight: 500; }
+         td[data-aggregate]::before { margin-inline-end: 0.35em; }
+         th[data-aggregate]::after { margin-inline-start: 0.35em; }
+         [data-aggregate="sum"]::before, th[data-aggregate="sum"]::after { content: "\03A3" / ""; }
+         [data-aggregate="avg"]::before, th[data-aggregate="avg"]::after { content: "\2300" / ""; }
+         [data-aggregate="count"]::before, th[data-aggregate="count"]::after { content: "#" / ""; }
+         [data-aggregate="min"]::before, th[data-aggregate="min"]::after { content: "min" / ""; }
+         [data-aggregate="max"]::before, th[data-aggregate="max"]::after { content: "max" / ""; }
+         /* A range needs no glyph in its cell — the dash between its ends says
+            it — but the header says which summary the column shows (F7). */
+         th[data-aggregate="range"]::after { content: "\2194" / ""; }
+         th[data-aggregate]::before { content: none; }
+         /* The column menu (point 64). The trigger is 24px square (2.5.8) and
+            sits at the end of the header; the name gives way to it. */
+         [part="column-menu-button"] { display: inline-flex; align-items: center;
+                   justify-content: center; width: ${MIN_TARGET_SIZE}px; height: ${MIN_TARGET_SIZE}px;
+                   margin-inline-start: 0.25rem; vertical-align: middle; cursor: pointer;
+                   border-radius: min(var(${RADIUS_PROPERTY}), 5px); color: var(${INK_MUTED_PROPERTY}); }
+         [part="column-menu-button"]:hover { background: var(${HOVER_PROPERTY}); }
+         /* The edit mark (issue #523): a lock on a column that cannot be
+            edited, a pencil on one the page means to be — on a touch screen
+            only, which has no cursor and no hover to hint at it. Drawn by
+            the stylesheet alone — no image a strict policy would refuse —
+            and in the flow, unpositioned, so a pinned header covers it when
+            it scrolls under. `aria-hidden`; the cells say `aria-readonly`. */
+         [part="edit-mark"] { display: none; margin-inline-start: 0.3rem;
+                   color: var(${INK_MUTED_PROPERTY}); vertical-align: -0.05em; }
+         th[data-edit="readonly"] { --og-reserve-edit: 1.1em; }
+         th[data-edit="readonly"] [part="edit-mark"] { display: inline-block;
+                   width: 0.6em; height: 0.85em; }
+         /* The shackle, then the body. */
+         th[data-edit="readonly"] [part="edit-mark"]::before { content: "";
+                   display: block; box-sizing: border-box; width: 70%; height: 45%;
+                   margin-inline: auto; border: 0.11em solid currentColor; border-bottom: 0;
+                   border-radius: 0.3em 0.3em 0 0; }
+         th[data-edit="readonly"] [part="edit-mark"]::after { content: "";
+                   display: block; height: 55%; border-radius: 0.08em; background: currentColor; }
+         @media (pointer: coarse) {
+           th[data-edit="editable"] { --og-reserve-edit: 1.3em; }
+           th[data-edit="editable"] [part="edit-mark"] { display: inline-block; }
+           th[data-edit="editable"] [part="edit-mark"]::before { content: "\270E" / ""; }
+         }
+         :is([part="column-menu"], [part="cell-menu"], [part="toolbar-menu"]) { position: fixed; inset: auto; margin: 0; padding: 6px;
+                   min-width: 14rem; box-sizing: border-box;
+                   background: var(${SURFACE_PROPERTY}); color: var(${INK_PROPERTY});
+                   border: 1px solid var(${LINE_STRONG_PROPERTY});
+                   border-radius: min(var(${RADIUS_PROPERTY}), 10px);
+                   box-shadow: 0 12px 32px rgb(0 0 0 / 0.18);
+                   font-family: var(${FONT_PROPERTY}); font-size: var(${FONT_SIZE_PROPERTY}); }
+         :is([part="column-menu"], [part="cell-menu"], [part="toolbar-menu"]) [role^="menuitem"] { display: flex; align-items: center;
+                   gap: 0.5rem; min-height: 32px; padding: 0 8px; cursor: pointer;
+                   border-radius: min(var(${RADIUS_PROPERTY}), 6px); }
+         :is([part="column-menu"], [part="cell-menu"], [part="toolbar-menu"]) [role^="menuitem"]:hover { background: var(${HOVER_PROPERTY}); }
+         :is([part="column-menu"], [part="cell-menu"], [part="toolbar-menu"]) [role^="menuitem"]:focus {
+                   outline: var(${FOCUS_WIDTH_PROPERTY}) solid Highlight;
+                   outline-offset: calc(-1 * var(${FOCUS_WIDTH_PROPERTY})); }
+         :is([part="column-menu"], [part="cell-menu"], [part="toolbar-menu"]) [role="menuitemradio"]::before { content: "" / "";
+                   display: inline-block; width: 1em; }
+         :is([part="column-menu"], [part="cell-menu"], [part="toolbar-menu"]) [role="menuitemradio"][aria-checked="true"]::before {
+                   content: "\2713" / ""; color: var(${ACCENT_INK_PROPERTY}); }
+         :is([part="column-menu"], [part="cell-menu"], [part="toolbar-menu"]) [role="separator"] { height: 1px; margin: 5px 0;
+                   background: var(${LINE_PROPERTY}); }
+         :is([part="column-menu"], [part="cell-menu"], [part="toolbar-menu"]) [role="group"] > [part="menu-label"] {
+                   padding: 4px 8px; font-size: 0.75em; color: var(${INK_MUTED_PROPERTY});
+                   text-transform: uppercase; letter-spacing: 0.05em; }
+         /* The toolbar and the chips (point 65). Each hidden group says
+            `display: none` again: `display` beats `[hidden]` (phase E (h)), and
+            a hidden row that kept its height would shrink the viewport. */
+         /* One row, as in the prototype (issue #33): the search field on the
+            left, the switches and the density on the right. */
+         [part="toolbar"] { display: flex; flex-wrap: wrap; align-items: center;
+                   gap: 8px; padding: 12px 14px; }
+         [part="toolbar"] > [part="search"] { flex: 1 1 17.5rem; max-width: 28.75rem;
+                   padding: 0; margin-inline-end: auto; }
+         /* The buttons' row is no box on a wide grid (issue #77). On a narrow
+            one it is a row of its own that scrolls sideways, under a search
+            field as wide as the grid, where wrapping took four rows from the
+            data. Not at a 320 px viewport, the reflow case (1.4.10): there it
+            wraps as before. Its padding keeps the focus rings unclipped; the
+            column list is a panel under its button (issue #101). */
+         [part="toolbar"] { container-type: inline-size; }
+         [data-toolbar-row] { display: contents; }
+         @media (min-width: 321px) { @container (max-width: ${NARROW_TOOLBAR}px) {
+           [part="toolbar"] > [part="search"] { flex: 1 1 100%; max-width: none;
+                   margin-inline-end: 0; }
+           [data-toolbar-row] { display: flex; flex: 1 1 100%; align-items: center; gap: 8px;
+                   min-width: 0; overflow-x: auto; scrollbar-width: thin;
+                   padding: 4px; margin: -4px; }
+           [data-toolbar-row] > *, [data-toolbar-row] > slot::slotted(*) { flex: 0 0 auto; }
+           [part="toolbar"] > [part="presets"] { flex: 1 1 100%; }
+         } }
+         [part="toolbar"] button, [part="chips"] button { font: inherit; font-size: 0.8125rem;
+                   font-weight: 500; min-height: 32px; min-width: ${MIN_TARGET_SIZE}px;
+                   padding: 0 10px; border: 0; cursor: pointer;
+                   color: var(${INK_PROPERTY}); background: transparent;
+                   border-radius: min(var(${RADIUS_PROPERTY}), 7px); }
+         [part="toolbar"] button:hover { background: var(${HOVER_PROPERTY}); }
+         [part="toolbar"] button[aria-pressed="true"] { background: var(${ACCENT_SOFT_PROPERTY});
+                   color: var(${ACCENT_INK_PROPERTY}); }
+         /* The density as a segmented control: the pressed segment is lifted. */
+         [part="density"] { display: inline-flex; padding: 2px;
+                   background: var(${SURFACE_2_PROPERTY}); border: 1px solid var(${LINE_PROPERTY});
+                   border-radius: min(var(${RADIUS_PROPERTY}), 8px); }
+         [part="toolbar"] [part="density"] button { min-height: ${MIN_TARGET_SIZE}px;
+                   padding: 0 9px; font-size: 0.75rem; color: var(${INK_MUTED_PROPERTY});
+                   background: transparent;
+                   border-radius: min(var(${RADIUS_PROPERTY}), 6px); }
+         [part="toolbar"] [part="density"] button[aria-pressed="true"] {
+                   background: var(${SURFACE_PROPERTY}); color: var(${INK_PROPERTY});
+                   box-shadow: 0 1px 2px rgb(0 0 0 / 0.1); }
+         /* The page's presets (issue #532): a segmented control like the
+            density, first in the toolbar. The chosen segment is lifted *and*
+            bold — more than a colour (WCAG 1.4.1). */
+         [part="presets"] { display: inline-flex; flex-wrap: wrap; padding: 2px;
+                   background: var(${SURFACE_2_PROPERTY}); border: 1px solid var(${LINE_PROPERTY});
+                   border-radius: min(var(${RADIUS_PROPERTY}), 8px); }
+         [part="toolbar"] [part="presets"] button { min-height: ${MIN_TARGET_SIZE}px;
+                   padding: 0 12px; color: var(${INK_MUTED_PROPERTY}); background: transparent;
+                   border-radius: min(var(${RADIUS_PROPERTY}), 6px); }
+         [part="toolbar"] [part="presets"] button[aria-checked="true"] {
+                   background: var(${SURFACE_PROPERTY}); color: var(${INK_PROPERTY});
+                   font-weight: 600; box-shadow: 0 1px 2px rgb(0 0 0 / 0.1); }
+         [part="presets-cost"] { font-size: 0.75rem; color: var(${INK_MUTED_PROPERTY}); }
+         [part="chips"] { display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+                   padding: 0 14px 12px; }
+         [part="chips"][hidden], [part="filter"][hidden] { display: none; }
+         [part="chip"] { display: inline-flex; align-items: center; gap: 6px;
+                   min-height: 30px; box-sizing: border-box; padding: 0; padding-inline: 11px 3px;
+                   border-radius: 999px; font-size: 0.8125rem; font-weight: 500;
+                   background: var(${ACCENT_SOFT_PROPERTY}); color: var(${ACCENT_INK_PROPERTY}); }
+         /* The grouping is not a filter, and looks it: ink on surface. */
+         [part="chip"][data-kind="group"] { background: var(${INK_PROPERTY});
+                   color: var(${SURFACE_PROPERTY}); }
+         [part="chips"] [part="chip-remove"] { min-width: ${MIN_TARGET_SIZE}px;
+                   min-height: ${MIN_TARGET_SIZE}px; padding: 0; border-radius: 999px;
+                   color: inherit; background: transparent; font-size: 0.875rem; }
+         [part="chips"] [part="chip-edit"] { min-height: ${MIN_TARGET_SIZE}px; padding: 0;
+                   color: inherit; text-align: start; text-decoration: underline dotted;
+                   text-underline-offset: 3px; }
+         [part="chips"] [part="chip-remove"]:hover {
+                   background: color-mix(in oklab, currentColor 18%, transparent); }
+         [part="chips"] [part="chips-clear"] { font-weight: 400;
+                   color: var(${INK_MUTED_PROPERTY}); }
+         /* The quick doors of the prototype (issue #34): dashed pills that open
+            a dialog and a menu, both popovers like the column menu. */
+         [part="toolbar"] [part="add-filter"], [part="toolbar"] [part="add-grouping"],
+         [part="toolbar"] [part="filter-builder"] {
+                   border: 1px dashed var(${LINE_STRONG_PROPERTY}); border-radius: 999px;
+                   padding: 0 12px; }
+         [part="toolbar"] button[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
+         /* The page's own buttons and menu buttons (issue #531): an outline, so
+            they read as actions and not as the switches around them. */
+         [part="toolbar"] [part="toolbar-item"] { border: 1px solid var(${LINE_STRONG_PROPERTY}); }
+         [part="toolbar-item"][aria-haspopup="menu"]::after { content: "\25BE" / "";
+                   margin-inline-start: 0.4em; }
+         [part="filter-builder-dialog"] { width: min(44rem, 100vw - 2rem); max-height: calc(100vh - 2rem);
+                   overflow: auto; padding: 16px; }
+         [part="filter-builder-dialog"]::backdrop { background: rgb(0 0 0 / 0.32); }
+         [part="filter-builder-dialog"] form, [part="filter-builder-dialog"] [data-group],
+         [part="filter-builder-dialog"] [data-members] { display: flex; flex-direction: column;
+                   gap: 10px; margin: 0; min-width: 0; }
+         [part="filter-builder-dialog"] h2 { margin: 0; font-size: 0.9375rem; font-weight: 600; }
+         [part="filter-builder-dialog"] fieldset { padding: 10px;
+                   border: 1px solid var(${LINE_STRONG_PROPERTY});
+                   border-radius: min(var(${RADIUS_PROPERTY}), 8px); }
+         [part="filter-builder-dialog"] legend { padding: 0 4px; font-weight: 600; }
+         [part="filter-builder-dialog"] [data-cond], [part="filter-builder-dialog"] [data-join],
+         [part="filter-builder-dialog"] [data-group-actions] { display: flex; flex-wrap: wrap;
+                   align-items: end; gap: 8px; }
+         [part="filter-builder-dialog"] [data-join] { align-items: center; }
+         [part="filter-builder-dialog"] [data-cond] label { display: flex; flex-direction: column;
+                   gap: 2px; flex: 1 1 9rem; min-width: 0; color: var(${INK_MUTED_PROPERTY}); }
+         [part="filter-builder-dialog"] [data-cond] label[hidden] { display: none; }
+         [part="filter-builder-dialog"] input[type="checkbox"] { align-self: start;
+                   inline-size: 20px; min-height: 32px; margin: 0; }
+         [part="filter-builder-dialog"] [aria-invalid="true"] { border-width: 2px;
+                   border-color: var(${INK_PROPERTY}); }
+         [part="filter-builder-dialog"] :disabled { opacity: 0.6; }
+         [part="filter-builder-dialog"] [data-group-actions] button,
+         [part="filter-builder-dialog"] [data-cond] button {
+                   border: 1px solid var(${LINE_STRONG_PROPERTY}); }
+         [part="filter-builder-dialog"] :focus-visible {
+                   outline: var(${FOCUS_WIDTH_PROPERTY}) solid Highlight; outline-offset: 1px; }
+         [part="record-dialog"] { width: min(34rem, 100vw - 2rem); max-height: calc(100vh - 2rem);
+                   overflow: auto; padding: 16px; }
+         [part="record-dialog"]::backdrop { background: rgb(0 0 0 / 0.32); }
+         [part="record-dialog"] form, [part="record-dialog"] [data-record-fields] { display: flex;
+                   flex-direction: column; gap: 10px; margin: 0; min-width: 0; }
+         [part="record-dialog"] h2 { margin: 0; font-size: 0.9375rem; font-weight: 600; }
+         [part="record-dialog"] [data-record-field] { display: flex; flex-direction: column; gap: 2px;
+                   min-width: 0; }
+         [part="record-dialog"] label { color: var(${INK_MUTED_PROPERTY}); }
+         [part="record-dialog"] :is(select, input:not([type="checkbox"])) { font: inherit;
+                   min-height: 32px; box-sizing: border-box; padding: 0 8px; min-width: 0; width: 100%; }
+         [part="record-dialog"] input[type="checkbox"] { align-self: start; inline-size: 20px;
+                   min-height: 32px; margin: 0; }
+         [part="record-dialog"] [data-record-error], [part="record-dialog"] [data-dialog-problem] {
+                   color: var(${INK_PROPERTY}); font-weight: 600; }
+         [part="record-dialog"] [data-record-error]::before { content: "\26A0\FE0E " / ""; }
+         [part="record-dialog"] [aria-invalid="true"] { border-width: 2px;
+                   border-color: var(${INK_PROPERTY}); }
+         [part="record-dialog"] :disabled { opacity: 0.6; }
+         [part="record-dialog"] [data-dialog-actions] { display: flex; justify-content: flex-end; gap: 8px; }
+         [part="record-dialog"] [data-dialog-actions] button { min-height: 32px; padding: 0 14px;
+                   border: 1px solid var(${LINE_STRONG_PROPERTY}); }
+         [part="record-dialog"] :focus-visible {
+                   outline: var(${FOCUS_WIDTH_PROPERTY}) solid Highlight; outline-offset: 1px; }
+         [part="filter-dialog"], [part="grouping-menu"], [part="filter-builder-dialog"], [part="record-dialog"] {
+                   box-sizing: border-box; background: var(${SURFACE_PROPERTY}); color: var(${INK_PROPERTY});
+                   border: 1px solid var(${LINE_STRONG_PROPERTY});
+                   border-radius: min(var(${RADIUS_PROPERTY}), 12px);
+                   box-shadow: 0 12px 32px rgb(0 0 0 / 0.16);
+                   font-family: var(${FONT_PROPERTY}); font-size: 0.8125rem; }
+         [part="filter-dialog"], [part="grouping-menu"] { position: fixed; inset: auto; margin: 0; }
+         [part="filter-dialog"] { width: 19.5rem; padding: 14px; }
+         [part="filter-dialog"]:popover-open { display: flex; flex-direction: column; gap: 10px; }
+         [part="filter-dialog"] [data-dialog-title] { font-weight: 600; font-size: 0.875rem; }
+         [part="filter-dialog"] label { display: grid; grid-template-columns: 5rem 1fr;
+                   align-items: center; gap: 8px; color: var(${INK_MUTED_PROPERTY}); }
+         [part="filter-dialog"] label[hidden] { display: none; }
+         :is([part="filter-dialog"], [part="filter-builder-dialog"]) :is(select, input) { font: inherit;
+                   min-height: 32px; box-sizing: border-box; padding: 0 8px; min-width: 0;
+                   color: var(${INK_PROPERTY}); background: var(${SURFACE_PROPERTY});
+                   border: 1px solid var(${LINE_STRONG_PROPERTY});
+                   border-radius: min(var(${RADIUS_PROPERTY}), 7px); }
+         :is([part="filter-dialog"], [part="filter-builder-dialog"]) [data-dialog-problem] {
+                   margin: 0; font-weight: 600; }
+         :is([part="filter-dialog"], [part="filter-builder-dialog"]) [data-dialog-problem][hidden] {
+                   display: none; }
+         :is([part="filter-dialog"], [part="filter-builder-dialog"]) [data-dialog-actions] {
+                   display: flex; justify-content: flex-end; gap: 8px; }
+         :is([part="filter-dialog"], [part="filter-builder-dialog"]) button { font: inherit; font-weight: 500; min-height: 30px;
+                   min-width: ${MIN_TARGET_SIZE}px; padding: 0 12px; border: 0; cursor: pointer;
+                   color: var(${INK_PROPERTY}); background: transparent;
+                   border-radius: min(var(${RADIUS_PROPERTY}), 7px); }
+         [part="filter-dialog"] [data-dialog-action="apply"],
+         [part="filter-builder-dialog"] [type="submit"] { background: var(${ACCENT_PROPERTY});
+                   color: var(${ON_ACCENT_PROPERTY}); }
+         [part="grouping-menu"] { min-width: 15rem; padding: 6px; }
+         [part="grouping-menu"] [role="menuitem"] { display: flex; align-items: center;
+                   min-height: 34px; padding: 0 8px; cursor: pointer;
+                   font-family: var(${FONT_MONO_PROPERTY});
+                   border-radius: min(var(${RADIUS_PROPERTY}), 6px); }
+         [part="grouping-menu"] [role="menuitem"]:hover { background: var(${HOVER_PROPERTY}); }
+         [part="grouping-menu"] [role="menuitem"]:focus {
+                   outline: var(${FOCUS_WIDTH_PROPERTY}) solid Highlight;
+                   outline-offset: calc(-1 * var(${FOCUS_WIDTH_PROPERTY})); }
+         /* The facet sidebar (point 66). */
+         [part="body"] { flex: 1 1 0; min-height: 0; display: flex; }
+         [part="body"] > [part="viewport"] { flex: 1 1 0; min-width: 0; }
+         [part="facets"] { flex: 0 0 15.5rem; overflow-y: auto; box-sizing: border-box;
+                   padding: 0.75rem var(${PAD_PROPERTY}); display: flex; flex-direction: column;
+                   gap: 1rem; background: var(${SURFACE_2_PROPERTY});
+                   border-inline-end: 1px solid var(${LINE_PROPERTY}); }
+         [part="facets-head"] { display: flex; justify-content: space-between;
+                   align-items: center; gap: 0.5rem; }
+         [part="facets-head"] { font-weight: 600; }
+         [part="facets-head"] button { font: inherit; font-size: 0.8125rem; font-weight: 500;
+                   min-height: ${MIN_TARGET_SIZE}px; padding: 0; border: 0; cursor: pointer;
+                   color: var(${ACCENT_INK_PROPERTY}); background: transparent; }
+         [part="facet"] button { font: inherit; min-height: 28px; padding: 0 10px;
+                   cursor: pointer; color: var(${INK_PROPERTY}); background: var(${SURFACE_PROPERTY});
+                   border-radius: min(var(${RADIUS_PROPERTY}), 7px); font-size: 0.8125rem; }
+         [part="facet-cost"] { color: var(${INK_MUTED_PROPERTY}); font-size: 0.85em; }
+         [part="facet"] { border: 0; margin: 0; padding: 0; display: flex;
+                   flex-direction: column; gap: 0.25rem; min-width: 0; }
+         [part="facet"] legend { padding: 0 0 0.25rem; font-size: 0.85em;
+                   color: var(${INK_MUTED_PROPERTY}); }
+         [part="facet-value"] { display: flex; align-items: center; gap: 0.5rem;
+                   min-height: ${MIN_TARGET_SIZE}px; }
+         [part="facet-value"] input { min-width: ${MIN_TARGET_SIZE}px;
+                   min-height: ${MIN_TARGET_SIZE}px; margin: 0; accent-color: var(${ACCENT_PROPERTY}); }
+         [part="facet-value"] [part="facet-count"], [part="facet-pill"] [part="facet-count"] {
+                   margin-inline-start: auto; font-family: var(${FONT_MONO_PROPERTY}); font-size: 0.85em;
+                   color: var(${INK_MUTED_PROPERTY}); }
+         [part="facet-pills"] { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+         [part="facet-pill"] { display: inline-flex; gap: 0.375rem; align-items: center;
+                   border: 1px solid var(${LINE_STRONG_PROPERTY}); background: var(${SURFACE_PROPERTY}); }
+         [part="facet-pill"][aria-pressed="true"] { border-color: var(${ACCENT_PROPERTY});
+                   background: var(${ACCENT_SOFT_PROPERTY}); color: var(${ACCENT_INK_PROPERTY}); }
+         [part="facet-bounds"] { display: grid; grid-template-columns: 1fr 1fr; gap: 0.375rem; }
+         [part="facet-bounds"] label { display: flex; flex-direction: column; gap: 0.125rem;
+                   font-size: 0.85em; color: var(${INK_MUTED_PROPERTY}); min-width: 0; }
+         [part="facet-bounds"] input { font: inherit; min-height: 32px; min-width: 0;
+                   box-sizing: border-box; padding: 0 8px;
+                   color: var(${INK_PROPERTY}); background: var(${SURFACE_PROPERTY});
+                   border: 1px solid var(${LINE_STRONG_PROPERTY});
+                   border-radius: min(var(${RADIUS_PROPERTY}), 7px); }
+         /* The search field (point 67). */
+         [part="search"] { position: relative; display: flex; align-items: center; gap: 0.5rem;
+                   padding: 0.375rem var(${PAD_PROPERTY}); }
+         [part="toolbar"] > [part="search"] > [part="search-input"] { max-width: none; }
+         /* The magnifier is drawn, and not read: the field has its label. */
+         [part="search"]::before { content: "\2315" / ""; position: absolute;
+                   inset-inline-start: calc(var(${PAD_PROPERTY}) + 0.75rem); pointer-events: none;
+                   color: var(${INK_MUTED_PROPERTY}); }
+         [part="toolbar"] > [part="search"]::before { inset-inline-start: 0.75rem; }
+         [part="search-input"] { flex: 1 1 18rem; max-width: 32rem; font: inherit;
+                   min-height: 36px; box-sizing: border-box; padding: 0; padding-inline: 2rem 0.75rem;
+                   color: var(${INK_PROPERTY}); background: var(${SURFACE_2_PROPERTY});
+                   border: 1px solid var(${LINE_STRONG_PROPERTY});
+                   border-radius: min(var(${RADIUS_PROPERTY}), 9px); }
+         [part="search-input"][data-query] { font-family: var(${FONT_MONO_PROPERTY}); }
+         [part="search-hint"] { font-size: 0.75em; padding: 0.2em 0.5em; border-radius: 5px;
+                   background: var(${ACCENT_SOFT_PROPERTY}); color: var(${ACCENT_INK_PROPERTY}); }
+         [part="search-hint"][hidden], [part="search-list"][hidden] { display: none; }
+         [part="search-list"] { position: absolute; top: 100%; inset-inline-start: var(${PAD_PROPERTY}); z-index: 5;
+                   margin: 0; padding: 6px; list-style: none; min-width: 16rem;
+                   background: var(${SURFACE_PROPERTY}); border: 1px solid var(${LINE_STRONG_PROPERTY});
+                   border-radius: min(var(${RADIUS_PROPERTY}), 10px);
+                   box-shadow: 0 12px 32px rgb(0 0 0 / 0.16); }
+         [part="search-list"] [role="option"] { display: flex; justify-content: space-between;
+                   gap: 1rem; min-height: 32px; align-items: center; padding: 0 8px;
+                   border-radius: 6px; cursor: pointer; font-family: var(${FONT_MONO_PROPERTY}); }
+         [part="search-list"] [role="option"][aria-selected="true"] {
+                   background: var(${ACCENT_SOFT_PROPERTY}); color: var(${ACCENT_INK_PROPERTY}); }
+         /* The empty state (point 68). */
+         [part="empty"] { display: flex; flex-direction: column; align-items: center;
+                   gap: 0.75rem; padding: 3rem 1.5rem; text-align: center; }
+         [part="empty"][hidden], [part="empty-reset"][hidden] { display: none; }
+         [part="empty-text"] { margin: 0; color: var(${INK_MUTED_PROPERTY}); }
+         [part="empty-reset"] { font: inherit; min-height: 32px; padding: 0 0.875rem;
+                   color: var(${INK_PROPERTY}); background: var(${SURFACE_PROPERTY});
+                   border: 1px solid var(${LINE_STRONG_PROPERTY});
+                   border-radius: min(var(${RADIUS_PROPERTY}), 8px); }
+         /* Column presentation (point 60). Markers rather than inline styles,
+            so the sheet decides what "muted" looks like and a page can still
+            reach the cell through `::part(cell)`. */
+         [data-align="end"] { text-align: right; }
+         [data-align="center"] { text-align: center; }
+         [data-align="start"] { text-align: left; }
+         /* Right to left, start and end change sides (issue #320). The two
+            rules above keep their computed `left` and `right` for a page
+            that reads them. */
+         [data-align="end"]:dir(rtl) { text-align: left; }
+         [data-align="start"]:dir(rtl) { text-align: right; }
+         /* Tabular figures on every number, not only on the mono columns:
+            digits of the same magnitude have to stand under each other or the
+            column cannot be read down. */
+         td[data-align="end"] { font-variant-numeric: tabular-nums; }
+         /* Values only: a group or total row reuses the pooled cells, and its
+            label in the first column is not an `id` because the column is. */
+         tr:not([data-kind]) td[data-mono] { font-family: var(${FONT_MONO_PROPERTY}); }
+         tr:not([data-kind]) td[data-emphasis] { font-weight: 600; }
+         tr:not([data-kind]) td[data-muted] { color: var(${INK_MUTED_PROPERTY}); }
+         /* A muted row (issue #534) is the muted ink on every cell that sets no
+            colour of its own; the background is the row's, so the selection's
+            tint and bar, the hover and the focus ring still show. */
+         tbody tr[data-muted] { color: var(${INK_MUTED_PROPERTY}); }
+         th { height: var(${HEADER_HEIGHT_PROPERTY}); background: var(${SURFACE_2_PROPERTY});
+               color: var(${INK_MUTED_PROPERTY}); text-align: start;
+               font-size: 0.75rem; font-weight: 500; text-transform: uppercase;
+               letter-spacing: 0.04em; }
+         [part="sort-direction"], [part="sort-index"] { text-transform: none; }
+         /* The focus ring never uses the accent: a pale accent would make it
+            invisible, and the ring is not decoration. */
+         th:focus, td:focus { outline: var(${FOCUS_WIDTH_PROPERTY}) solid Highlight;
+                               outline-offset: calc(-1 * var(${FOCUS_WIDTH_PROPERTY})); }
+         /* Under a forced palette every computed colour is a system colour: a
+            `color-mix` of two system colours resolves unpredictably, and the
+            user's palette is the one that has to win. */
+         @media (forced-colors: active) {
+           td[data-range] { outline: 2px solid Highlight; }
+           :host { ${SURFACE_PROPERTY}: Canvas; ${SURFACE_2_PROPERTY}: Canvas;
+                    ${INK_PROPERTY}: CanvasText; ${INK_MUTED_PROPERTY}: CanvasText;
+                    ${LINE_PROPERTY}: CanvasText; ${LINE_STRONG_PROPERTY}: CanvasText;
+                    ${ACCENT_PROPERTY}: Highlight; ${ON_ACCENT_PROPERTY}: HighlightText;
+                    ${ACCENT_SOFT_PROPERTY}: Canvas; ${ACCENT_INK_PROPERTY}: CanvasText;
+                    ${SELECTED_PROPERTY}: Canvas; ${HOVER_PROPERTY}: Canvas;
+                    ${EDITABLE_PROPERTY}: transparent; }
+           /* The tint is gone here; the header's mark keeps the meaning. */
+           [part="edit-mark"] { forced-color-adjust: none; color: CanvasText; }
+           /* The chosen preset is the one segment with a ground. */
+           [part="preset"][aria-checked="true"] { forced-color-adjust: none;
+                    background: Highlight; color: HighlightText; }
+           /* A forced palette drops background images, and with them WebKit's
+              drawn select arrow (above): the native select comes back, so it
+              keeps its sign. Elsewhere the select is native already. */
+           [part="filter"] select, select[part="editor"] { appearance: auto;
+                             background-image: none; }
+           /* A forced palette drops `box-shadow` and the tint is `Canvas`, so
+              the bar of a selected row (above) would be gone and the row
+              looks like any other (WCAG 1.4.1, 1.4.11). A border is kept. */
+           tbody tr[data-selected="true"] > :first-child {
+                    border-inline-start: 4px solid Highlight; }
+           /* The muted ink is the ink here, so a muted row says it in the
+              letters: slanted, which no palette takes away (1.4.1). */
+           tbody tr[data-muted] { font-style: italic; }
+         }
+         @media (prefers-reduced-motion: reduce) {
+           * { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+         }
