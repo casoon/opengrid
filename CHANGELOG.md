@@ -19,6 +19,10 @@ Two things belong in every release entry and are easy to leave out:
 
 ## [Unreleased]
 
+### Changed
+
+- **Pages:** the *Demos* link in the header and footer goes to the demo site, og-vanilla.casoon.dev; the few elements that ran on the Pages site are *A first look* at `/first-look/` and point to the demo site first ([#583](https://github.com/casoon/opengrid/issues/583)).
+
 ## [0.22.0] - 2026-11-28
 
 Not yet verified by a screen reader: no pass with assistive technology has been recorded for this
