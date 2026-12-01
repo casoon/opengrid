@@ -227,6 +227,11 @@ pub(super) fn press(
         return;
     }
     if mouse.shift_key() {
+        // The rows from the last one toggled to this one are selected too
+        // (issue #566), beside the block of cells.
+        if shows_selection(host) {
+            toggle_row(host, runtime, cell.row, true);
+        }
         // From where the focus stands (or the range began) to the cell.
         let anchor = {
             let borrowed = runtime.borrow();

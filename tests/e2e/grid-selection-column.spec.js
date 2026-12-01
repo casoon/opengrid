@@ -298,17 +298,50 @@ test("Shift+click on a row's checkbox selects the rows between (issue #567)", as
   expect([...new Set(selected)]).toEqual(["1", "2", "3", "4"]);
 });
 
-test("Ctrl/Cmd+click on a cell toggles its row, and a plain click does not (issue #566)", async ({ page }) => {
-  const cell = (row) => page.locator(`opengrid-grid td[data-row="${row}"][data-col="1"]`);
-  const selected = () =>
-    page.evaluate(() =>
-      [...new Set([...document.querySelector("opengrid-grid").shadowRoot.querySelectorAll("tbody tr[aria-selected=true] td[data-row]")]
-        .map((td) => td.getAttribute("data-row")))]);
-  await cell(2).click();
-  expect(await selected()).toEqual([]);
-  await cell(2).click({ modifiers: ["ControlOrMeta"] });
-  await cell(5).click({ modifiers: ["ControlOrMeta"] });
-  expect(await selected()).toEqual(["2", "5"]);
-  await cell(2).click({ modifiers: ["ControlOrMeta"] });
-  expect(await selected()).toEqual(["5"]);
+// Clicking rows (issue #566), with the selection column on.
+
+const rowCell = (page, row) => page.locator(`opengrid-grid td[data-row="${row}"][data-col="1"]`);
+const selectedRows = (page) =>
+  page.evaluate(() =>
+    [...new Set([...document.querySelector("opengrid-grid").shadowRoot.querySelectorAll("tbody tr[aria-selected=true] td[data-row]")]
+      .map((td) => td.getAttribute("data-row")))]);
+
+test("a plain click on a cell selects its row alone", async ({ page }) => {
+  await rowCell(page, 2).click();
+  expect(await selectedRows(page)).toEqual(["2"]);
+  await rowCell(page, 5).click();
+  expect(await selectedRows(page)).toEqual(["5"]);
+  // Again on the same row: it stays selected, it is not a toggle.
+  await rowCell(page, 5).click();
+  expect(await selectedRows(page)).toEqual(["5"]);
+});
+
+test("a plain click replaces what the checkboxes selected", async ({ page }) => {
+  const box = (row) => page.locator(`opengrid-grid tr:has(td[data-row="${row}"]) [data-select="row"]`);
+  await box(1).click();
+  await box(3).click();
+  expect(await selectedRows(page)).toEqual(["1", "3"]);
+  await rowCell(page, 6).click();
+  expect(await selectedRows(page)).toEqual(["6"]);
+});
+
+test("Ctrl/Cmd+click toggles a row and Shift+click extends from the last one", async ({ page }) => {
+  await rowCell(page, 2).click();
+  await rowCell(page, 5).click({ modifiers: ["ControlOrMeta"] });
+  expect(await selectedRows(page)).toEqual(["2", "5"]);
+  await rowCell(page, 2).click({ modifiers: ["ControlOrMeta"] });
+  expect(await selectedRows(page)).toEqual(["5"]);
+  // The last row toggled — row 2, now off — is where Shift+click extends from.
+  await rowCell(page, 3).click({ modifiers: ["Shift"] });
+  expect(await selectedRows(page)).toEqual(["2", "3", "5"]);
+});
+
+test("dragging over cells marks them and does not select a row", async ({ page }) => {
+  const from = await rowCell(page, 2).boundingBox();
+  const to = await rowCell(page, 4).boundingBox();
+  await page.mouse.move(from.x + 4, from.y + 4);
+  await page.mouse.down();
+  await page.mouse.move(to.x + 4, to.y + 4, { steps: 5 });
+  await page.mouse.up();
+  expect(await selectedRows(page)).toEqual([]);
 });

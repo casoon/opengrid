@@ -812,7 +812,44 @@ fn on_click(event: Event) {
     let tap = runtime.borrow_mut().tap.take();
     if tap.is_some_and(|tap| tap.cell == cell && tap.focused) {
         begin_edit(&host, cell, None);
+        return;
     }
+    select_row_on_click(&event, &host, &runtime, cell);
+}
+
+/// A plain click on a data cell selects its row, and only that one, where the
+/// grid shows its selection (issue #566). `Ctrl`/`Cmd` toggles and `Shift`
+/// extends — at the press, with the range — and a finger scrolls, so those
+/// leave it. Not while an editor is open, nor after a drag marked cells.
+fn select_row_on_click(
+    event: &Event,
+    host: &HtmlElement,
+    runtime: &Rc<RefCell<GridRuntime>>,
+    cell: CellRef,
+) {
+    let Some(click) = event.dyn_ref::<web_sys::MouseEvent>() else {
+        return;
+    };
+    if !shows_selection(host)
+        || click.ctrl_key()
+        || click.meta_key()
+        || click.shift_key()
+        || click.alt_key()
+        || event
+            .dyn_ref::<PointerEvent>()
+            .is_some_and(|pointer| pointer.pointer_type() == "touch")
+    {
+        return;
+    }
+    {
+        let borrowed = runtime.borrow();
+        if borrowed.state.editing().is_some()
+            || borrowed.range.is_some_and(|range| !range.is_single())
+        {
+            return;
+        }
+    }
+    select_only(host, runtime, cell.row);
 }
 
 /// A double-click — or a double-tap, which some browsers report as one —
