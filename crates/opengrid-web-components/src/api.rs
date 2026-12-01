@@ -729,8 +729,8 @@ typeInteger typeList typeNumber typeText typeTime undoAdded undoCell undoNothing
             list.split('"').skip(1).step_by(2).collect()
         }
         let loader = keys(
-            include_str!("../../../packages/opengrid/loader.js"),
-            "const CSV_OPTIONS = [",
+            include_str!("../../../packages/opengrid/src/export-options.js"),
+            "export const CSV_OPTIONS = [",
         );
         let module = keys(include_str!("export.rs"), "const CSV_OPTION_KEYS:");
         assert_eq!(loader.len(), 4, "{loader:?}");
@@ -753,8 +753,8 @@ typeInteger typeList typeNumber typeText typeTime undoAdded undoCell undoNothing
             list.split('"').skip(1).step_by(2).collect()
         };
         let loader = line(
-            include_str!("../../../packages/opengrid/loader.js"),
-            "const CSV_OPTIONS = [",
+            include_str!("../../../packages/opengrid/src/export-options.js"),
+            "export const CSV_OPTIONS = [",
         );
         let server = line(
             include_str!("../../opengrid-server/src/export.rs"),
@@ -784,12 +784,19 @@ typeInteger typeList typeNumber typeText typeTime undoAdded undoCell undoNothing
 
     /// The methods the object a provider factory returns defines, sorted.
     fn provider_methods(factory: &str) -> Vec<&'static str> {
-        let loader = include_str!("../../../packages/opengrid/loader.js");
-        let body = loader
-            .split(&format!("export function {factory}("))
-            .nth(1)
+        // Each factory is in a module of its own under `src/providers/`.
+        let providers = [
+            include_str!("../../../packages/opengrid/src/providers/worker.js"),
+            include_str!("../../../packages/opengrid/src/providers/local.js"),
+            include_str!("../../../packages/opengrid/src/providers/rest.js"),
+            include_str!("../../../packages/opengrid/src/providers/pivot.js"),
+            include_str!("../../../packages/opengrid/src/providers/hybrid.js"),
+        ];
+        let body = providers
+            .iter()
+            .find_map(|source| source.split(&format!("export function {factory}(")).nth(1))
             .and_then(|rest| rest.split("\n}\n").next())
-            .expect("loader.js defines the factory");
+            .expect("a module under src/providers defines the factory");
         let mut methods: Vec<&str> = body
             .lines()
             // A method is a line at the object's indent that is a name and `(`;
@@ -819,16 +826,22 @@ typeInteger typeList typeNumber typeText typeTime undoAdded undoCell undoNothing
         }
         // `export { a, b };` re-exports what the internal modules in `src/`
         // define; it names functions all the same, and is the only other form.
-        fn reexport(line: &str) -> Option<Vec<&str>> {
-            let list = line.strip_prefix("export { ")?.strip_suffix(" };")?;
-            Some(list.split(", ").collect())
-        }
+        let reexported: Vec<&str> = loader
+            .split("\nexport {")
+            .skip(1)
+            .filter_map(|rest| rest.split_once("};").map(|(list, _)| list))
+            .flat_map(|list| {
+                list.split(',')
+                    .map(str::trim)
+                    .filter(|name| !name.is_empty())
+            })
+            .collect();
         let mut exported: Vec<&str> = loader
             .lines()
             .filter_map(function)
             .filter_map(|rest| rest.split('(').next())
             .collect();
-        exported.extend(loader.lines().filter_map(reexport).flatten());
+        exported.extend(reexported);
         exported.sort_unstable();
         let mut frozen = LOADER_EXPORTS.to_vec();
         frozen.sort_unstable();
@@ -836,7 +849,7 @@ typeInteger typeList typeNumber typeText typeTime undoAdded undoCell undoNothing
         assert!(
             !loader.lines().any(|line| line.starts_with("export ")
                 && function(line).is_none()
-                && reexport(line).is_none()),
+                && !line.starts_with("export {")),
             "loader.js exports something other than a function"
         );
     }
@@ -917,6 +930,12 @@ typeInteger typeList typeNumber typeText typeTime undoAdded undoCell undoNothing
             include_str!("../../../packages/opengrid/loader.js"),
             include_str!("../../../packages/opengrid/src/schema.js"),
             include_str!("../../../packages/opengrid/src/wasm.js"),
+            include_str!("../../../packages/opengrid/src/pack.js"),
+            include_str!("../../../packages/opengrid/src/providers/worker.js"),
+            include_str!("../../../packages/opengrid/src/providers/local.js"),
+            include_str!("../../../packages/opengrid/src/providers/rest.js"),
+            include_str!("../../../packages/opengrid/src/providers/pivot.js"),
+            include_str!("../../../packages/opengrid/src/providers/hybrid.js"),
         ];
         let mut given: Vec<&str> = sources
             .iter()
