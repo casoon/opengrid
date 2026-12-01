@@ -1778,6 +1778,10 @@ export interface OpengridGridAttributes {
   "edit-toggle"?: string;
   /** `down`: `Enter` that commits an editor moves the focus to the next data row (`Shift`+`Enter`: the previous one). A page setting, not part of the view. */
   "enter-moves"?: string;
+  /** Milliseconds the typing in a filter-row field rests before the filter runs; default 250, 0 = every keystroke. A page setting, not part of the view. */
+  "filter-delay"?: string;
+  /** Characters a text field of the filter row needs before it filters while typing; default 3. `Enter` applies at any length. A page setting, not part of the view. */
+  "filter-min-chars"?: string;
   selection?: string;
   density?: Density;
   /** One of the built-in looks; Base when absent. */

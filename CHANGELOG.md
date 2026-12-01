@@ -19,6 +19,10 @@ Two things belong in every release entry and are easy to leave out:
 
 ## [Unreleased]
 
+### Added
+
+- **Grid:** the filter row filters while the reader types: after the typing has rested `filter-delay` ms (default 250) and, for a text field, from `filter-min-chars` characters on (default 3); a field emptied below that lets go of its filter. `Enter` still applies at once. A page setting, also as `filterDelay` / `filterMinChars` in the adapters ([#571](https://github.com/casoon/opengrid/issues/571)).
+
 ## [0.22.0] - 2026-11-28
 
 Not yet verified by a screen reader: no pass with assistive technology has been recorded for this

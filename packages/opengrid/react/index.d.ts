@@ -71,6 +71,10 @@ export interface OpengridGridProps extends ConnectOptions, ElementProps {
   editToggle?: boolean;
   /** `"down"`: `Enter` that commits an editor moves the focus to the next data row (`Shift`+`Enter`: the previous one). */
   enterMoves?: "down";
+  /** Milliseconds the typing in a filter-row field rests before the filter runs (default 250; 0 filters on every keystroke). */
+  filterDelay?: number;
+  /** Characters a text field of the filter row needs before it filters while typing (default 3). `Enter` applies at any length. */
+  filterMinChars?: number;
   search?: boolean;
   facets?: boolean;
   toolbar?: boolean;
