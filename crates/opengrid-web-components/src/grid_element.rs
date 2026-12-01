@@ -3097,6 +3097,34 @@ fn toggle_row(host: &HtmlElement, runtime: &Rc<RefCell<GridRuntime>>, row: u64, 
     settle_selection(host, runtime, patches);
 }
 
+/// Selects `row` and nothing else (issue #566): what a plain click on a row does
+/// where the grid shows its selection. The same four selections as
+/// [`toggle_row`] — a tree's nodes, the records of a keyed or a grouped grid,
+/// else positions.
+fn select_only(host: &HtmlElement, runtime: &Rc<RefCell<GridRuntime>>, row: u64) {
+    if is_tree(host) {
+        select_in_tree(host, runtime, |tree| {
+            tree.clear_selected();
+            tree.toggle_selected(row)
+        });
+        return;
+    }
+    if is_grouped(host) || keyed(&runtime.borrow()) {
+        runtime.borrow_mut().picked.clear();
+        pick_row(host, runtime, row, false);
+        return;
+    }
+    let patches = {
+        let mut borrowed = runtime.borrow_mut();
+        if borrowed.state.selection() == [row] {
+            return;
+        }
+        borrowed.state.clear_selection();
+        borrowed.state.toggle_selection(row)
+    };
+    settle_selection(host, runtime, patches);
+}
+
 /// Selects **every matching row**, or clears the selection if all are already
 /// selected.
 ///

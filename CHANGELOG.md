@@ -21,6 +21,7 @@ Two things belong in every release entry and are easy to leave out:
 
 ### Added
 
+- **Grid:** with `selection`, a click on a cell selects its row alone, `Ctrl`/`Cmd`+click toggles it (on a Mac `Cmd` alone, as `Ctrl`+click is the context menu) and `Shift`+click selects the rows from the last one toggled while it marks the block of cells as before. A finger scrolls and a drag marks cells; neither selects ([#566](https://github.com/casoon/opengrid/issues/566)).
 - **Grid:** *Clear sort* in the column menu, offered while the grid is sorted by anything but its default order; it brings that order back. Text key `sortClear` ([#572](https://github.com/casoon/opengrid/issues/572)).
 - **Grid:** the filter row filters while the reader types: after the typing has rested `filter-delay` ms (default 250) and, for a text field, from `filter-min-chars` characters on (default 3); a field emptied below that lets go of its filter. `Enter` still applies at once. A page setting, also as `filterDelay` / `filterMinChars` in the adapters ([#571](https://github.com/casoon/opengrid/issues/571)).
 
