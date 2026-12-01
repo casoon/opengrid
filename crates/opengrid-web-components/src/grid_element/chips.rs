@@ -17,7 +17,7 @@ pub(super) fn sync_chrome(host: &HtmlElement) {
     };
     draw_facets(host, &root);
     draw_empty(host, &root, &runtime);
-    let shown = runtime.borrow().filter_row;
+    let shown = runtime.borrow().look.filter_row;
     if let Ok(Some(row)) = root.query_selector("[part=\"filter\"]") {
         let _ = if shown {
             row.remove_attribute("hidden")
@@ -87,6 +87,7 @@ pub(super) fn chips_of(host: &HtmlElement) -> Vec<Chip> {
             let borrowed = runtime.borrow();
             let schema = borrowed.state.schema().clone();
             borrowed
+                .facet
                 .facets
                 .iter()
                 .filter(|(_, selection)| selection.is_active())
@@ -96,7 +97,7 @@ pub(super) fn chips_of(host: &HtmlElement) -> Vec<Chip> {
                         column,
                         selection,
                         &schema,
-                        borrowed.facet_domain.get(column),
+                        borrowed.facet.facet_domain.get(column),
                     ),
                     removes: format!("facet:{column}"),
                 })
@@ -105,7 +106,7 @@ pub(super) fn chips_of(host: &HtmlElement) -> Vec<Chip> {
         .unwrap_or_default();
     out.extend(facet_chips);
     if let Some(runtime) = runtime(host) {
-        let text = runtime.borrow().search_text.clone();
+        let text = runtime.borrow().query.search_text.clone();
         if !text.trim().is_empty() {
             out.push(Chip {
                 text: texts.search_chip(text.trim()),
@@ -120,7 +121,7 @@ pub(super) fn chips_of(host: &HtmlElement) -> Vec<Chip> {
         });
     }
     // The nested filter is one chip, in words, removed as a whole (issue #324).
-    if let Some(nested) = runtime(host).and_then(|runtime| runtime.borrow().nested.clone()) {
+    if let Some(nested) = runtime(host).and_then(|runtime| runtime.borrow().query.nested.clone()) {
         out.push(Chip {
             text: builder::words(host, &nested),
             removes: NESTED_CHIP.to_owned(),
@@ -218,7 +219,7 @@ pub(super) fn toggle_filter_row(host: &HtmlElement) {
     };
     {
         let mut borrowed = runtime.borrow_mut();
-        borrowed.filter_row = !borrowed.filter_row;
+        borrowed.look.filter_row = !borrowed.look.filter_row;
     }
     sync_chrome(host);
     // Shown, the filter row asks more width of every column (issue #62).
@@ -277,17 +278,17 @@ pub(super) fn remove_chip(host: &HtmlElement, button: &Element) {
         let _ = host.remove_attribute(grid::GROUP_BY_ATTRIBUTE);
     } else if removes == NESTED_CHIP {
         if let Some(runtime) = runtime(host) {
-            runtime.borrow_mut().nested = None;
+            runtime.borrow_mut().query.nested = None;
         }
         apply_facets(host);
     } else if removes == "search" {
         if let Some(runtime) = runtime(host) {
-            runtime.borrow_mut().search_text.clear();
+            runtime.borrow_mut().query.search_text.clear();
         }
         apply_facets(host);
     } else if let Some(column) = removes.strip_prefix("facet:") {
         if let Some(runtime) = runtime(host) {
-            for (name, selection) in runtime.borrow_mut().facets.iter_mut() {
+            for (name, selection) in runtime.borrow_mut().facet.facets.iter_mut() {
                 if name == column {
                     *selection = clear_selection(selection);
                 }
@@ -343,11 +344,11 @@ pub(super) fn clear_chips(host: &HtmlElement) {
     }
     if let Some(runtime) = runtime(host) {
         let mut borrowed = runtime.borrow_mut();
-        for (_, selection) in borrowed.facets.iter_mut() {
+        for (_, selection) in borrowed.facet.facets.iter_mut() {
             *selection = clear_selection(selection);
         }
-        borrowed.search_text.clear();
-        borrowed.nested = None;
+        borrowed.query.search_text.clear();
+        borrowed.query.nested = None;
     }
     apply_filters(host);
     // After the query, so the sentence rides with its result only (phase E (j)).

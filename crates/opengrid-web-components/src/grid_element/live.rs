@@ -101,22 +101,22 @@ pub(super) fn refresh(host: &HtmlElement) {
             .active
             .row()
             .and_then(|row| runtime.state.row_key(row).cloned());
-        runtime.replaced = Some(key);
+        runtime.query.replaced = Some(key);
         // Without a key a selection names positions, and other records may sit
         // in them now; one by key stays.
         if !keyed(&runtime) {
             runtime.state.invalidate_selection();
         }
-        runtime.groups_filter = None;
-        if let Some(grouping) = runtime.grouping.as_mut() {
+        runtime.outline.groups_filter = None;
+        if let Some(grouping) = runtime.outline.grouping.as_mut() {
             grouping.invalidate();
         }
-        if let Some(tree) = runtime.tree.as_mut() {
+        if let Some(tree) = runtime.outline.tree.as_mut() {
             tree.invalidate();
         }
-        runtime.tree_asked = None;
-        runtime.facet_domain.clear();
-        runtime.facet_counts.clear();
+        runtime.outline.tree_asked = None;
+        runtime.facet.facet_domain.clear();
+        runtime.facet.facet_counts.clear();
         runtime.state.set_notice(String::new());
     }
     start_following(host, focused_in_grid);

@@ -42,19 +42,24 @@ pub(super) fn run_grouped(
         // Another filter: what is selected by key stays (issue #322), but
         // need not be among the rows any more.
         if runtime
+            .outline
             .groups_filter
             .as_ref()
             .is_some_and(|asked| asked != &filter)
         {
-            runtime.picked.rows_changed();
+            runtime.selection.picked.rows_changed();
         }
-        let need_groups = runtime.groups_filter.as_ref() != Some(&filter)
-            || !runtime.grouping.as_ref().is_some_and(Grouping::is_loaded);
+        let need_groups = runtime.outline.groups_filter.as_ref() != Some(&filter)
+            || !runtime
+                .outline
+                .grouping
+                .as_ref()
+                .is_some_and(Grouping::is_loaded);
         (
             runtime.state.sort_keys(),
             runtime.state.window().offset,
             need_groups,
-            runtime.aggregate_choice.clone(),
+            runtime.outline.aggregate_choice.clone(),
         )
     };
     // The rows inside a group are paged with `offset`, and paging needs a total
@@ -82,6 +87,7 @@ pub(super) fn run_grouped(
         if need_groups {
             let Some(by) = grid_runtime
                 .borrow()
+                .outline
                 .grouping
                 .as_ref()
                 .map(|grouping| grouping.by()[0].clone())
@@ -103,7 +109,7 @@ pub(super) fn run_grouped(
                 if !refused.is_empty() {
                     runtime.state.set_notice(refused.join(" "));
                 }
-                if let Some(grouping) = runtime.grouping.as_mut() {
+                if let Some(grouping) = runtime.outline.grouping.as_mut() {
                     grouping.set_aggregates(aggregates.clone());
                 }
             }
@@ -125,7 +131,7 @@ pub(super) fn run_grouped(
                 let message = texts(&host).group_invalid(field.name.as_str());
                 {
                     let mut runtime = grid_runtime.borrow_mut();
-                    runtime.grouping = None;
+                    runtime.outline.grouping = None;
                     runtime.state.set_notice(message);
                 }
                 return run_query(&host, QueryKind::Data, focus);
@@ -136,7 +142,7 @@ pub(super) fn run_grouped(
             };
             {
                 let mut runtime = grid_runtime.borrow_mut();
-                if let Some(grouping) = runtime.grouping.as_mut() {
+                if let Some(grouping) = runtime.outline.grouping.as_mut() {
                     grouping.set_groups(groups);
                 }
             }
@@ -154,8 +160,8 @@ pub(super) fn run_grouped(
                 // Only now are the groups asked for this filter complete: a
                 // newer query in between must ask the total again.
                 let mut runtime = grid_runtime.borrow_mut();
-                runtime.groups_filter = Some(filter.clone());
-                if let Some(grouping) = runtime.grouping.as_mut() {
+                runtime.outline.groups_filter = Some(filter.clone());
+                if let Some(grouping) = runtime.outline.grouping.as_mut() {
                     grouping.set_total(total);
                 }
             }
@@ -164,14 +170,14 @@ pub(super) fn run_grouped(
         // 2. The groups under open groups that have none yet — a level per
         //    pass, because what a pass loads can be open itself (a view).
         for _ in 1..grouping::MAX_LEVELS {
-            let missing = match grid_runtime.borrow().grouping.as_ref() {
+            let missing = match grid_runtime.borrow().outline.grouping.as_ref() {
                 Some(grouping) => grouping.missing_children(),
                 None => return,
             };
             for keys in missing {
                 let (column, scoped, aggregates) = {
                     let runtime = grid_runtime.borrow();
-                    let Some(grouping) = runtime.grouping.as_ref() else {
+                    let Some(grouping) = runtime.outline.grouping.as_ref() else {
                         return;
                     };
                     (
@@ -193,7 +199,7 @@ pub(super) fn run_grouped(
                     Ok(children) => children,
                     Err(message) => return fail(message),
                 };
-                if let Some(grouping) = grid_runtime.borrow_mut().grouping.as_mut() {
+                if let Some(grouping) = grid_runtime.borrow_mut().outline.grouping.as_mut() {
                     grouping.set_children(&keys, children);
                 }
             }
@@ -202,7 +208,7 @@ pub(super) fn run_grouped(
         // 3. The rows of the window, one query per group it touches.
         let (fetches, total, offset, settled_as) = {
             let mut runtime = grid_runtime.borrow_mut();
-            let Some(grouping) = runtime.grouping.as_ref() else {
+            let Some(grouping) = runtime.outline.grouping.as_ref() else {
                 return;
             };
             let total = grouping.len();
@@ -220,6 +226,7 @@ pub(super) fn run_grouped(
         for fetch in &fetches {
             let scoped = grid_runtime
                 .borrow()
+                .outline
                 .grouping
                 .as_ref()
                 .and_then(|grouping| grouping.filter_for(&fetch.keys, filter.as_ref()));
@@ -289,7 +296,7 @@ pub(super) fn toggle_group(host: &HtmlElement, position: u64) {
     let message = {
         let mut borrowed = runtime.borrow_mut();
         let schema = borrowed.state.schema().clone();
-        let Some(grouping) = borrowed.grouping.as_mut() else {
+        let Some(grouping) = borrowed.outline.grouping.as_mut() else {
             return;
         };
         let Some(grouping::Item::Group {
@@ -314,7 +321,7 @@ pub(super) fn active_group(host: &HtmlElement) -> Option<(u64, bool)> {
     let runtime = runtime(host)?;
     let borrowed = runtime.borrow();
     let row = borrowed.active.row()?;
-    match borrowed.grouping.as_ref()?.item_at(row)? {
+    match borrowed.outline.grouping.as_ref()?.item_at(row)? {
         grouping::Item::Group { expanded, .. } => Some((row, expanded)),
         // The total opens nothing; `Enter` on it is simply not a toggle.
         grouping::Item::Row { .. } | grouping::Item::Total { .. } => None,

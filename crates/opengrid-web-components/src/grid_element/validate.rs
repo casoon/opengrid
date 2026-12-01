@@ -181,10 +181,10 @@ pub(super) fn announce(
     finding: Option<&Finding>,
 ) {
     let said = finding.map(|finding| format!("{}:{}", finding.level.as_str(), finding.message));
-    if runtime.borrow().validation_said == said {
+    if runtime.borrow().edit.validation_said == said {
         return;
     }
-    runtime.borrow_mut().validation_said = said;
+    runtime.borrow_mut().edit.validation_said = said;
     if let Some(finding) = finding {
         let sentence = texts(host).validation_said(finding.level == Level::Error, &finding.message);
         runtime.borrow_mut().state.set_notice(sentence);

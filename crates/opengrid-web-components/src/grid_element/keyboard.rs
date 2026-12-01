@@ -540,6 +540,7 @@ fn handle_tree_key(
                 event.prevent_default();
                 let child = runtime
                     .borrow()
+                    .outline
                     .tree
                     .as_ref()
                     .and_then(|tree| tree.first_child_of(position));
@@ -557,6 +558,7 @@ fn handle_tree_key(
             "ArrowLeft" if on_first => {
                 let parent = runtime
                     .borrow()
+                    .outline
                     .tree
                     .as_ref()
                     .and_then(|tree| tree.parent_of(position));
@@ -912,7 +914,7 @@ pub(super) fn go_to(
         }
         None => {
             if let Some(root) = host.shadow_root() {
-                let viewport = runtime.borrow().viewport.clone();
+                let viewport = runtime.borrow().scroll.viewport.clone();
                 focus_from(&root, viewport.as_ref(), active, next);
             }
         }
@@ -985,7 +987,7 @@ fn escape_to_first(host: &HtmlElement, runtime: &Rc<RefCell<GridRuntime>>) {
         runtime.borrow_mut().state.set_window(Window::new(0, pool));
         run_query(host, QueryKind::Window, true);
     } else if let Some(root) = host.shadow_root() {
-        let viewport = runtime.borrow().viewport.clone();
+        let viewport = runtime.borrow().scroll.viewport.clone();
         focus_from(&root, viewport.as_ref(), from, first);
     }
 }
@@ -1013,7 +1015,7 @@ fn move_to_row(host: &HtmlElement, runtime: &Rc<RefCell<GridRuntime>>, row: u64)
             .set_window(Window::new(offset, pool));
         run_query(host, QueryKind::Window, true);
     } else if let Some(root) = host.shadow_root() {
-        let viewport = runtime.borrow().viewport.clone();
+        let viewport = runtime.borrow().scroll.viewport.clone();
         focus_from(&root, viewport.as_ref(), from, next);
     }
 }

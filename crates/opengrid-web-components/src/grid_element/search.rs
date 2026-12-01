@@ -178,11 +178,11 @@ pub(super) fn on_search_key(host: &HtmlElement, event: &KeyboardEvent, target: &
             } else {
                 input.set_value("");
                 update_search(host, &root);
-                let had =
-                    runtime(host).is_some_and(|runtime| !runtime.borrow().search_text.is_empty());
+                let had = runtime(host)
+                    .is_some_and(|runtime| !runtime.borrow().query.search_text.is_empty());
                 if had {
                     if let Some(runtime) = runtime(host) {
-                        runtime.borrow_mut().search_text.clear();
+                        runtime.borrow_mut().query.search_text.clear();
                     }
                     apply_facets(host);
                 }
@@ -303,6 +303,6 @@ fn apply_search(host: &HtmlElement) {
         return;
     }
 
-    runtime.borrow_mut().search_text = value.trim().to_owned();
+    runtime.borrow_mut().query.search_text = value.trim().to_owned();
     apply_facets(host);
 }

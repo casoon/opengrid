@@ -414,6 +414,7 @@ pub(super) fn open_group_menu(host: &HtmlElement) {
     close_quick(host, "grouping-menu", "add-grouping", false);
     let current = runtime
         .borrow()
+        .outline
         .grouping
         .as_ref()
         .map(|grouping| grouping.by().to_vec())
@@ -491,6 +492,7 @@ pub(super) fn pick_grouping(host: &HtmlElement, item: &Element) {
         .and_then(|runtime| {
             runtime
                 .borrow()
+                .outline
                 .grouping
                 .as_ref()
                 .map(|grouping| grouping.by().to_vec())
@@ -697,6 +699,7 @@ pub(super) fn sync_quick_buttons(host: &HtmlElement, root: &ShadowRoot) {
     let full = runtime(host).is_some_and(|runtime| {
         runtime
             .borrow()
+            .outline
             .grouping
             .as_ref()
             .is_some_and(|grouping| grouping.levels() >= grouping::MAX_LEVELS)

@@ -26,7 +26,7 @@ pub(super) fn page_readonly_column(host: &HtmlElement, field: &opengrid_types::F
 /// month of a date, with nothing to write back to. Read-only with no opt-in —
 /// not even `readonly: false` opens it.
 pub(super) fn derived_column(host: &HtmlElement, name: &str) -> bool {
-    runtime(host).is_some_and(|runtime| runtime.borrow().derived.contains(name))
+    runtime(host).is_some_and(|runtime| runtime.borrow().query.derived.contains(name))
 }
 
 /// Asks the provider once what the source's schema is, to learn which fields are
@@ -47,8 +47,8 @@ pub(super) fn describe_source(host: &HtmlElement) {
     };
     let ask = {
         let mut runtime = runtime.borrow_mut();
-        runtime.describing += 1;
-        runtime.describing
+        runtime.query.describing += 1;
+        runtime.query.describing
     };
     let host = host.clone();
     wasm_bindgen_futures::spawn_local(async move {
@@ -57,7 +57,7 @@ pub(super) fn describe_source(host: &HtmlElement) {
             Err(_) => std::collections::BTreeSet::new(),
         };
         let current =
-            super::runtime(&host).is_some_and(|runtime| runtime.borrow().describing == ask);
+            super::runtime(&host).is_some_and(|runtime| runtime.borrow().query.describing == ask);
         if current {
             set_derived(&host, derived);
         }
@@ -88,10 +88,10 @@ fn set_derived(host: &HtmlElement, derived: std::collections::BTreeSet<String>) 
     let Some(runtime) = runtime(host) else {
         return;
     };
-    if runtime.borrow().derived == derived {
+    if runtime.borrow().query.derived == derived {
         return;
     }
-    runtime.borrow_mut().derived = derived;
+    runtime.borrow_mut().query.derived = derived;
     edit_state_changed(host, true);
     // Checks the page's columns against what is known now, and says what
     // contradicts it.
@@ -196,6 +196,7 @@ pub(super) fn show_edit_hint(host: &HtmlElement) {
         let marked = match active {
             ActiveCell::Data(cell) => runtime
                 .borrow()
+                .look
                 .decorated
                 .as_ref()
                 .is_some_and(|decorated| decorated.mark(cell.col) == Some("editable")),
@@ -506,7 +507,7 @@ pub(super) fn begin_edit(host: &HtmlElement, cell: CellRef, typed: Option<&str>)
     if runtime.borrow_mut().state.begin_edit(cell).is_empty() {
         return;
     }
-    runtime.borrow_mut().validation_said = None;
+    runtime.borrow_mut().edit.validation_said = None;
     render(host, false);
 
     let Some(root) = host.shadow_root() else {
@@ -774,7 +775,7 @@ pub(super) fn end_edit(host: &HtmlElement, commit: bool) -> bool {
         validate::announce(host, &runtime, finding.as_ref());
         runtime.borrow_mut().state.set_validation(cell, finding);
     }
-    runtime.borrow_mut().validation_said = None;
+    runtime.borrow_mut().edit.validation_said = None;
     runtime.borrow_mut().state.end_edit();
     if let Some(value) = &rejected {
         let texts = texts(host);

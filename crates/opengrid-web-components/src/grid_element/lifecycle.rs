@@ -33,7 +33,7 @@ pub(super) fn on_connected(host: HtmlElement) {
             crate::grid_element_events::SOURCE_CHANGED_EVENT,
             changed.unchecked_ref(),
         );
-        runtime.borrow_mut().row_height = height;
+        runtime.borrow_mut().scroll.row_height = height;
         // A `group-by` in the markup is read before anything else happens; one
         // the grid refuses is said with the first result, and it runs ungrouped.
         announce_refusals(&host, &runtime);
@@ -47,8 +47,8 @@ pub(super) fn on_connected(host: HtmlElement) {
 
     let resized = {
         let mut borrowed = runtime.borrow_mut();
-        let resized = borrowed.row_height != height;
-        borrowed.row_height = height;
+        let resized = borrowed.scroll.row_height != height;
+        borrowed.scroll.row_height = height;
         resized
     };
     let refetch = runtime.borrow().view.is_none() && follow_active_row(&host, &runtime);
@@ -90,7 +90,7 @@ fn on_source_replaced(event: Event) {
                 .active
                 .row()
                 .and_then(|row| runtime.state.row_key(row).cloned());
-            runtime.replaced = Some(key);
+            runtime.query.replaced = Some(key);
             runtime.state.added_mut().drop_saved();
             // What the reader did was on the source that is replaced.
             runtime.state.history_mut().clear();
@@ -98,24 +98,24 @@ fn on_source_replaced(event: Event) {
             selection_dropped = !runtime.state.invalidate_selection().is_empty();
             // One by key goes the same way (issue #322): whether its records
             // are in the new source is not known, and the rule is one.
-            keys_dropped = runtime.picked.clear();
+            keys_dropped = runtime.selection.picked.clear();
             if keys_dropped {
                 runtime.state.note_selection_dropped();
             }
             // The aggregates of a group come from the fresh rows too.
-            runtime.groups_filter = None;
-            if let Some(grouping) = runtime.grouping.as_mut() {
+            runtime.outline.groups_filter = None;
+            if let Some(grouping) = runtime.outline.grouping.as_mut() {
                 grouping.invalidate();
             }
             // The levels of a tree are the old source's: without this the
             // query finds them loaded and asks for nothing.
-            if let Some(tree) = runtime.tree.as_mut() {
+            if let Some(tree) = runtime.outline.tree.as_mut() {
                 tree.invalidate();
             }
-            runtime.tree_asked = None;
+            runtime.outline.tree_asked = None;
             // So are the values a facet lists and their counts.
-            runtime.facet_domain.clear();
-            runtime.facet_counts.clear();
+            runtime.facet.facet_domain.clear();
+            runtime.facet.facet_counts.clear();
         }
         if keys_dropped {
             dispatch_keys(&host, &[]);
@@ -131,7 +131,7 @@ fn on_source_replaced(event: Event) {
 /// [`start`], and the focus goes back to the active cell once the result lands.
 pub(super) fn start_following(host: &HtmlElement, focus: bool) {
     if let Some(runtime) = runtime(host) {
-        runtime.borrow_mut().known.clear();
+        runtime.borrow_mut().query.known.clear();
     }
     // The same source under new rows may have a new schema.
     editing::describe_source(host);
@@ -143,7 +143,11 @@ pub(super) fn start_following(host: &HtmlElement, focus: bool) {
 /// The new rows are in: the pin is dropped and the active cell follows the
 /// record it stood on, or stays at its place where the record is gone.
 pub(super) fn follow_replaced(runtime: &mut GridRuntime, key: Option<Value>) {
-    runtime.slots.iter_mut().for_each(|slot| *slot = None);
+    runtime
+        .scroll
+        .slots
+        .iter_mut()
+        .for_each(|slot| *slot = None);
     let Some(row) = runtime.active.row() else {
         return;
     };
@@ -166,7 +170,7 @@ pub(super) fn sync_add_row(host: &HtmlElement, runtime: &Rc<RefCell<GridRuntime>
         && !edit_locked(host)
         && !is_paging(host)
         && !host.has_attribute(grid::TREE_ATTRIBUTE)
-        && runtime.borrow().grouping.is_none();
+        && runtime.borrow().outline.grouping.is_none();
     let mut borrowed = runtime.borrow_mut();
     if borrowed.state.added().enabled() != on {
         borrowed.state.set_add_row(on);
@@ -201,7 +205,7 @@ fn park_later(host: &HtmlElement) {
             let mut runtime = runtime.borrow_mut();
             runtime.view = None;
             runtime.dom = None;
-            runtime.viewport = None;
+            runtime.scroll.viewport = None;
         }
     });
 }
@@ -249,7 +253,7 @@ pub(super) fn reskeleton(host: &HtmlElement, runtime: &Rc<RefCell<GridRuntime>>)
         let mut runtime = runtime.borrow_mut();
         runtime.view = None;
         runtime.dom = None;
-        runtime.viewport = None;
+        runtime.scroll.viewport = None;
     }
     follow_active_row(host, runtime);
     render(host, false);
@@ -319,9 +323,9 @@ pub(super) fn on_attribute_changed(
                 let (had_keys, had_rows) = {
                     let mut borrowed = runtime.borrow_mut();
                     borrowed.state.set_row_key(row_key_of(&host));
-                    let had_keys = borrowed.picked.clear();
+                    let had_keys = borrowed.selection.picked.clear();
                     let had_rows =
-                        borrowed.tree.is_none() && !borrowed.state.selection().is_empty();
+                        borrowed.outline.tree.is_none() && !borrowed.state.selection().is_empty();
                     if had_keys || had_rows {
                         borrowed.state.set_selection(Vec::new());
                         borrowed
@@ -349,7 +353,7 @@ pub(super) fn on_attribute_changed(
                 let pool = pool_of(&host) as usize;
                 let resized = {
                     let mut borrowed = runtime.borrow_mut();
-                    borrowed.page = 0;
+                    borrowed.query.page = 0;
                     let resized = borrowed
                         .view
                         .as_ref()
@@ -357,7 +361,7 @@ pub(super) fn on_attribute_changed(
                     if resized {
                         borrowed.view = None;
                         borrowed.dom = None;
-                        borrowed.viewport = None;
+                        borrowed.scroll.viewport = None;
                     }
                     resized
                 };
@@ -385,10 +389,10 @@ pub(super) fn on_attribute_changed(
             let height = resolve_row_height(&host);
             {
                 let mut runtime = runtime.borrow_mut();
-                if runtime.row_height == height {
+                if runtime.scroll.row_height == height {
                     return;
                 }
-                runtime.row_height = height;
+                runtime.scroll.row_height = height;
             }
             // The viewport now holds a different number of rows, so the window
             // is re-asked for rather than re-drawn at the old size.
@@ -412,18 +416,18 @@ pub(super) fn on_attribute_changed(
             let keys_dropped;
             {
                 let mut runtime = runtime.borrow_mut();
-                runtime.page = 0;
+                runtime.query.page = 0;
                 runtime.state.set_window(Window::new(0, pool));
                 // A selection names positions, and other records sit in them now.
                 selection_dropped = !runtime.state.invalidate_selection().is_empty();
                 // One by key goes too (issue #322): the page's filter says
                 // which records this grid has, as a replaced source does.
-                keys_dropped = runtime.picked.clear();
+                keys_dropped = runtime.selection.picked.clear();
                 if keys_dropped {
                     runtime.state.note_selection_dropped();
                 }
-                runtime.facet_domain.clear();
-                runtime.facet_counts.clear();
+                runtime.facet.facet_domain.clear();
+                runtime.facet.facet_counts.clear();
             }
             if keys_dropped {
                 dispatch_keys(&host, &[]);
@@ -457,14 +461,14 @@ pub(super) fn on_attribute_changed(
                 && let Some(runtime) = runtime(&host)
             {
                 let mut runtime = runtime.borrow_mut();
-                runtime.known.clear();
-                runtime.derived.clear();
+                runtime.query.known.clear();
+                runtime.query.derived.clear();
                 runtime.state.take_saves();
                 // The rows the reader added and what they did belong to it too,
                 // and so do the values the facets list.
                 let _ = runtime.state.take_edits();
-                runtime.facet_domain.clear();
-                runtime.facet_counts.clear();
+                runtime.facet.facet_domain.clear();
+                runtime.facet.facet_counts.clear();
             }
             if name == DATASOURCE_ATTRIBUTE {
                 editing::describe_source(&host);
@@ -552,11 +556,11 @@ pub(super) fn ensure_skeleton(host: &HtmlElement) {
 
     {
         let mut borrowed = runtime.borrow_mut();
-        borrowed.slots = vec![None; pool];
-        borrowed.viewport = viewport;
+        borrowed.scroll.slots = vec![None; pool];
+        borrowed.scroll.viewport = viewport;
         borrowed.dom = Some(dom);
         borrowed.view = Some(view);
-        borrowed.decorated = None;
+        borrowed.look.decorated = None;
     }
     // The reader's widths live on the header cells and survive the frames that
     // follow; a fresh skeleton has to get them back (point 36).
@@ -613,11 +617,12 @@ pub(super) fn render(host: &HtmlElement, focus_after: bool) {
         let mut borrowed = runtime.borrow_mut();
         let shift = match paging.size {
             None => borrowed
+                .scroll
                 .shift
-                .min(grid::squeezed_px(paging.rows, borrowed.row_height)),
+                .min(grid::squeezed_px(paging.rows, borrowed.scroll.row_height)),
             Some(_) => 0,
         };
-        borrowed.shift = shift;
+        borrowed.scroll.shift = shift;
         paging.shifted(shift)
     };
     let (sorts, slots, pinned_slot) = {
@@ -635,13 +640,20 @@ pub(super) fn render(host: &HtmlElement, focus_after: bool) {
         // row, so there is nothing to protect — and pinning would leave the
         // focused slot showing the old page's cell (point 38).
         // The last panel closing moves the rows it pushed, the pinned one too.
-        let pinned_slot =
-            if paging.size.is_some() || (borrowed.panels_shown && borrowed.details.is_empty()) {
-                None
-            } else {
-                focus.and_then(|row| borrowed.slots.iter().position(|slot| *slot == Some(row)))
-            };
-        let slots = grid::assign_pool(&borrowed.slots, focus, &rows, pool, total);
+        let pinned_slot = if paging.size.is_some()
+            || (borrowed.panel.panels_shown && borrowed.panel.details.is_empty())
+        {
+            None
+        } else {
+            focus.and_then(|row| {
+                borrowed
+                    .scroll
+                    .slots
+                    .iter()
+                    .position(|slot| *slot == Some(row))
+            })
+        };
+        let slots = grid::assign_pool(&borrowed.scroll.slots, focus, &rows, pool, total);
         let sorts = borrowed.state.sort_keys();
         (sorts, slots, pinned_slot)
     };
@@ -659,7 +671,7 @@ pub(super) fn render(host: &HtmlElement, focus_after: bool) {
     };
     {
         let mut borrowed = runtime.borrow_mut();
-        borrowed.slots = slots;
+        borrowed.scroll.slots = slots;
         borrowed.state.added_mut().set_assigned(assigned);
     }
     {
@@ -672,23 +684,23 @@ pub(super) fn render(host: &HtmlElement, focus_after: bool) {
             .into_iter()
             .filter(|(row, _)| *row >= paging.base && *row < paging.base + paging.rows)
             .collect();
-        borrowed.panels_shown = !panels.is_empty();
+        borrowed.panel.panels_shown = !panels.is_empty();
         let mut buffer = PatchBuffer::new();
         grid::patch_grid(
             &mut buffer,
             view,
             &borrowed.state,
-            &borrowed.slots,
+            &borrowed.scroll.slots,
             borrowed.active,
             &sorts,
             pinned_slot,
-            borrowed.row_height,
+            borrowed.scroll.row_height,
             &texts(host),
             &formatter(host, borrowed.state.schema()),
             paging,
-            borrowed.grouping.as_ref(),
-            borrowed.tree.as_ref(),
-            keyed(borrowed).then_some(&borrowed.picked),
+            borrowed.outline.grouping.as_ref(),
+            borrowed.outline.tree.as_ref(),
+            keyed(borrowed).then_some(&borrowed.selection.picked),
             &panels,
         );
         if let Some(dom) = borrowed.dom.as_mut() {
@@ -702,7 +714,7 @@ pub(super) fn render(host: &HtmlElement, focus_after: bool) {
         let locked = edit_locked(host);
         let edits = column_edits(host, &schema, &styles, locked);
         let decorated = Decorated::of(&schema, &styles, locked, edits.clone());
-        if runtime.borrow().decorated.as_ref() != Some(&decorated) {
+        if runtime.borrow().look.decorated.as_ref() != Some(&decorated) {
             fix_operator_choices(&root, &schema, &styles);
             fix_presentation(&root, &schema, &styles, locked, &edits);
             // The grid says it, and its cells with it.
@@ -713,7 +725,7 @@ pub(super) fn render(host: &HtmlElement, focus_after: bool) {
                     let _ = table.remove_attribute("aria-readonly");
                 }
             }
-            runtime.borrow_mut().decorated = Some(decorated);
+            runtime.borrow_mut().look.decorated = Some(decorated);
         }
     }
     sync_chrome(host);

@@ -239,8 +239,8 @@ pub(crate) fn start(host: &HtmlElement) {
     // Another provider may answer the same source name with other types.
     if let Some(runtime) = runtime(host) {
         let mut runtime = runtime.borrow_mut();
-        runtime.known.clear();
-        runtime.derived.clear();
+        runtime.query.known.clear();
+        runtime.query.derived.clear();
     }
     editing::describe_source(host);
     ensure_skeleton(host);
@@ -291,7 +291,7 @@ async fn ids_of(
         (
             borrowed.state.sort_keys(),
             effective_filter(host, &borrowed, None).ok()?,
-            borrowed.epoch,
+            borrowed.query.epoch,
         )
     };
     // The same total order the rows of a group are paged under (S6).
@@ -300,7 +300,7 @@ async fn ids_of(
     }
     let mut ids = Vec::new();
     for (keys, offset, limit) in slices {
-        let scoped = match runtime.borrow().grouping.as_ref() {
+        let scoped = match runtime.borrow().outline.grouping.as_ref() {
             Some(grouping) => grouping.filter_for(&keys, filter.as_ref()),
             None => filter.clone(),
         };
@@ -330,7 +330,7 @@ async fn ids_of(
                     return None;
                 }
             };
-            if runtime.borrow().epoch != epoch {
+            if runtime.borrow().query.epoch != epoch {
                 return None;
             }
             let col = result
@@ -423,7 +423,7 @@ fn on_pager_click(host: &HtmlElement, target: &Element) -> bool {
         let borrowed = runtime.borrow();
         grid::Paging::count(borrowed.state.total_count(), size)
     };
-    let current = runtime.borrow().page;
+    let current = runtime.borrow().query.page;
     let next = match part.as_str() {
         "page-first" => 0,
         "page-previous" => current.saturating_sub(1),
@@ -436,7 +436,7 @@ fn on_pager_click(host: &HtmlElement, target: &Element) -> bool {
     }
     {
         let mut borrowed = runtime.borrow_mut();
-        borrowed.page = next;
+        borrowed.query.page = next;
         // The focus goes to the first cell of the new page: leaving it on a row
         // that no longer exists drops it to the document.
         borrowed.set_active(ActiveCell::Data(CellRef::new(next * size, 0)));
@@ -459,7 +459,7 @@ fn on_pager_click(host: &HtmlElement, target: &Element) -> bool {
 fn paging_of(host: &HtmlElement, runtime: &Rc<RefCell<GridRuntime>>) -> grid::Paging {
     let total = runtime.borrow().state.total_count();
     match grid::parse_page_size(host.get_attribute(PAGE_SIZE_ATTRIBUTE).as_deref()) {
-        Some(size) => grid::Paging::page(runtime.borrow().page, size, total),
+        Some(size) => grid::Paging::page(runtime.borrow().query.page, size, total),
         // The rows the reader added count (issue #183).
         None => grid::Paging::whole(runtime.borrow().state.row_count()),
     }
@@ -525,6 +525,7 @@ pub(crate) fn set_actions(host: &HtmlElement, actions: &JsValue) {
 /// not the total.
 fn is_record(runtime: &GridRuntime, row: u64) -> bool {
     runtime
+        .outline
         .grouping
         .as_ref()
         .is_none_or(|grouping| matches!(grouping.item_at(row), Some(grouping::Item::Row { .. })))
@@ -655,7 +656,7 @@ fn grouping_of(host: &HtmlElement) -> Result<Option<Grouping>, String> {
 
 /// Whether the grid is grouped right now.
 fn is_grouped(host: &HtmlElement) -> bool {
-    runtime(host).is_some_and(|runtime| runtime.borrow().grouping.is_some())
+    runtime(host).is_some_and(|runtime| runtime.borrow().outline.grouping.is_some())
 }
 
 /// Whether `active` is a data row of a grouped grid that may be edited: the
@@ -671,6 +672,7 @@ fn editable_group_row(host: &HtmlElement, active: ActiveCell) -> bool {
         && active.row().is_some_and(|row| {
             matches!(
                 borrowed
+                    .outline
                     .grouping
                     .as_ref()
                     .and_then(|grouping| grouping.item_at(row)),
@@ -681,7 +683,7 @@ fn editable_group_row(host: &HtmlElement, active: ActiveCell) -> bool {
 
 /// Whether the grid is a tree right now.
 fn is_tree(host: &HtmlElement) -> bool {
-    runtime(host).is_some_and(|runtime| runtime.borrow().tree.is_some())
+    runtime(host).is_some_and(|runtime| runtime.borrow().outline.tree.is_some())
 }
 
 /// The tree the attributes ask for, or why it cannot be had.
@@ -721,8 +723,8 @@ fn regroup(host: &HtmlElement) {
     });
     let dropped = {
         let mut borrowed = runtime.borrow_mut();
-        borrowed.grouping = grouping.clone().ok().flatten();
-        borrowed.groups_filter = None;
+        borrowed.outline.grouping = grouping.clone().ok().flatten();
+        borrowed.outline.groups_filter = None;
         borrowed.state.set_window(Window::new(0, pool));
         // A row means something else once the list is grouped differently:
         // the cell goes to its column's header. A header or a band is still
@@ -739,7 +741,7 @@ fn regroup(host: &HtmlElement) {
         // drops it, when the grid is ungrouped now ([`settle`]). A selection
         // of positions cannot follow into a display list, where a position
         // is a header as often as a row: it is dropped, and said.
-        let dropped = if borrowed.picked.is_empty() {
+        let dropped = if borrowed.selection.picked.is_empty() {
             !borrowed.state.invalidate_selection().is_empty()
         } else {
             borrowed.state.set_selection(Vec::new());
@@ -753,7 +755,7 @@ fn regroup(host: &HtmlElement) {
     if dropped {
         dispatch_selection(host, &[]);
     }
-    let viewport = runtime.borrow().viewport.clone();
+    let viewport = runtime.borrow().scroll.viewport.clone();
     if let Some(viewport) = viewport {
         viewport.set_scroll_top(0);
     }
@@ -815,7 +817,7 @@ async fn ask(
     query: &str,
     mode: &str,
 ) -> Result<opengrid_datasource::QueryResult, String> {
-    runtime.borrow_mut().queries += 1;
+    runtime.borrow_mut().query.queries += 1;
     ask_uncounted(host, provider, query, mode).await
 }
 

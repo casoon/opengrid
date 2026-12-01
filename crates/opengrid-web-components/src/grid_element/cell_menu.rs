@@ -312,6 +312,7 @@ pub(super) fn activate(host: &HtmlElement, item: &Element) {
         "copy" => {
             let block = runtime
                 .borrow()
+                .selection
                 .range
                 .filter(|range| range.contains(cell))
                 .unwrap_or_else(|| opengrid_grid::CellRange::new(cell, cell));

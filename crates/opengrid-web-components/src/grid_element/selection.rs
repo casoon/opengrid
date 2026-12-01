@@ -16,7 +16,7 @@ pub(super) fn shows_selection(host: &HtmlElement) -> bool {
 /// `row-key` among the columns — grouped or not. A tree selects by key too,
 /// but by its own (`tree-key`), and keeps that selection itself.
 pub(super) fn keyed(runtime: &GridRuntime) -> bool {
-    runtime.tree.is_none() && runtime.state.row_key_type().is_some()
+    runtime.outline.tree.is_none() && runtime.state.row_key_type().is_some()
 }
 
 /// The record at row `row`: its key as an id and where it sits — grouped, its
@@ -27,7 +27,7 @@ pub(super) fn record_at(
     runtime: &GridRuntime,
     row: u64,
 ) -> Option<(String, Vec<opengrid_json::Json>, u64)> {
-    let (keys, offset) = match runtime.grouping.as_ref() {
+    let (keys, offset) = match runtime.outline.grouping.as_ref() {
         Some(grouping) => match grouping.item_at(row)? {
             grouping::Item::Row { keys, offset, .. } => (keys, offset),
             _ => return None,
@@ -42,13 +42,17 @@ pub(super) fn record_at(
 /// loaded window — the tree does the same with its nodes. A sort or a filter
 /// has dropped those positions and not the selection, so it is not said.
 pub(super) fn show_picked(runtime: &mut GridRuntime) {
-    if !keyed(runtime) || (runtime.picked.is_empty() && runtime.state.selection().is_empty()) {
+    if !keyed(runtime)
+        || (runtime.selection.picked.is_empty() && runtime.state.selection().is_empty())
+    {
         return;
     }
     let offset = runtime.state.window().offset;
-    let loaded = runtime.slots.len().max(runtime.state.loaded_rows()) as u64;
+    let loaded = runtime.scroll.slots.len().max(runtime.state.loaded_rows()) as u64;
     let rows = (offset..offset + loaded)
-        .filter(|row| record_at(runtime, *row).is_some_and(|(id, ..)| runtime.picked.contains(&id)))
+        .filter(|row| {
+            record_at(runtime, *row).is_some_and(|(id, ..)| runtime.selection.picked.contains(&id))
+        })
         .collect();
     runtime.state.set_selection(rows);
 }
@@ -58,7 +62,7 @@ fn settle_picked(host: &HtmlElement, runtime: &Rc<RefCell<GridRuntime>>) {
     let keys = {
         let mut borrowed = runtime.borrow_mut();
         show_picked(&mut borrowed);
-        borrowed.picked.keys()
+        borrowed.selection.picked.keys()
     };
     render(host, false);
     dispatch_keys(host, &keys);
@@ -76,9 +80,9 @@ fn pick_row(host: &HtmlElement, runtime: &Rc<RefCell<GridRuntime>>, row: u64, ex
         let Some(target) = record_at(&borrowed, row) else {
             return;
         };
-        let anchor = borrowed.picked.anchor().filter(|_| extend);
+        let anchor = borrowed.selection.picked.anchor().filter(|_| extend);
         let range = anchor.and_then(|(id, keys, offset)| {
-            let from = match borrowed.grouping.as_ref() {
+            let from = match borrowed.outline.grouping.as_ref() {
                 Some(grouping) => grouping.row_position(keys, *offset)?,
                 None => *offset,
             };
@@ -88,12 +92,16 @@ fn pick_row(host: &HtmlElement, runtime: &Rc<RefCell<GridRuntime>>, row: u64, ex
     };
     let Some((anchor, from)) = range else {
         let (id, keys, offset) = target;
-        runtime.borrow_mut().picked.toggle(id, keys, offset);
+        runtime
+            .borrow_mut()
+            .selection
+            .picked
+            .toggle(id, keys, offset);
         settle_picked(host, runtime);
         return;
     };
     let (low, high) = (from.min(row), from.max(row));
-    let slices = match runtime.borrow().grouping.as_ref() {
+    let slices = match runtime.borrow().outline.grouping.as_ref() {
         Some(grouping) => grouping
             .fetches(low, high - low + 1)
             .into_iter()
@@ -110,10 +118,14 @@ fn pick_row(host: &HtmlElement, runtime: &Rc<RefCell<GridRuntime>>, row: u64, ex
         // change of the data): there is no range to speak of.
         let at_anchor = if from <= row { ids.first() } else { ids.last() };
         let changed = if at_anchor == Some(&anchor) {
-            runtime.borrow_mut().picked.add(ids)
+            runtime.borrow_mut().selection.picked.add(ids)
         } else {
             let (id, keys, offset) = target;
-            runtime.borrow_mut().picked.toggle(id, keys, offset);
+            runtime
+                .borrow_mut()
+                .selection
+                .picked
+                .toggle(id, keys, offset);
             true
         };
         if changed {
@@ -132,7 +144,7 @@ pub(super) fn pick_all(host: &HtmlElement, runtime: &Rc<RefCell<GridRuntime>>, t
         if !keyed(&borrowed) {
             return;
         }
-        match borrowed.grouping.as_ref() {
+        match borrowed.outline.grouping.as_ref() {
             Some(grouping) => grouping.row_count(),
             None => borrowed.state.total_count(),
         }
@@ -144,18 +156,19 @@ pub(super) fn pick_all(host: &HtmlElement, runtime: &Rc<RefCell<GridRuntime>>, t
         };
         let changed = {
             let mut borrowed = runtime.borrow_mut();
-            let all = !ids.is_empty() && ids.iter().all(|id| borrowed.picked.contains(id));
+            let all =
+                !ids.is_empty() && ids.iter().all(|id| borrowed.selection.picked.contains(id));
             if toggle && all {
-                borrowed.picked.clear()
+                borrowed.selection.picked.clear()
             } else {
-                borrowed.picked.add(ids)
+                borrowed.selection.picked.add(ids)
             }
         };
         if changed {
             settle_picked(&host, &runtime);
         }
         if toggle {
-            let count = runtime.borrow().picked.len() as u64;
+            let count = runtime.borrow().selection.picked.len() as u64;
             announce(&host, &texts(&host).selected_all(count));
         }
     });
@@ -207,7 +220,7 @@ pub(super) fn select_only(host: &HtmlElement, runtime: &Rc<RefCell<GridRuntime>>
         return;
     }
     if is_grouped(host) || keyed(&runtime.borrow()) {
-        runtime.borrow_mut().picked.clear();
+        runtime.borrow_mut().selection.picked.clear();
         pick_row(host, runtime, row, false);
         return;
     }
@@ -233,6 +246,7 @@ pub(super) fn toggle_all(host: &HtmlElement, runtime: &Rc<RefCell<GridRuntime>>)
         // Every node shown, or — when they all are — nothing at all.
         let all = runtime
             .borrow()
+            .outline
             .tree
             .as_ref()
             .is_some_and(Tree::all_shown_selected);
@@ -273,7 +287,7 @@ pub(super) fn toggle_all(host: &HtmlElement, runtime: &Rc<RefCell<GridRuntime>>)
 pub(super) fn announce_if_cleared(host: &HtmlElement, runtime: &Rc<RefCell<GridRuntime>>) {
     // A selection by key names records and stays: a tree's (issue #135) and
     // that of every grid with a `row-key` (issue #322).
-    if runtime.borrow().tree.is_some() || keyed(&runtime.borrow()) {
+    if runtime.borrow().outline.tree.is_some() || keyed(&runtime.borrow()) {
         return;
     }
     if runtime.borrow().state.selection().is_empty() {
@@ -292,7 +306,7 @@ pub(super) fn select_in_tree(
     let keys = {
         let mut borrowed = runtime.borrow_mut();
         let borrowed = &mut *borrowed;
-        let Some(tree) = borrowed.tree.as_mut() else {
+        let Some(tree) = borrowed.outline.tree.as_mut() else {
             return;
         };
         if !change(tree) {
@@ -411,9 +425,9 @@ pub(super) fn selection_detail(host: &HtmlElement) -> JsValue {
         return rows_detail(&[]).into();
     };
     let borrowed = runtime.borrow();
-    match &borrowed.tree {
+    match &borrowed.outline.tree {
         Some(tree) => keys_detail(&tree.selected_keys()),
-        None if keyed(&borrowed) => keys_detail(&borrowed.picked.keys()),
+        None if keyed(&borrowed) => keys_detail(&borrowed.selection.picked.keys()),
         None => rows_detail(borrowed.state.selection()),
     }
     .into()
