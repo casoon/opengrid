@@ -123,6 +123,8 @@ export interface OpengridGridProps extends Options, ElementProps {
   columnMenu?: boolean;
   /** *Advanced filter* in the toolbar: the builder of the nested filter. */
   filterBuilder?: boolean;
+  /** Text filters take the capitals as written; without it they ignore case (`filter-case-sensitive`). A column's `caseSensitive` leads over it. */
+  filterCaseSensitive?: boolean;
   selection?: boolean;
   density?: Density;
   /** One of the built-in looks; Base when absent. */

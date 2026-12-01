@@ -171,7 +171,7 @@ use facets::{
 use filter_row::{
     ColumnEdit, Decorated, OperatorControl, ValueControl, apply_filters, fix_operator_choices,
     fix_presentation, is_filter_control, on_filter_change, on_filter_clear, on_filter_input,
-    operator_word, read_filter_entries,
+    operator_word, read_filter_entries, text_columns,
 };
 use focus::{
     active_from_element, current_shadow_root, focus_active, focus_from, keep_pager_focus,

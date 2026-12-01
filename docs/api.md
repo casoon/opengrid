@@ -262,6 +262,7 @@ An interactive `<table role="grid">`: virtualized, keyboard-driven, filterable.
 | `edit-locked` | **Locks editing** for the whole grid; remove it to unlock. See [Locking edits](#locking-edits). |
 | `edit-toggle` | Puts an **Edit** switch into the toolbar that sets and removes `edit-locked`. Needs `toolbar`. See [Locking edits](#locking-edits). |
 | `enter-moves` | `down`: an `Enter` that commits an editor moves the focus to the same column of the **next data row** (`Shift`+`Enter`: the previous one) and opens nothing. A page setting, not part of the view. See [Typing a column of values](#typing-a-column-of-values). |
+| `filter-case-sensitive` | A text filter takes the capitals **as written**: `contains` is the first operator of a text column and the search finds `Al` only where it is written `Al`. Without it text filters ignore case — `al` finds `Alpha` and `AL` — and the forms that ignore it lead the operator list. A column's `caseSensitive` leads over it. A page setting, not part of the view. See [Case](#case-in-filters). |
 | `filter-delay` | How long the typing in a filter-row field rests, in milliseconds, before the filter runs. Default `250`; `0` filters on every keystroke. A page setting, not part of the view. |
 | `filter-min-chars` | How many characters a **text** field of the filter row needs before it filters while the reader types. Default `3`; `1` filters from the first letter. Numbers, dates and choices have no floor, and `Enter` applies whatever the length. A page setting, not part of the view. |
 | `filter-builder` | Puts **Advanced filter** into the toolbar: the button that opens the builder of the [nested filter](#nested-filter). Opt-in, and only with `toolbar`. Without it a nested filter still works — the search expression writes it, the view carries it — and its chip still opens the builder. |
@@ -410,6 +411,7 @@ loader.module.set_columns(host, {
 | `aggregate` | `sum`, `avg`, `count`, `min`, `max` or `range` — the column's aggregate in groups. |
 | `facet` | `list`, `pills`, `range` or `period` — how the column is offered as a facet. |
 | `lookup` | A map from the stored key to the label a reader reads, `{ 1: "Alpha GmbH", 2: "Beta AG" }`: the cell, the editor, the filter row and the facets show and choose by label; the query, the sort, the groups and every export keep the key. See [Lookup columns](#lookup-columns). The grid only; a table refuses it. |
+| `caseSensitive` | `true` or `false`: whether this text column's filters take the capitals as written. It leads over the grid's `filter-case-sensitive`, in either direction. A `utf8` column; a lookup column and a table refuse it. See [Case](#case-in-filters). |
 | `scale` | The places of an `int64` column that stores its value × 10^scale — money as cents, `{ scale: 2 }`: a reader reads and types `6,12`, the column stores `612`. See [Scaled integer columns](#scaled-integer-columns). A table shows it too; the pivot ignores it. |
 | `readonly` | `true`: the page fills this column with `set_values`: it never opens an editor, and its cells say `aria-readonly`. `false`: opens the `row-key` column, which is read-only otherwise. See [What can be edited](#what-can-be-edited). The grid only; a table refuses it. |
 | `editable` | `true`: the page means this column to be edited — its cells are tinted and, on a touch screen, its header shows a pencil. Drawing only: what can be edited is every column that is not read-only. With `readonly: true` it is reported. See [What can be edited](#what-can-be-edited). The grid only; a table refuses it. |
@@ -669,13 +671,34 @@ OR         = "or",  or the queryOr word
   to a free-text search: that would look like it worked and show the wrong rows.
 - Free text searches **values**, not what a format prints: `30.00` does not find
   an amount, and `31.12.` does not find a date. It ignores case (`icontains`, rule S5a): `de`
-  finds `DE`. The filter row offers both forms, `contains` (exact) and `contains (any case)`.
+  finds `DE` — unless the grid or the column is case sensitive (see [Case](#case-in-filters)).
 - The field is an ARIA **combobox**: while the last word is a bare prefix of a
   column, a listbox offers the columns. `↓`/`↑` move through it (the focus stays
   in the field), `Enter` takes one, `Escape` closes it — and, closed, empties the
   field and the search.
 - A free-text search shows as a chip. It is not part of the view, and restoring
   a view empties it.
+
+### Case in filters
+
+Text filters **ignore case** unless the page asks otherwise: typing `al` in a text column's
+field finds `Alpha` and `AL`. The engine has both forms of each text operator —
+`contains`/`starts_with` (exact) and `icontains`/`istarts_with` (ignoring case, rule S5a) — and
+the grid decides which is the first, and so the one a new filter starts with:
+
+| | Ignores case (default) | `filter-case-sensitive`, or `caseSensitive: true` on the column |
+|---|---|---|
+| Operator list of a text column | *contains*, *starts with*, then *contains (match case)*, *starts with (match case)* | *contains (match case)*, *starts with (match case)*, then *contains*, *starts with* |
+| Free-text search | `icontains` on the text columns | `contains` |
+| `~` and `^` in the search expression | `icontains`, `istarts_with` | `contains`, `starts_with` |
+
+`filter-case-sensitive` is the grid's setting; a column's `caseSensitive` (in `set_columns`)
+leads over it in either direction, for a `utf8` column. Both forms stay on offer in the operator
+menu, the *Add filter* dialog and the filter builder. A filter already written — in a view,
+a preset, the `filter` attribute — carries its operator and means what it said; only what is
+typed from now on takes the default. The page's own `operators` texts name the four as before; the
+defaults read *contains* and *starts with* for the ones that ignore case.
+The sign on the operator button follows: `∗` and `a…` for the forms that ignore case, `∗≡` and `a…≡` for the exact ones.
 
 ### Nested filter
 

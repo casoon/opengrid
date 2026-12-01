@@ -37,6 +37,7 @@ pub fn build_grid(
         column_menu,
         toolbar,
         filter_builder,
+        case_sensitive,
         edit_toggle,
         facets,
         search,
@@ -71,7 +72,15 @@ pub fn build_grid(
     if search && !toolbar {
         build_search(buffer, nodes, layout, texts);
     }
-    let filter = build_filter(buffer, nodes, layout, fields, texts, skeleton.presentation);
+    let filter = build_filter(
+        buffer,
+        nodes,
+        layout,
+        fields,
+        texts,
+        skeleton.presentation,
+        case_sensitive,
+    );
 
     // Inside the filter row, not above it: a new row of its own would shrink
     // the viewport, and the viewport is what `PageUp`/`PageDown` step by. With a
@@ -1196,6 +1205,7 @@ fn build_filter(
     fields: &[Field],
     texts: &GridTexts,
     presentation: &crate::presentation::ColumnStyles,
+    case_sensitive: bool,
 ) -> FilterNodes {
     let container = element(buffer, nodes, Some(parent), "div");
     buffer.push(Patch::SetAttribute {
@@ -1377,6 +1387,7 @@ fn build_filter(
             choice,
             lookup: lookup.is_some(),
             scale,
+            case_sensitive: presentation.case_sensitive(field.name.as_str(), case_sensitive),
         });
     }
 

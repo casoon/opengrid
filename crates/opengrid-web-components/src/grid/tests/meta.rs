@@ -42,16 +42,16 @@ fn row_height_parses_pixels_and_falls_back() {
 #[test]
 fn a_column_offers_the_operators_that_fit_it() {
     // Substring tests belong to text alone.
-    assert!(operators_for(DataType::Utf8, true).contains(&"contains"));
-    assert!(!operators_for(DataType::Int64, true).contains(&"contains"));
+    assert!(operators_for(DataType::Utf8, true, false).contains(&"contains"));
+    assert!(!operators_for(DataType::Int64, true, false).contains(&"contains"));
 
     // A boolean has two values and no useful order.
-    let flags = operators_for(DataType::Bool, true);
+    let flags = operators_for(DataType::Bool, true, false);
     assert!(flags.contains(&"eq") && !flags.contains(&"gt"));
 
     // The null tests need a column that can be null.
-    assert!(operators_for(DataType::Int64, true).contains(&"is_null"));
-    assert!(!operators_for(DataType::Int64, false).contains(&"is_null"));
+    assert!(operators_for(DataType::Int64, true, false).contains(&"is_null"));
+    assert!(!operators_for(DataType::Int64, false, false).contains(&"is_null"));
 
     // Every operator offered is one the filter row knows.
     for data_type in [
@@ -60,7 +60,7 @@ fn a_column_offers_the_operators_that_fit_it() {
         DataType::Bool,
         DataType::Date,
     ] {
-        for op in operators_for(data_type, true) {
+        for op in operators_for(data_type, true, false) {
             assert!(FILTER_OPERATORS.contains(&op), "{op}");
             assert!(FilterOp::parse(op).is_some(), "{op}");
         }
@@ -80,18 +80,46 @@ fn a_column_offers_the_operators_that_fit_it() {
     assert_eq!(input_step(DataType::Utf8), None);
 }
 
+/// A text column's operator list starts with the form a new filter takes
+/// (issue #625): the one that ignores case, unless the column is case
+/// sensitive. Both forms are offered either way; only the order differs.
+#[test]
+fn the_first_text_operator_is_the_default_and_follows_the_case_option() {
+    assert_eq!(
+        operators_for(DataType::Utf8, false, false)[..4],
+        ["icontains", "istarts_with", "contains", "starts_with"]
+    );
+    assert_eq!(
+        operators_for(DataType::Utf8, false, true)[..4],
+        ["contains", "starts_with", "icontains", "istarts_with"]
+    );
+    // Nothing else changes with it: a number has no substring test to order.
+    assert_eq!(
+        operators_for(DataType::Int64, true, true),
+        operators_for(DataType::Int64, true, false)
+    );
+    // A lookup column is compared by key; its two operators stay.
+    assert_eq!(
+        operators_of(DataType::Utf8, false, true, true),
+        ["eq", "ne"]
+    );
+}
+
 /// A lookup column is one of its labels or it is not (issue #326): no
 /// order, no substring — whatever the type of its keys.
 #[test]
 fn a_lookup_column_offers_is_and_is_not() {
-    assert_eq!(operators_of(DataType::Utf8, false, true), ["eq", "ne"]);
     assert_eq!(
-        operators_of(DataType::Int64, true, true),
+        operators_of(DataType::Utf8, false, true, false),
+        ["eq", "ne"]
+    );
+    assert_eq!(
+        operators_of(DataType::Int64, true, true, false),
         ["eq", "ne", "is_null", "is_not_null"]
     );
     assert_eq!(
-        operators_of(DataType::Int64, true, false),
-        operators_for(DataType::Int64, true)
+        operators_of(DataType::Int64, true, false, false),
+        operators_for(DataType::Int64, true, false)
     );
 }
 
@@ -140,6 +168,7 @@ fn a_lookup_column_filters_by_a_choice_among_its_labels() {
             actions: &[],
             bands: &[],
             filter_builder: false,
+            case_sensitive: false,
             edit_toggle: None,
         },
     );
@@ -288,6 +317,7 @@ fn a_scaled_column_has_a_decimal_filter_field() {
             actions: &[],
             bands: &[],
             filter_builder: false,
+            case_sensitive: false,
             edit_toggle: None,
         },
     );

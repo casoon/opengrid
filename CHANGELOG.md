@@ -19,6 +19,14 @@ Two things belong in every release entry and are easy to leave out:
 
 ## [Unreleased]
 
+### Breaking
+
+- **Grid:** text filters ignore case by default: a new filter starts with `icontains`/`istarts_with`, and `~` and `^` in the search expression do too (`customer ~ al` finds `Alpha`; they were exact). The labels of the four text operators change: "contains" is the form that ignores case, "contains (match case)" the exact one. Filters already written keep their operator. `filter-case-sensitive` or a column's `caseSensitive` brings the exact behaviour back. See [Case in filters](https://casoon.github.io/opengrid/docs/api/#case-in-filters)
+
+### Added
+
+- **Grid:** the attribute `filter-case-sensitive` (adapters `filterCaseSensitive`) and the column option `caseSensitive` in `set_columns`, which leads over it in either direction, for `utf8` columns; a lookup column and a table refuse it
+
 ## [0.23.0] - 2026-12-01
 
 Not yet verified by a screen reader: no pass with assistive technology has been recorded for this

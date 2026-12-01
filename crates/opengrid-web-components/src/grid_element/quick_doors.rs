@@ -198,7 +198,16 @@ pub(super) fn fill_conditions(host: &HtmlElement, dialog: &HtmlElement, column: 
     let document = select.owner_document();
     let styles = presentation::styles(host);
     let lookup = styles.lookup(column);
-    for op in grid::operators_of(field.data_type, field.nullable, lookup.is_some()) {
+    let case_sensitive = styles.case_sensitive(
+        column,
+        host.has_attribute(grid::FILTER_CASE_SENSITIVE_ATTRIBUTE),
+    );
+    for op in grid::operators_of(
+        field.data_type,
+        field.nullable,
+        lookup.is_some(),
+        case_sensitive,
+    ) {
         let index = crate::shared::FILTER_OPERATORS
             .iter()
             .position(|token| *token == op)

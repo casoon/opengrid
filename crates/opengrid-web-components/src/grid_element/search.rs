@@ -254,9 +254,13 @@ fn apply_search(host: &HtmlElement) {
             .iter()
             .filter_map(|name| Some((name.clone(), styles.scale(name)?)))
             .collect();
+        // `~` and `^` ignore case wherever the text column's filters do
+        // (issue #625).
+        let ignore_case: Vec<String> = text_columns(host, &schema, false);
         let typing = crate::search::Typing {
             scales: &scales,
             notation: paste::notation_of(host),
+            ignore_case: &ignore_case,
         };
         match crate::search::parse_typed(
             &value,

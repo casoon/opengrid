@@ -70,7 +70,8 @@ test("the button says the column and the comparison, and the type's default is c
     name: "customer operator: contains",
     popup: "menu",
     expanded: "false",
-    op: "contains",
+    // The form that ignores case is the default (issue #625), and the plain sign.
+    op: "icontains",
     sign: "∗",
   });
   // A number starts at "is", not at a text comparison it cannot take.
@@ -106,12 +107,12 @@ test("the menu is operable from the keyboard and gives the focus back", async ({
   });
   expect(menu.role).toBe("menu");
   expect(menu.name).toBe("customer operator");
-  expect(menu.items[0]).toEqual(["contains", "true"]);
+  expect(menu.items[0]).toEqual(["icontains", "true"]);
   expect(menu.items.map(([op]) => op)).toEqual(
     expect.arrayContaining(["contains", "starts_with", "eq", "ne"]),
   );
   // The checked one has the focus, and the button says the menu is open.
-  expect(await focused(page)).toEqual({ part: null, role: "menuitemradio", op: "contains" });
+  expect(await focused(page)).toEqual({ part: null, role: "menuitemradio", op: "icontains" });
   expect((await operator(page, 1)).expanded).toBe("true");
 
   // Escape closes and returns to the button.
@@ -125,7 +126,7 @@ test("the menu is operable from the keyboard and gives the focus back", async ({
   await page.keyboard.press("Enter");
   expect(await operator(page, 1)).toMatchObject({
     name: "customer operator: starts with",
-    op: "starts_with",
+    op: "istarts_with",
     expanded: "false",
   });
   expect(await focused(page)).toMatchObject({ part: "filter-value" });
