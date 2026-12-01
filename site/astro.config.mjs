@@ -18,6 +18,14 @@ export default defineConfig({
       repo: 'casoon/opengrid',
       version: '0.23.0',
       license: 'MIT OR Apache-2.0',
+      // Project branding (files in public/brand/); everything else stays the theme's default.
+      accent: { light: '#3d5fd6', dark: '#8ea5f5' },
+      favicon: {
+        svg: 'brand/favicon.svg',
+        ico: 'brand/favicon.ico',
+        appleTouch: 'brand/apple-touch-icon.png',
+      },
+      logo: { light: 'brand/logo.svg', dark: 'brand/logo-dark.svg' },
       packages: [
         { label: 'npm', href: 'https://www.npmjs.com/package/@casoon/opengrid' },
         { label: 'crates.io', href: 'https://crates.io/crates/opengrid-server' },
