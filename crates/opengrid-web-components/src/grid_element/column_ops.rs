@@ -282,7 +282,7 @@ fn say_release(host: &HtmlElement) {
     let Some(runtime) = runtime(host) else {
         return;
     };
-    if !std::mem::take(&mut runtime.borrow_mut().release_unsaid) {
+    if !std::mem::take(&mut runtime.borrow_mut().look.release_unsaid) {
         return;
     }
     runtime
@@ -748,8 +748,9 @@ fn align_filter(host: &HtmlElement) {
         let released = *pins == crate::pins::Pins::Released;
         // Said once when the pins let go ([`say_release`]), not while they
         // stay that way; holding again takes an unsaid one back.
-        runtime.release_unsaid = released && (runtime.release_unsaid || !runtime.pins_released);
-        runtime.pins_released = released;
+        runtime.look.release_unsaid =
+            released && (runtime.look.release_unsaid || !runtime.look.pins_released);
+        runtime.look.pins_released = released;
     }
     for (group, selector, width) in groups {
         // A pinned column's field stays above it: sticky in the row as the
@@ -886,10 +887,10 @@ fn follow_row_height(host: &HtmlElement) {
     let height = resolve_row_height(host);
     {
         let mut runtime = runtime.borrow_mut();
-        if runtime.row_height == height {
+        if runtime.scroll.row_height == height {
             return;
         }
-        runtime.row_height = height;
+        runtime.scroll.row_height = height;
     }
     sync_page_window(host, &runtime);
     if !is_paging(host) {
@@ -925,7 +926,7 @@ pub(super) fn apply_widths(host: &HtmlElement) {
     let layout = columns::layout(host);
     let layout = layout.borrow();
     let mut rules = String::new();
-    let filter_shown = runtime(host).is_some_and(|runtime| runtime.borrow().filter_row)
+    let filter_shown = runtime(host).is_some_and(|runtime| runtime.borrow().look.filter_row)
         && root
             .query_selector("[part=\"filter\"]:not([hidden])")
             .ok()

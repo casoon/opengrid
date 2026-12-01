@@ -47,7 +47,7 @@ fn recolumn_from(host: &HtmlElement, mut before: Option<Arrangement>) {
     )
     .and_then(|columns| {
         // What only the source's schema knows (issue #528): a derived column.
-        let problems = presentation::derived_problems(&columns, &runtime.borrow().derived);
+        let problems = presentation::derived_problems(&columns, &runtime.borrow().query.derived);
         if problems.is_empty() {
             Ok(columns)
         } else {
@@ -57,7 +57,7 @@ fn recolumn_from(host: &HtmlElement, mut before: Option<Arrangement>) {
     // A configuration refused against the real schema is applied not at all,
     // its pins included. Before a result has typed a column the refusal may be
     // the display schema's (see above), and the pins stay as asked for.
-    let refused = checked.is_err() && !runtime.borrow().known.is_empty();
+    let refused = checked.is_err() && !runtime.borrow().query.known.is_empty();
     if presentation::is_refused(host) != refused {
         before = before.or_else(|| arrangement(host));
         presentation::refuse(host, refused);
@@ -80,10 +80,10 @@ fn recolumn_from(host: &HtmlElement, mut before: Option<Arrangement>) {
             // presentation names are asked for again, as the rebuild did.
             {
                 let mut borrowed = runtime.borrow_mut();
-                if let Some(grouping) = borrowed.grouping.as_mut() {
+                if let Some(grouping) = borrowed.outline.grouping.as_mut() {
                     grouping.invalidate();
                 }
-                borrowed.groups_filter = None;
+                borrowed.outline.groups_filter = None;
             }
             let had_focus = reskeleton(host, &runtime);
             run_query(host, QueryKind::Data, had_focus);

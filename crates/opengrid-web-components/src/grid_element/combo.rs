@@ -677,7 +677,7 @@ pub(super) fn draw_cells(host: &HtmlElement, root: &ShadowRoot) {
     };
     let columns: Vec<usize> = {
         let borrowed = runtime.borrow();
-        if borrowed.grouping.is_some() {
+        if borrowed.outline.grouping.is_some() {
             return;
         }
         borrowed

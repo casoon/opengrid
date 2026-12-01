@@ -96,12 +96,18 @@ pub(crate) fn prepare(host: &HtmlElement) -> js_sys::Promise {
             return Err(error.into());
         }
         // The grouping as it is now: the rows came ordered by it.
-        let groups = match &*runtime.borrow() {
-            GridRuntime { tree: Some(_), .. } => Vec::new(),
-            GridRuntime { grouping, .. } => grouping
-                .as_ref()
-                .map(|grouping| grouping.by().to_vec())
-                .unwrap_or_default(),
+        let groups = {
+            let borrowed = runtime.borrow();
+            if borrowed.outline.tree.is_some() {
+                Vec::new()
+            } else {
+                borrowed
+                    .outline
+                    .grouping
+                    .as_ref()
+                    .map(|grouping| grouping.by().to_vec())
+                    .unwrap_or_default()
+            }
         };
         build(&host, &result, &groups);
         Ok(JsValue::from_f64(rows as f64))

@@ -51,6 +51,7 @@ fn renderer(host: &HtmlElement) -> Option<js_sys::Function> {
 /// The panels as the geometry counts them.
 pub(super) fn panels(runtime: &GridRuntime) -> Vec<(u64, u64)> {
     runtime
+        .panel
         .details
         .iter()
         .map(|opened| (opened.row, opened.height))
@@ -69,9 +70,9 @@ pub(super) fn store(host: &HtmlElement, function: &JsValue) {
 fn offered(host: &HtmlElement, runtime: &GridRuntime) -> bool {
     renderer(host).is_some()
         && has_row_key(host)
-        && runtime.grouping.is_none()
-        && runtime.tree.is_none()
-        && !grid::is_capped(runtime.state.row_count(), runtime.row_height)
+        && runtime.outline.grouping.is_none()
+        && runtime.outline.tree.is_none()
+        && !grid::is_capped(runtime.state.row_count(), runtime.scroll.row_height)
 }
 
 fn key_of(runtime: &GridRuntime, row: u64) -> Option<Json> {
@@ -88,8 +89,8 @@ fn name_of(key: &Json) -> String {
 
 /// A new result: its rows are others.
 pub(super) fn close_all(runtime: &mut GridRuntime) {
-    runtime.details.clear();
-    runtime.detail_nodes.clear();
+    runtime.panel.details.clear();
+    runtime.panel.detail_nodes.clear();
 }
 
 /// Opens (`Some(true)`), closes (`Some(false)`) or flips (`None`) the panel of
@@ -106,7 +107,11 @@ pub(super) fn toggle(host: &HtmlElement, row: u64, open: Option<bool>) {
         let Some(key) = key_of(&borrowed, row) else {
             return;
         };
-        let was = borrowed.details.iter().any(|opened| opened.row == row);
+        let was = borrowed
+            .panel
+            .details
+            .iter()
+            .any(|opened| opened.row == row);
         (key, was)
     };
     let open = open.unwrap_or(!was);
@@ -116,8 +121,11 @@ pub(super) fn toggle(host: &HtmlElement, row: u64, open: Option<bool>) {
     {
         let mut borrowed = runtime.borrow_mut();
         if open {
-            let at = borrowed.details.partition_point(|opened| opened.row < row);
-            borrowed.details.insert(
+            let at = borrowed
+                .panel
+                .details
+                .partition_point(|opened| opened.row < row);
+            borrowed.panel.details.insert(
                 at,
                 Opened {
                     row,
@@ -126,11 +134,14 @@ pub(super) fn toggle(host: &HtmlElement, row: u64, open: Option<bool>) {
                 },
             );
         } else {
-            borrowed.details.retain(|opened| opened.row != row);
+            borrowed.panel.details.retain(|opened| opened.row != row);
             let name = name_of(&key);
-            borrowed.detail_nodes.retain(|(cached, _)| *cached != name);
+            borrowed
+                .panel
+                .detail_nodes
+                .retain(|(cached, _)| *cached != name);
         }
-        borrowed.detail_wanted.retain(|wanted| *wanted != key);
+        borrowed.panel.detail_wanted.retain(|wanted| *wanted != key);
     }
     let detail = js_sys::Object::new();
     for (name, value) in [
@@ -238,7 +249,7 @@ pub(super) fn draw(host: &HtmlElement, root: &ShadowRoot) {
         let had = {
             let mut borrowed = runtime.borrow_mut();
             // What a view asked for waits for a renderer.
-            let had = !borrowed.details.is_empty();
+            let had = !borrowed.panel.details.is_empty();
             close_all(&mut borrowed);
             had
         };
@@ -278,24 +289,29 @@ fn remove_drawn(root: &ShadowRoot) {
 fn reconcile(runtime: &Rc<RefCell<GridRuntime>>) -> bool {
     let mut borrowed = runtime.borrow_mut();
     let borrowed = &mut *borrowed;
-    let before = borrowed.details.len();
+    let before = borrowed.panel.details.len();
     let state = &borrowed.state;
     // A row that loaded with another key is another record: its panel goes.
     let dropped: Vec<Json> = borrowed
+        .panel
         .details
         .iter()
         .filter(|opened| key_in(state, opened.row).is_some_and(|key| key != opened.key))
         .map(|opened| opened.key.clone())
         .collect();
     borrowed
+        .panel
         .details
         .retain(|opened| key_in(state, opened.row).is_none_or(|key| key == opened.key));
     for key in dropped {
         let name = name_of(&key);
-        borrowed.detail_nodes.retain(|(cached, _)| *cached != name);
+        borrowed
+            .panel
+            .detail_nodes
+            .retain(|(cached, _)| *cached != name);
     }
-    let mut changed = borrowed.details.len() != before;
-    if !borrowed.detail_wanted.is_empty() {
+    let mut changed = borrowed.panel.details.len() != before;
+    if !borrowed.panel.detail_wanted.is_empty() {
         let window = state.window();
         let end = window.offset.saturating_add(window.count);
         for row in window.offset..end {
@@ -303,15 +319,19 @@ fn reconcile(runtime: &Rc<RefCell<GridRuntime>>) -> bool {
                 continue;
             };
             let Some(at) = borrowed
+                .panel
                 .detail_wanted
                 .iter()
                 .position(|wanted| *wanted == key)
             else {
                 continue;
             };
-            borrowed.detail_wanted.remove(at);
-            let place = borrowed.details.partition_point(|opened| opened.row < row);
-            borrowed.details.insert(
+            borrowed.panel.detail_wanted.remove(at);
+            let place = borrowed
+                .panel
+                .details
+                .partition_point(|opened| opened.row < row);
+            borrowed.panel.details.insert(
                 place,
                 Opened {
                     row,
@@ -351,7 +371,11 @@ fn draw_buttons(host: &HtmlElement, root: &ShadowRoot, runtime: &Rc<RefCell<Grid
         let (open, editing, keyed) = {
             let borrowed = runtime.borrow();
             (
-                borrowed.details.iter().any(|opened| opened.row == row),
+                borrowed
+                    .panel
+                    .details
+                    .iter()
+                    .any(|opened| opened.row == row),
                 borrowed.state.editing() == Some(CellRef::new(row, 0)),
                 borrowed.state.row_key(row).is_some(),
             )
@@ -443,13 +467,14 @@ fn draw_panels(
         };
         (
             borrowed
+                .panel
                 .details
                 .iter()
                 .filter(|opened| opened.row >= first && opened.row < last)
                 .map(|opened| (opened.row, opened.key.clone()))
                 .collect::<Vec<_>>(),
             borrowed.view.as_ref().map_or(1, |view| view.header_rows()),
-            borrowed.row_height,
+            borrowed.scroll.row_height,
             root.query_selector("tbody tr:not([data-detail-row])")
                 .ok()
                 .flatten()
@@ -529,7 +554,11 @@ fn draw_panels(
         if let Ok(Some(cell)) = panel.query_selector("td") {
             let height = cell.get_bounding_client_rect().height().ceil().max(0.0) as u64;
             let mut borrowed = runtime.borrow_mut();
-            if let Some(opened) = borrowed.details.iter_mut().find(|opened| opened.row == row)
+            if let Some(opened) = borrowed
+                .panel
+                .details
+                .iter_mut()
+                .find(|opened| opened.row == row)
                 && opened.height != height
             {
                 opened.height = height;
@@ -541,6 +570,7 @@ fn draw_panels(
         // The page has no panel for these records.
         let mut borrowed = runtime.borrow_mut();
         borrowed
+            .panel
             .details
             .retain(|opened| !refused.contains(&opened.row));
         remeasure = true;
@@ -560,6 +590,7 @@ fn build_panel(
     let name = name_of(key);
     let cached = runtime
         .borrow()
+        .panel
         .detail_nodes
         .iter()
         .find(|(cached, _)| *cached == name)
@@ -581,6 +612,7 @@ fn build_panel(
             };
             runtime
                 .borrow_mut()
+                .panel
                 .detail_nodes
                 .push((name, node.clone().into()));
             node
@@ -658,7 +690,11 @@ fn follow_heights(host: &HtmlElement) {
             };
             let height = td.get_bounding_client_rect().height().ceil().max(0.0) as u64;
             let mut borrowed = runtime.borrow_mut();
-            if let Some(opened) = borrowed.details.iter_mut().find(|opened| opened.row == row)
+            if let Some(opened) = borrowed
+                .panel
+                .details
+                .iter_mut()
+                .find(|opened| opened.row == row)
                 && opened.height != height
             {
                 opened.height = height;
@@ -674,11 +710,11 @@ fn follow_heights(host: &HtmlElement) {
 /// The row an open panel's pixel position puts the window at: the scroll
 /// position through the panels above.
 pub(super) fn row_at(runtime: &GridRuntime, y: u64) -> u64 {
-    grid::row_at(&panels(runtime), runtime.row_height, y)
+    grid::row_at(&panels(runtime), runtime.scroll.row_height, y)
 }
 
 /// The pixel a row stands at, panels above it counted.
 pub(super) fn top_of(runtime: &GridRuntime, row: u64) -> u64 {
-    row.saturating_mul(runtime.row_height)
+    row.saturating_mul(runtime.scroll.row_height)
         .saturating_add(grid::panel_px_before(&panels(runtime), row))
 }

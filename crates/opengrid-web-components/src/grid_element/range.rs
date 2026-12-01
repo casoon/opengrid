@@ -24,7 +24,7 @@ fn allowed(host: &HtmlElement) -> bool {
 
 /// Forgets the range and takes its marks off.
 fn clear(host: &HtmlElement, runtime: &Rc<RefCell<GridRuntime>>) {
-    if runtime.borrow_mut().range.take().is_some() {
+    if runtime.borrow_mut().selection.range.take().is_some() {
         paint(host);
     }
 }
@@ -33,7 +33,7 @@ fn clear(host: &HtmlElement, runtime: &Rc<RefCell<GridRuntime>>) {
 /// click elsewhere, a script, a `Tab` back in: the block ends. A focus on the
 /// cell the block's edge is on is the block's own.
 pub(super) fn on_focus(host: &HtmlElement, runtime: &Rc<RefCell<GridRuntime>>, active: ActiveCell) {
-    let edge = runtime.borrow().range.map(|range| range.focus);
+    let edge = runtime.borrow().selection.range.map(|range| range.focus);
     if edge.is_some() && active.data() != edge {
         clear(host, runtime);
     }
@@ -45,7 +45,7 @@ pub(super) fn paint(host: &HtmlElement) {
     let (Some(runtime), Some(root)) = (runtime(host), host.shadow_root()) else {
         return;
     };
-    let range = runtime.borrow().range;
+    let range = runtime.borrow().selection.range;
     if let Ok(Some(table)) = root.query_selector("table") {
         if range.is_some() {
             let _ = table.set_attribute("data-ranging", "");
@@ -100,7 +100,7 @@ fn announce_size(host: &HtmlElement, range: &CellRange) {
 /// clipboard. Nothing while an editor is open: its field copies as a field.
 fn copy_block(runtime: &Rc<RefCell<GridRuntime>>) -> Option<opengrid_grid::CellRange> {
     let borrowed = runtime.borrow();
-    if let Some(range) = borrowed.range.filter(|range| !range.is_single()) {
+    if let Some(range) = borrowed.selection.range.filter(|range| !range.is_single()) {
         return Some(range);
     }
     match borrowed.active {
@@ -156,8 +156,8 @@ pub(super) fn on_key(
     event.prevent_default();
     let (anchor, from, row_count, col_count) = {
         let borrowed = runtime.borrow();
-        let from = borrowed.range.map_or(cell, |range| range.focus);
-        let anchor = borrowed.range.map_or(cell, |range| range.anchor);
+        let from = borrowed.selection.range.map_or(cell, |range| range.focus);
+        let anchor = borrowed.selection.range.map_or(cell, |range| range.anchor);
         (
             anchor,
             from,
@@ -175,7 +175,7 @@ pub(super) fn on_key(
         return true;
     }
     let next = CellRange::new(anchor, target);
-    runtime.borrow_mut().range = Some(next);
+    runtime.borrow_mut().selection.range = Some(next);
     history::focus_after(host, runtime, Some(target));
     // `focus_after` may have redrawn or asked for another window; the marks
     // follow either way.
@@ -236,14 +236,15 @@ pub(super) fn press(
         let anchor = {
             let borrowed = runtime.borrow();
             borrowed
+                .selection
                 .range
                 .map(|range| range.anchor)
                 .or_else(|| borrowed.active.data())
         };
         if let Some(anchor) = anchor {
             let next = CellRange::new(anchor, cell);
-            runtime.borrow_mut().range = Some(next);
-            runtime.borrow_mut().drag_from = None;
+            runtime.borrow_mut().selection.range = Some(next);
+            runtime.borrow_mut().selection.drag_from = None;
             paint(host);
             announce_size(host, &next);
         }
@@ -266,7 +267,7 @@ pub(super) fn begin_drag(host: &HtmlElement, runtime: &Rc<RefCell<GridRuntime>>,
     if !allowed(host) {
         return;
     }
-    runtime.borrow_mut().drag_from = Some(cell);
+    runtime.borrow_mut().selection.drag_from = Some(cell);
     clear(host, runtime);
 }
 
@@ -278,22 +279,22 @@ pub(super) fn drag_over(
     cell: CellRef,
     held: bool,
 ) {
-    let from = runtime.borrow().drag_from;
+    let from = runtime.borrow().selection.drag_from;
     let Some(from) = from else {
         return;
     };
     // A button let go outside the grid never reached `pointerup`.
     if !held {
-        runtime.borrow_mut().drag_from = None;
+        runtime.borrow_mut().selection.drag_from = None;
         return;
     }
     let next = CellRange::new(from, cell);
-    if runtime.borrow().range == Some(next)
-        || (next.is_single() && runtime.borrow().range.is_none())
+    if runtime.borrow().selection.range == Some(next)
+        || (next.is_single() && runtime.borrow().selection.range.is_none())
     {
         return;
     }
-    runtime.borrow_mut().range = Some(next);
+    runtime.borrow_mut().selection.range = Some(next);
     if let Some(selection) =
         web_sys::window().and_then(|window| window.get_selection().ok().flatten())
     {
@@ -304,8 +305,8 @@ pub(super) fn drag_over(
 
 /// The drag ends: its block is said once.
 pub(super) fn end_drag(host: &HtmlElement, runtime: &Rc<RefCell<GridRuntime>>) {
-    let dragged = runtime.borrow_mut().drag_from.take().is_some();
-    let range = runtime.borrow().range;
+    let dragged = runtime.borrow_mut().selection.drag_from.take().is_some();
+    let range = runtime.borrow().selection.range;
     if dragged && let Some(range) = range {
         announce_size(host, &range);
     }

@@ -119,20 +119,20 @@ fn install(
     };
     let mut borrowed = runtime.borrow_mut();
     let (filter, chosen) = (
-        borrowed.presets.filter(),
-        borrowed.presets.chosen().map(str::to_owned),
+        borrowed.look.presets.filter(),
+        borrowed.look.presets.chosen().map(str::to_owned),
     );
-    borrowed.presets.replace(items);
-    borrowed.preset_counts = Counts {
+    borrowed.look.presets.replace(items);
+    borrowed.look.preset_counts = Counts {
         asked: counts_asked(options),
-        generation: borrowed.preset_counts.generation,
+        generation: borrowed.look.preset_counts.generation,
         ..Default::default()
     };
     Some(Change {
-        rows: filter != borrowed.presets.filter(),
+        rows: filter != borrowed.look.presets.filter(),
         // A choice the page's list took away is a change; the first one it
         // sets is the page's own start, not the reader's choice.
-        view: chosen.is_some() && chosen.as_deref() != borrowed.presets.chosen(),
+        view: chosen.is_some() && chosen.as_deref() != borrowed.look.presets.chosen(),
     })
 }
 
@@ -143,12 +143,12 @@ fn rows_changed(host: &HtmlElement, runtime: &Rc<RefCell<GridRuntime>>) {
     let pool = pool_of(host);
     {
         let mut borrowed = runtime.borrow_mut();
-        borrowed.page = 0;
+        borrowed.query.page = 0;
         borrowed.state.set_window(Window::new(0, pool));
         borrowed.state.invalidate_selection();
         // What a facet lists is the rows of the page *and* the preset.
-        borrowed.facet_domain.clear();
-        borrowed.facet_counts.clear();
+        borrowed.facet.facet_domain.clear();
+        borrowed.facet.facet_counts.clear();
     }
     announce_if_cleared(host, runtime);
     run_query(host, QueryKind::Data, false);
@@ -162,10 +162,11 @@ fn choose(host: &HtmlElement, id: &str) {
     };
     let label = {
         let mut borrowed = runtime.borrow_mut();
-        if borrowed.presets.chosen() == Some(id) || !borrowed.presets.choose(id) {
+        if borrowed.look.presets.chosen() == Some(id) || !borrowed.look.presets.choose(id) {
             return;
         }
         borrowed
+            .look
             .presets
             .active()
             .map(|preset| preset.label.clone())
@@ -184,6 +185,7 @@ fn choose(host: &HtmlElement, id: &str) {
 /// rows are none because of it, among others.
 pub(super) fn empty_text(host: &HtmlElement, runtime: &GridRuntime) -> Option<String> {
     let preset = runtime
+        .look
         .presets
         .active()
         .filter(|preset| preset.filter.is_some())?;
@@ -192,7 +194,11 @@ pub(super) fn empty_text(host: &HtmlElement, runtime: &GridRuntime) -> Option<St
 
 /// The label of the chosen preset, for the print table's caption.
 pub(super) fn chosen_label(runtime: &GridRuntime) -> Option<String> {
-    runtime.presets.active().map(|preset| preset.label.clone())
+    runtime
+        .look
+        .presets
+        .active()
+        .map(|preset| preset.label.clone())
 }
 
 /// Takes the choice of a view: the rows are the preset's, the facets list
@@ -204,13 +210,13 @@ pub(super) fn restore(
     chosen: Option<String>,
     said: bool,
 ) {
-    if runtime.presets.chosen() == chosen.as_deref() {
+    if runtime.look.presets.chosen() == chosen.as_deref() {
         return;
     }
-    runtime.presets.restore(chosen);
-    runtime.facet_domain.clear();
-    runtime.facet_counts.clear();
-    if !said && let Some(preset) = runtime.presets.active() {
+    runtime.look.presets.restore(chosen);
+    runtime.facet.facet_domain.clear();
+    runtime.facet.facet_counts.clear();
+    if !said && let Some(preset) = runtime.look.presets.active() {
         runtime
             .state
             .notice_with_result(texts(host).preset_chosen(&preset.label));
@@ -244,6 +250,7 @@ pub(super) fn on_key(host: &HtmlElement, event: &KeyboardEvent, target: &Element
     let rtl = target.matches(":dir(rtl)").unwrap_or(false);
     let ids: Vec<String> = runtime
         .borrow()
+        .look
         .presets
         .items()
         .iter()
@@ -299,15 +306,16 @@ pub(super) fn draw_presets(host: &HtmlElement, root: &ShadowRoot) {
         let borrowed = runtime.borrow();
         (
             borrowed
+                .look
                 .presets
                 .items()
                 .iter()
                 .map(|preset| (preset.id.clone(), preset.label.clone()))
                 .collect::<Vec<_>>(),
-            borrowed.presets.chosen().map(str::to_owned),
-            borrowed.preset_counts.asked,
-            borrowed.preset_counts.found.clone(),
-            borrowed.preset_counts.queries,
+            borrowed.look.presets.chosen().map(str::to_owned),
+            borrowed.look.preset_counts.asked,
+            borrowed.look.preset_counts.found.clone(),
+            borrowed.look.preset_counts.queries,
         )
     };
     let group = toolbar.query_selector("[part=\"presets\"]").ok().flatten();
@@ -438,17 +446,18 @@ pub(super) fn refresh_presets(host: &HtmlElement) {
     let mode = host.get_attribute(MODE_ATTRIBUTE).unwrap_or_default();
     let (generation, plan) = {
         let mut runtime = grid_runtime.borrow_mut();
-        if !runtime.preset_counts.asked || runtime.presets.items().is_empty() {
-            runtime.preset_counts.found.clear();
-            runtime.preset_counts.queries = 0;
+        if !runtime.look.preset_counts.asked || runtime.look.presets.items().is_empty() {
+            runtime.look.preset_counts.found.clear();
+            runtime.look.preset_counts.queries = 0;
             return;
         }
-        runtime.preset_counts.generation += 1;
+        runtime.look.preset_counts.generation += 1;
         let (Ok(page), Ok(reader)) = (page_filter(host), reader_filter(host, &runtime, None))
         else {
             return;
         };
         let plan: Vec<(String, Option<FilterExpr>)> = runtime
+            .look
             .presets
             .items()
             .iter()
@@ -459,7 +468,7 @@ pub(super) fn refresh_presets(host: &HtmlElement) {
                 )
             })
             .collect();
-        (runtime.preset_counts.generation, plan)
+        (runtime.look.preset_counts.generation, plan)
     };
 
     let host = host.clone();
@@ -471,7 +480,7 @@ pub(super) fn refresh_presets(host: &HtmlElement) {
             let Ok(result) = ask_uncounted(&host, &provider, &query, &mode).await else {
                 continue;
             };
-            if grid_runtime.borrow().preset_counts.generation != generation {
+            if grid_runtime.borrow().look.preset_counts.generation != generation {
                 return;
             }
             let count = match result.columns.first().and_then(|column| column.first()) {
@@ -480,6 +489,7 @@ pub(super) fn refresh_presets(host: &HtmlElement) {
             };
             grid_runtime
                 .borrow_mut()
+                .look
                 .preset_counts
                 .found
                 .insert(id, count);
@@ -487,10 +497,10 @@ pub(super) fn refresh_presets(host: &HtmlElement) {
                 draw_presets(&host, &root);
             }
         }
-        if grid_runtime.borrow().preset_counts.generation != generation {
+        if grid_runtime.borrow().look.preset_counts.generation != generation {
             return;
         }
-        grid_runtime.borrow_mut().preset_counts.queries = queries;
+        grid_runtime.borrow_mut().look.preset_counts.queries = queries;
         if let Some(root) = host.shadow_root() {
             draw_presets(&host, &root);
         }

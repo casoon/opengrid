@@ -66,7 +66,7 @@ pub(super) fn focus_active(host: &HtmlElement) {
     };
     let (active, viewport) = {
         let runtime = runtime.borrow();
-        (runtime.active, runtime.viewport.clone())
+        (runtime.active, runtime.scroll.viewport.clone())
     };
     focus_cell(&root, viewport.as_ref(), active);
 }
@@ -150,7 +150,7 @@ fn is_pinned(element: &Element) -> bool {
 /// How far the grid of `root` was scrolled sideways at its last scroll event.
 fn scrolled_sideways(root: &ShadowRoot) -> Option<i32> {
     let host = root.host().dyn_into::<HtmlElement>().ok()?;
-    Some(runtime(&host)?.borrow().scroll_left)
+    Some(runtime(&host)?.borrow().scroll.scroll_left)
 }
 
 /// Sets the `tabindex` attribute of the DOM node of `active`.
@@ -378,7 +378,7 @@ pub(super) fn on_focus_in(event: Event) {
     };
     let (from, viewport) = {
         let runtime = runtime.borrow();
-        (runtime.active, runtime.viewport.clone())
+        (runtime.active, runtime.scroll.viewport.clone())
     };
     // A band's cell that has the focus already keeps the column the reader
     // came up from (issue #319): `↓` goes back to it.

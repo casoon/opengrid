@@ -16,9 +16,9 @@ use opengrid_grid::paste::{Notation, parse_cell};
 /// and shows plain rows. `F2` then means "set for the selected rows".
 pub(super) fn applicable(host: &HtmlElement, runtime: &GridRuntime) -> bool {
     has_row_key(host)
-        && !runtime.picked.is_empty()
-        && runtime.grouping.is_none()
-        && runtime.tree.is_none()
+        && !runtime.selection.picked.is_empty()
+        && runtime.outline.grouping.is_none()
+        && runtime.outline.tree.is_none()
 }
 
 /// Whether column `col` offers it in its menu: only what does something is
@@ -46,7 +46,7 @@ pub(super) fn open(host: &HtmlElement, col: usize) {
         let Some(field) = borrowed.state.schema().fields().get(col).cloned() else {
             return;
         };
-        (field, borrowed.picked.len() as u64)
+        (field, borrowed.selection.picked.len() as u64)
     };
     if readonly_column(host, &field) {
         runtime
@@ -215,7 +215,7 @@ pub(super) fn apply(host: &HtmlElement) {
             return;
         };
 
-        let keys = runtime.borrow().picked.keys();
+        let keys = runtime.borrow().selection.picked.keys();
         close(&root);
         // A bulk change is not a step of the history (one event cannot carry a
         // different old value per record): it ends the history instead.

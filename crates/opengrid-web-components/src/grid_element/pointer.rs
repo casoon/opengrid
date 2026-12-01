@@ -118,7 +118,7 @@ fn on_pointer_down(event: Event) {
     let Some(runtime) = runtime(&host) else {
         return;
     };
-    runtime.borrow_mut().tap = None;
+    runtime.borrow_mut().edit.tap = None;
     if is_mouse(pointer) {
         range::press(&host, &runtime, cell, pointer);
         return;
@@ -144,7 +144,7 @@ fn on_pointer_down(event: Event) {
                 .ok()
         })
     };
-    runtime.borrow_mut().press = Some(Press {
+    runtime.borrow_mut().edit.press = Some(Press {
         pointer: id,
         cell,
         x: f64::from(pointer.client_x()),
@@ -606,6 +606,7 @@ fn long_press(host: &HtmlElement, pointer: i32) {
     let cell = {
         let mut borrowed = runtime.borrow_mut();
         let Some(press) = borrowed
+            .edit
             .press
             .as_mut()
             .filter(|press| press.pointer == pointer && !press.moved)
@@ -625,6 +626,7 @@ fn long_press(host: &HtmlElement, pointer: i32) {
 pub(super) fn focus_cell(host: &HtmlElement, runtime: &Rc<RefCell<GridRuntime>>, cell: CellRef) {
     let in_block = runtime
         .borrow()
+        .selection
         .range
         .is_some_and(|range| !range.is_single() && range.contains(cell));
     if in_block || runtime.borrow().active == ActiveCell::Data(cell) {
@@ -670,6 +672,7 @@ fn on_pointer_move(event: Event) {
     let drawing = {
         let mut borrowed = runtime.borrow_mut();
         let Some(press) = borrowed
+            .edit
             .press
             .as_mut()
             .filter(|press| press.pointer == pointer.pointer_id())
@@ -737,13 +740,13 @@ fn on_pointer_up(event: Event) {
             range::end_drag(&host, &runtime);
             focus_active(&host);
         } else {
-            runtime.borrow_mut().drag_from = None;
+            runtime.borrow_mut().selection.drag_from = None;
             open_menu_after(&host, press.cell);
         }
         return;
     }
     if !press.moved {
-        runtime.borrow_mut().tap = Some(Tap {
+        runtime.borrow_mut().edit.tap = Some(Tap {
             cell: press.cell,
             focused: press.focused,
         });
@@ -769,12 +772,12 @@ fn on_pointer_cancel(event: Event) {
         return;
     };
     end_press(&runtime);
-    runtime.borrow_mut().drag_from = None;
+    runtime.borrow_mut().selection.drag_from = None;
 }
 
 /// Ends the press under way, its timer with it.
 fn end_press(runtime: &Rc<RefCell<GridRuntime>>) -> Option<Press> {
-    let press = runtime.borrow_mut().press.take()?;
+    let press = runtime.borrow_mut().edit.press.take()?;
     if let Some(timer) = press.timer
         && let Some(window) = web_sys::window()
     {
@@ -792,6 +795,7 @@ fn on_touch_move(event: Event) {
     };
     if runtime
         .borrow()
+        .edit
         .press
         .as_ref()
         .is_some_and(|press| press.long)
@@ -809,7 +813,7 @@ fn on_click(event: Event) {
     let Some(runtime) = runtime(&host) else {
         return;
     };
-    let tap = runtime.borrow_mut().tap.take();
+    let tap = runtime.borrow_mut().edit.tap.take();
     if tap.is_some_and(|tap| tap.cell == cell && tap.focused) {
         begin_edit(&host, cell, None);
         return;
@@ -844,7 +848,10 @@ fn select_row_on_click(
     {
         let borrowed = runtime.borrow();
         if borrowed.state.editing().is_some()
-            || borrowed.range.is_some_and(|range| !range.is_single())
+            || borrowed
+                .selection
+                .range
+                .is_some_and(|range| !range.is_single())
         {
             return;
         }
@@ -885,7 +892,7 @@ fn on_context_menu(event: Event) {
     event.prevent_default();
     // Android's long-press sends one too: the press opens the menu as the
     // finger lifts.
-    if runtime.borrow().press.is_some() || cell_menu::is_open_on(&host, cell) {
+    if runtime.borrow().edit.press.is_some() || cell_menu::is_open_on(&host, cell) {
         return;
     }
     focus_cell(&host, &runtime, cell);

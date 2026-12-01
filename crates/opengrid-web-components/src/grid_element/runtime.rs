@@ -2,18 +2,8 @@
 
 use super::*;
 
-/// The per-host interactive state.
-///
-/// `active` is the cell with the roving tabindex — a header cell or a logical
-/// data cell; a data cell is mirrored into the [`GridState`] focus so the state
-/// machine stays the owner of the logical focus.
-pub(super) struct GridRuntime {
-    pub(super) state: GridState,
-    pub(super) active: ActiveCell,
-    /// The stable node ids of the one-time skeleton, if it was built.
-    pub(super) view: Option<GridNodes>,
-    /// The DOM that created `view`'s nodes; kept so later frames patch them.
-    pub(super) dom: Option<Dom<WebRenderer>>,
+/// The viewport, the pool and the scroll position.
+pub(super) struct ScrollRuntime {
     /// The scrollable viewport element (cached for scroll math).
     pub(super) viewport: Option<Element>,
     /// The resolved pixel height of one logical row (`--og-row-height`).
@@ -27,82 +17,10 @@ pub(super) struct GridRuntime {
     pub(super) pending_offset: Option<u64>,
     /// Whether a scroll query is scheduled for the next animation frame.
     pub(super) raf_pending: bool,
-    /// The 0-based page, while `page-size` is set (plan point 38).
-    pub(super) page: u64,
-    /// Bumped per query; a result from an older generation is discarded.
-    pub(super) generation: u64,
-    /// A focus request that a newer query superseded. The answer that does land
-    /// carries it, or nobody would have the focus (issue #223).
-    pub(super) pending_focus: bool,
-    /// The grouping, while `group-by` is set and valid (point 62).
-    pub(super) grouping: Option<Grouping>,
-    /// The filter the loaded groups were counted under — a different one means
-    /// the counts are stale and the group query has to run again.
-    pub(super) groups_filter: Option<Option<FilterExpr>>,
-    /// The selection while grouped (issue #322): records by `row-key`. The
-    /// state shows it at the positions the records sit at in the window.
-    pub(super) picked: grouping::Picked,
-    /// A view's selection, until the source has said which of its keys name
-    /// a record (issue #322).
-    pub(super) restore: Option<Restore>,
-    /// What the check of a view's selection found — keys that name no record,
-    /// or that it failed — to be said with the result that follows.
-    pub(super) restore_said: Option<String>,
-    /// Bumped by every view applied: an older view's check is void.
-    pub(super) view_round: u64,
-    /// The tree, while `tree` is set and allowed (plan point 123, E38).
-    pub(super) tree: Option<Tree>,
-    /// The filter and order the loaded levels were asked under: another one
-    /// makes them stale.
-    pub(super) tree_asked: Option<String>,
-    /// The reader's choice of aggregate per column, from the view (point 63).
-    /// Leads over what `set_columns` configured.
-    pub(super) aggregate_choice: std::collections::BTreeMap<String, presentation::Summary>,
-    /// Whether the filter row shows (point 65). Part of the view; on unless
-    /// the reader or a view turned it off.
-    pub(super) filter_row: bool,
-    /// The reader's facet selections, by column (point 66).
-    pub(super) facets: Vec<(String, crate::facets::Selection)>,
-    /// Each list facet's values without any filter — what the facet lists.
-    pub(super) facet_domain: std::collections::BTreeMap<String, Vec<grouping::Group>>,
-    /// The counts under every filter but the facet's own, by key.
-    pub(super) facet_counts:
-        std::collections::BTreeMap<String, std::collections::BTreeMap<String, u64>>,
-    /// Queries the last count round took — what a facet costs (F4).
-    pub(super) facet_queries: usize,
-    /// Queries asked for the rows or groups shown now (issue #33); the footer
-    /// adds the facets' to it.
-    pub(super) queries: usize,
-    /// Bumped per count round; an older round's answers are dropped.
-    pub(super) facet_generation: u64,
-    /// The free text the search field applied (point 67), or empty.
-    pub(super) search_text: String,
-    /// The nested filter (issue #324): the one tree of conditions joined by
-    /// `and` and `or`, in the wire form — written by the search expression
-    /// and by the builder, and-ed onto the filter row's. A rebuild keeps it,
-    /// like the facets.
-    pub(super) nested: Option<FilterExpr>,
-    /// The pinned columns take more than their share of the width and scroll
-    /// with the others (issue #316) — and whether that still has to be said.
-    pub(super) pins_released: bool,
-    pub(super) release_unsaid: bool,
     /// How far the viewport is scrolled sideways, as of its last scroll event:
     /// where it stood before a browser scrolled to a pinned cell's place in
     /// the row ([`focus_cell`]).
     pub(super) scroll_left: i32,
-    /// Every column a result has typed, by name (plan point 88). Kept across
-    /// rebuilds — a view, a shown column — so a filter meets its real type;
-    /// forgotten when the `datasource` changes.
-    pub(super) known: std::collections::BTreeMap<String, opengrid_types::Field>,
-    /// The fields the source's own schema says are derived (issue #528) — what
-    /// a result's schema never says. Asked of the provider once per
-    /// `datasource`; forgotten with it.
-    pub(super) derived: std::collections::BTreeSet<String>,
-    /// Which ask for the source's schema is the latest: an older answer is dropped.
-    pub(super) describing: u64,
-    /// A view's filter was typed before its columns' types were known; the
-    /// next data query asks for the schema first (plan point 88).
-    pub(super) retype_filter: bool,
     /// The viewport's scroll offset, as the reader left it. A browser forgets
     /// the offset of an element that leaves the document, even for a move;
     /// this is what puts it back (point 74).
@@ -117,28 +35,108 @@ pub(super) struct GridRuntime {
     /// other to where it cannot go — the filter row reaches further than the
     /// rows, past its "Clear". Anywhere else, the reader moved it.
     pub(super) scroll_echo: Option<(bool, i32)>,
-    /// The types and markers [`fix_operator_choices`] and [`fix_presentation`]
-    /// last wrote into the skeleton. They belong to a result (the types arrive
-    /// with it) and to the pool's cells, which exist from the skeleton on, so a
-    /// frame that finds the same ones writes nothing; a new skeleton clears it.
-    pub(super) decorated: Option<Decorated>,
+}
+
+/// What a query is asked and answered with: the generation, the page, the types learned.
+pub(super) struct QueryRuntime {
+    /// The 0-based page, while `page-size` is set (plan point 38).
+    pub(super) page: u64,
+    /// Bumped per query; a result from an older generation is discarded.
+    pub(super) generation: u64,
+    /// A focus request that a newer query superseded. The answer that does land
+    /// carries it, or nobody would have the focus (issue #223).
+    pub(super) pending_focus: bool,
+    /// Queries asked for the rows or groups shown now (issue #33); the footer
+    /// adds the facets' to it.
+    pub(super) queries: usize,
+    /// The free text the search field applied (point 67), or empty.
+    pub(super) search_text: String,
+    /// The nested filter (issue #324): the one tree of conditions joined by
+    /// `and` and `or`, in the wire form — written by the search expression
+    /// and by the builder, and-ed onto the filter row's. A rebuild keeps it,
+    /// like the facets.
+    pub(super) nested: Option<FilterExpr>,
+    /// Every column a result has typed, by name (plan point 88). Kept across
+    /// rebuilds — a view, a shown column — so a filter meets its real type;
+    /// forgotten when the `datasource` changes.
+    pub(super) known: std::collections::BTreeMap<String, opengrid_types::Field>,
+    /// The fields the source's own schema says are derived (issue #528) — what
+    /// a result's schema never says. Asked of the provider once per
+    /// `datasource`; forgotten with it.
+    pub(super) derived: std::collections::BTreeSet<String>,
+    /// Which ask for the source's schema is the latest: an older answer is dropped.
+    pub(super) describing: u64,
+    /// A view's filter was typed before its columns' types were known; the
+    /// next data query asks for the schema first (plan point 88).
+    pub(super) retype_filter: bool,
     /// The source was replaced (issue #182) and the next result is the new
     /// one: the key of the focused record, if it had one. The pinned slot would
     /// keep showing the old row, so the result drops the pin and the focus
     /// follows the record.
     pub(super) replaced: Option<Option<Value>>,
-    /// A paste shown and not yet applied (issue #184).
-    pub(super) paste: Option<paste::Pending>,
     /// Bumped by every result of the whole query (not by a scroll's window): a
     /// paste prepared against an earlier one lands on other rows (issue #228).
     pub(super) epoch: u64,
-    /// The finding the live region has said for the cell being edited, so it is
-    /// said once (issue #188).
-    pub(super) validation_said: Option<String>,
+}
+
+/// The selection by key, a view's selection waiting for its source, and the block of cells.
+pub(super) struct SelectionRuntime {
+    /// The selection while grouped (issue #322): records by `row-key`. The
+    /// state shows it at the positions the records sit at in the window.
+    pub(super) picked: grouping::Picked,
+    /// A view's selection, until the source has said which of its keys name
+    /// a record (issue #322).
+    pub(super) restore: Option<Restore>,
+    /// What the check of a view's selection found — keys that name no record,
+    /// or that it failed — to be said with the result that follows.
+    pub(super) restore_said: Option<String>,
+    /// Bumped by every view applied: an older view's check is void.
+    pub(super) view_round: u64,
     /// The block of cells marked by `Shift`+arrows or the pointer (issue #327).
     pub(super) range: Option<opengrid_grid::CellRange>,
     /// Where a drag with the pointer started, while the button is down.
     pub(super) drag_from: Option<CellRef>,
+}
+
+/// Grouping and the tree: what is open, and what the loaded levels were asked under.
+pub(super) struct OutlineRuntime {
+    /// The grouping, while `group-by` is set and valid (point 62).
+    pub(super) grouping: Option<Grouping>,
+    /// The filter the loaded groups were counted under — a different one means
+    /// the counts are stale and the group query has to run again.
+    pub(super) groups_filter: Option<Option<FilterExpr>>,
+    /// The tree, while `tree` is set and allowed (plan point 123, E38).
+    pub(super) tree: Option<Tree>,
+    /// The filter and order the loaded levels were asked under: another one
+    /// makes them stale.
+    pub(super) tree_asked: Option<String>,
+    /// The reader's choice of aggregate per column, from the view (point 63).
+    /// Leads over what `set_columns` configured.
+    pub(super) aggregate_choice: std::collections::BTreeMap<String, presentation::Summary>,
+}
+
+/// The facets: the reader's picks, the values they list and their counts.
+pub(super) struct FacetRuntime {
+    /// The reader's facet selections, by column (point 66).
+    pub(super) facets: Vec<(String, crate::facets::Selection)>,
+    /// Each list facet's values without any filter — what the facet lists.
+    pub(super) facet_domain: std::collections::BTreeMap<String, Vec<grouping::Group>>,
+    /// The counts under every filter but the facet's own, by key.
+    pub(super) facet_counts:
+        std::collections::BTreeMap<String, std::collections::BTreeMap<String, u64>>,
+    /// Queries the last count round took — what a facet costs (F4).
+    pub(super) facet_queries: usize,
+    /// Bumped per count round; an older round's answers are dropped.
+    pub(super) facet_generation: u64,
+}
+
+/// Editing and the pointer: a paste shown, the finding said, a press or a tap.
+pub(super) struct EditRuntime {
+    /// A paste shown and not yet applied (issue #184).
+    pub(super) paste: Option<paste::Pending>,
+    /// The finding the live region has said for the cell being edited, so it is
+    /// said once (issue #188).
+    pub(super) validation_said: Option<String>,
     /// A finger or pen on a cell, until it lifts (issue #524).
     pub(super) press: Option<pointer::Press>,
     /// A tap that ended where it began, for the `click` that follows.
@@ -146,6 +144,10 @@ pub(super) struct GridRuntime {
     /// Bumped by every `set_cell_templates`: a cell drawn under another round
     /// is drawn again (issue #317).
     pub(super) templates_round: u64,
+}
+
+/// The detail panels under rows.
+pub(super) struct PanelRuntime {
     /// The rows whose detail panel is open, by row (issue #318).
     pub(super) details: Vec<detail::Opened>,
     /// Whether the last frame drew with panels open.
@@ -155,12 +157,62 @@ pub(super) struct GridRuntime {
     /// The nodes the page built for open panels, by key, so a panel scrolled
     /// out of view and back is the same node.
     pub(super) detail_nodes: Vec<(String, JsValue)>,
+}
+
+/// How the grid looks and orients itself: decoration, pins, presets, the filter row.
+pub(super) struct LookRuntime {
+    /// Whether the filter row shows (point 65). Part of the view; on unless
+    /// the reader or a view turned it off.
+    pub(super) filter_row: bool,
+    /// The pinned columns take more than their share of the width and scroll
+    /// with the others (issue #316) — and whether that still has to be said.
+    pub(super) pins_released: bool,
+    pub(super) release_unsaid: bool,
+    /// The types and markers [`fix_operator_choices`] and [`fix_presentation`]
+    /// last wrote into the skeleton. They belong to a result (the types arrive
+    /// with it) and to the pool's cells, which exist from the skeleton on, so a
+    /// frame that finds the same ones writes nothing; a new skeleton clears it.
+    pub(super) decorated: Option<Decorated>,
     /// A range's sums from the source and the scroll gesture (issue #525).
     pub(super) orientation: orientation::Orientation,
     /// The page's presets and the one chosen (issue #532): part of the view.
     pub(super) presets: opengrid_grid::presets::Presets,
     /// What the presets' counts are, where the page asked for them.
     pub(super) preset_counts: presets::Counts,
+}
+
+/// The per-host interactive state.
+///
+/// `active` is the cell with the roving tabindex — a header cell or a logical
+/// data cell; a data cell is mirrored into the [`GridState`] focus so the state
+/// machine stays the owner of the logical focus.
+///
+/// The rest is grouped by what it serves: the scroll position, the query, the
+/// selection, grouping and the tree, the facets, editing, the detail panels and
+/// the look. A module takes the group it needs.
+pub(super) struct GridRuntime {
+    pub(super) state: GridState,
+    pub(super) active: ActiveCell,
+    /// The stable node ids of the one-time skeleton, if it was built.
+    pub(super) view: Option<GridNodes>,
+    /// The DOM that created `view`'s nodes; kept so later frames patch them.
+    pub(super) dom: Option<Dom<WebRenderer>>,
+    /// The viewport, the pool and the scroll position.
+    pub(super) scroll: ScrollRuntime,
+    /// What a query is asked and answered with: the generation, the page, the types learned.
+    pub(super) query: QueryRuntime,
+    /// The selection by key, a view's selection waiting for its source, and the block of cells.
+    pub(super) selection: SelectionRuntime,
+    /// Grouping and the tree: what is open, and what the loaded levels were asked under.
+    pub(super) outline: OutlineRuntime,
+    /// The facets: the reader's picks, the values they list and their counts.
+    pub(super) facet: FacetRuntime,
+    /// Editing and the pointer: a paste shown, the finding said, a press or a tap.
+    pub(super) edit: EditRuntime,
+    /// The detail panels under rows.
+    pub(super) panel: PanelRuntime,
+    /// How the grid looks and orients itself: decoration, pins, presets, the filter row.
+    pub(super) look: LookRuntime,
 }
 
 impl GridRuntime {
@@ -224,59 +276,75 @@ fn fresh_runtime(
         active: ActiveCell::Header { col: 0 },
         view: None,
         dom: None,
-        viewport: None,
-        row_height,
-        slots: vec![None; pool as usize],
-        pending_offset: None,
-        raf_pending: false,
-        page: 0,
-        generation: 0,
-        pending_focus: false,
-        grouping: grouping_of(host).ok().flatten(),
-        groups_filter: None,
-        picked: Default::default(),
-        restore: None,
-        restore_said: None,
-        view_round: 0,
-        tree: tree_of(host).ok().flatten(),
-        tree_asked: None,
-        aggregate_choice: Default::default(),
-        filter_row: true,
-        facets: Vec::new(),
-        facet_domain: Default::default(),
-        facet_counts: Default::default(),
-        facet_queries: 0,
-        queries: 0,
-        facet_generation: 0,
-        search_text: String::new(),
-        nested: None,
-        pins_released: false,
-        release_unsaid: false,
-        scroll_left: 0,
-        known: known.clone(),
-        derived: std::collections::BTreeSet::new(),
-        describing: 0,
-        retype_filter: false,
-        scroll_top: 0,
-        shift: 0,
-        scroll_echo: None,
-        decorated: None,
-        replaced: None,
-        paste: None,
-        epoch: 0,
-        validation_said: None,
-        range: None,
-        drag_from: None,
-        press: None,
-        tap: None,
-        templates_round: 0,
-        details: Vec::new(),
-        panels_shown: false,
-        detail_wanted: Vec::new(),
-        detail_nodes: Vec::new(),
-        orientation: Default::default(),
-        presets: Default::default(),
-        preset_counts: Default::default(),
+        scroll: ScrollRuntime {
+            viewport: None,
+            row_height,
+            slots: vec![None; pool as usize],
+            pending_offset: None,
+            raf_pending: false,
+            scroll_top: 0,
+            scroll_left: 0,
+            shift: 0,
+            scroll_echo: None,
+        },
+        query: QueryRuntime {
+            page: 0,
+            generation: 0,
+            pending_focus: false,
+            queries: 0,
+            epoch: 0,
+            search_text: String::new(),
+            nested: None,
+            known: known.clone(),
+            derived: std::collections::BTreeSet::new(),
+            describing: 0,
+            retype_filter: false,
+            replaced: None,
+        },
+        selection: SelectionRuntime {
+            picked: Default::default(),
+            restore: None,
+            restore_said: None,
+            view_round: 0,
+            range: None,
+            drag_from: None,
+        },
+        outline: OutlineRuntime {
+            grouping: grouping_of(host).ok().flatten(),
+            groups_filter: None,
+            tree: tree_of(host).ok().flatten(),
+            tree_asked: None,
+            aggregate_choice: Default::default(),
+        },
+        facet: FacetRuntime {
+            facets: Vec::new(),
+            facet_domain: Default::default(),
+            facet_counts: Default::default(),
+            facet_queries: 0,
+            facet_generation: 0,
+        },
+        edit: EditRuntime {
+            paste: None,
+            validation_said: None,
+            templates_round: 0,
+            press: None,
+            tap: None,
+        },
+        panel: PanelRuntime {
+            details: Vec::new(),
+            panels_shown: false,
+            detail_wanted: Vec::new(),
+            detail_nodes: Vec::new(),
+        },
+        look: LookRuntime {
+            decorated: None,
+            pins_released: false,
+            release_unsaid: false,
+            orientation: Default::default(),
+            presets: Default::default(),
+            preset_counts: Default::default(),
+            filter_row: true,
+        },
     }
 }
 
@@ -344,7 +412,7 @@ pub(super) fn resolve_row_height(host: &HtmlElement) -> u64 {
 /// Resets the runtime after a data attribute changed and drops the skeleton.
 pub(super) fn reset_runtime(host: &HtmlElement) {
     if let Some(runtime) = runtime(host) {
-        let known = runtime.borrow().known.clone();
+        let known = runtime.borrow().query.known.clone();
         let mut fresh = fresh_runtime(host, &known);
         let mut runtime = runtime.borrow_mut();
         // What the page said about cells names records, and a rebuild keeps
@@ -354,14 +422,14 @@ pub(super) fn reset_runtime(host: &HtmlElement) {
         // for the page, and a column moving is not their end (issue #226). A
         // tree or a grouping has no end to add after (see `sync_add_row`).
         let edits = runtime.state.take_edits();
-        if fresh.tree.is_none() && fresh.grouping.is_none() {
+        if fresh.outline.tree.is_none() && fresh.outline.grouping.is_none() {
             fresh.state.restore_edits(edits);
         }
         fresh.state.set_row_key(row_key_of(host));
         // A key outside the columns is in no display schema: its type, told by
         // an earlier result, lets the view's selection be checked before the
         // rebuild's first result (issue #529).
-        if fresh.tree.is_none()
+        if fresh.outline.tree.is_none()
             && let Some(field) = row_key_of(host)
                 .filter(|_| row_key_hidden(host))
                 .and_then(|key| known.get(key.as_str()))
@@ -372,46 +440,46 @@ pub(super) fn reset_runtime(host: &HtmlElement) {
         runtime.set_active(fresh.active);
         runtime.view = None;
         runtime.dom = None;
-        runtime.viewport = None;
-        runtime.slots = fresh.slots;
-        runtime.pending_offset = None;
-        runtime.raf_pending = false;
-        runtime.scroll_top = 0;
-        runtime.scroll_left = 0;
-        runtime.shift = 0;
+        runtime.scroll.viewport = None;
+        runtime.scroll.slots = fresh.scroll.slots;
+        runtime.scroll.pending_offset = None;
+        runtime.scroll.raf_pending = false;
+        runtime.scroll.scroll_top = 0;
+        runtime.scroll.scroll_left = 0;
+        runtime.scroll.shift = 0;
         // The preview went with the DOM (`clear_root`); what it would apply
         // names cells of a layout that is gone.
-        runtime.paste = None;
-        runtime.range = None;
-        runtime.epoch += 1;
+        runtime.edit.paste = None;
+        runtime.selection.range = None;
+        runtime.query.epoch += 1;
         // A rebuild (columns, texts, presentation) is not a reason to close
         // every group the reader opened: the same grouping keeps its expanded
         // set, and only its counts are asked for again.
         let keep = matches!(
-            (&runtime.grouping, &fresh.grouping),
+            (&runtime.outline.grouping, &fresh.outline.grouping),
             (Some(old), Some(new)) if old.by() == new.by()
         );
         if keep {
-            if let Some(grouping) = runtime.grouping.as_mut() {
+            if let Some(grouping) = runtime.outline.grouping.as_mut() {
                 grouping.invalidate();
             }
         } else {
-            runtime.grouping = fresh.grouping;
+            runtime.outline.grouping = fresh.outline.grouping;
         }
-        runtime.groups_filter = None;
+        runtime.outline.groups_filter = None;
         // A tree the same way: the same key and parent keep what is open.
         let keep = matches!(
-            (&runtime.tree, &fresh.tree),
+            (&runtime.outline.tree, &fresh.outline.tree),
             (Some(old), Some(new)) if old.key() == new.key() && old.parent() == new.parent()
         );
         if keep {
-            if let Some(tree) = runtime.tree.as_mut() {
+            if let Some(tree) = runtime.outline.tree.as_mut() {
                 tree.invalidate();
             }
         } else {
-            runtime.tree = fresh.tree;
+            runtime.outline.tree = fresh.outline.tree;
         }
-        runtime.tree_asked = None;
+        runtime.outline.tree_asked = None;
         // `filter_row` and `aggregate_choice` are the reader's, not the
         // skeleton's: a rebuild keeps them, like it keeps the column layout.
     }

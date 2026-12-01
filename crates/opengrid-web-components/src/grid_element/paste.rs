@@ -160,7 +160,7 @@ async fn prepare(host: &HtmlElement, anchor: CellRef, rows: Vec<Vec<String>>) {
     let (epoch, source_rows, add_row, schema, sorts, filter) = {
         let borrowed = runtime.borrow();
         (
-            borrowed.epoch,
+            borrowed.query.epoch,
             borrowed.state.total_count(),
             borrowed.state.added().enabled(),
             borrowed.state.schema().clone(),
@@ -190,7 +190,7 @@ async fn prepare(host: &HtmlElement, anchor: CellRef, rows: Vec<Vec<String>>) {
         // Other rows sit in these positions now (a sort, a filter, a source
         // replaced while the answer was on its way): what it holds is not what
         // the block lands on.
-        if runtime.borrow().epoch != epoch {
+        if runtime.borrow().query.epoch != epoch {
             runtime
                 .borrow_mut()
                 .state
@@ -327,7 +327,7 @@ async fn prepare(host: &HtmlElement, anchor: CellRef, rows: Vec<Vec<String>>) {
     }
 
     show_preview(host, &runtime, &pending, &schema, anchor.col, &shown);
-    runtime.borrow_mut().paste = Some(pending);
+    runtime.borrow_mut().edit.paste = Some(pending);
 }
 
 /// The sentence the live region says, and the preview's caption.
@@ -533,7 +533,7 @@ pub(super) fn discard(host: &HtmlElement) {
     let Some(runtime) = runtime(host) else {
         return;
     };
-    if runtime.borrow_mut().paste.take().is_none() {
+    if runtime.borrow_mut().edit.paste.take().is_none() {
         return;
     }
     if let Some(root) = host.shadow_root() {
@@ -558,7 +558,7 @@ fn apply(host: &HtmlElement) {
     };
     {
         let borrowed = runtime.borrow();
-        let Some(pending) = borrowed.paste.as_ref() else {
+        let Some(pending) = borrowed.edit.paste.as_ref() else {
             return;
         };
         if pending.unreadable > 0 {
@@ -573,6 +573,7 @@ fn apply(host: &HtmlElement) {
     // nothing to tell the page.
     if runtime
         .borrow()
+        .edit
         .paste
         .as_ref()
         .is_some_and(|pending| pending.changes.is_empty() && pending.added.is_empty())
@@ -580,7 +581,7 @@ fn apply(host: &HtmlElement) {
         discard(host);
         return;
     }
-    let Some(pending) = runtime.borrow_mut().paste.take() else {
+    let Some(pending) = runtime.borrow_mut().edit.paste.take() else {
         return;
     };
     if let Some(root) = host.shadow_root() {

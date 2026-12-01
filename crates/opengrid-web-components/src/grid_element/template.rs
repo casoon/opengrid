@@ -23,7 +23,7 @@ const FOCUSABLE: &str =
 pub(super) fn store(host: &HtmlElement, templates: &JsValue) {
     let _ = js_sys::Reflect::set(host.as_ref(), &JsValue::from_str(KEY), templates);
     if let Some(runtime) = runtime(host) {
-        runtime.borrow_mut().templates_round += 1;
+        runtime.borrow_mut().edit.templates_round += 1;
         render(host, false);
     }
 }
@@ -66,7 +66,7 @@ pub(super) fn draw_cells(host: &HtmlElement, root: &ShadowRoot) {
     }
     let columns: Vec<(usize, String, bool)> = {
         let borrowed = runtime.borrow();
-        if borrowed.tree.is_some() {
+        if borrowed.outline.tree.is_some() {
             return;
         }
         borrowed
@@ -144,7 +144,7 @@ fn draw_cell(
         let fields = borrowed.state.schema().fields();
         let formatter = formatter(host, borrowed.state.schema());
         let text = formatter.text(at.col, value);
-        let mut signature = format!("{}\u{1f}{text}", borrowed.templates_round);
+        let mut signature = format!("{}\u{1f}{text}", borrowed.edit.templates_round);
         let row = js_sys::Object::new();
         for (col, field) in fields.iter().enumerate() {
             if let Some(cell) = borrowed.state.cell(CellRef::new(at.row, col)) {

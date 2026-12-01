@@ -49,7 +49,10 @@ pub(crate) fn current_view(host: &HtmlElement) -> Option<GridView> {
 
     let (group, expanded) = {
         let borrowed = runtime.borrow();
-        match (borrowed.grouping.as_ref(), borrowed.tree.as_ref()) {
+        match (
+            borrowed.outline.grouping.as_ref(),
+            borrowed.outline.tree.as_ref(),
+        ) {
             (Some(grouping), _) => (grouping.by().to_vec(), grouping.expanded()),
             // A tree's open nodes, each `[key]` (issue #135).
             (None, Some(tree)) => (Vec::new(), tree.expanded()),
@@ -59,22 +62,23 @@ pub(crate) fn current_view(host: &HtmlElement) -> Option<GridView> {
 
     let aggregates = runtime
         .borrow()
+        .outline
         .aggregate_choice
         .iter()
         .map(|(column, function)| (column.clone(), function.as_str().to_owned()))
         .collect();
 
-    let filter_row = runtime.borrow().filter_row;
-    let facets = crate::facets::to_json(&runtime.borrow().facets);
+    let filter_row = runtime.borrow().look.filter_row;
+    let facets = crate::facets::to_json(&runtime.borrow().facet.facets);
 
     // The selection, where it names records (issue #322) — a view just set
     // holds its own until the source has been asked about it.
     let selected = {
         let borrowed = runtime.borrow();
-        match (&borrowed.restore, &borrowed.tree) {
+        match (&borrowed.selection.restore, &borrowed.outline.tree) {
             (Some(restore), _) => restore.keys.clone(),
             (None, Some(tree)) => tree.selected_keys(),
-            (None, None) => borrowed.picked.keys(),
+            (None, None) => borrowed.selection.picked.keys(),
         }
     };
     let selected = opengrid_grid::grid_view::selected_keys(selected);
@@ -84,18 +88,20 @@ pub(crate) fn current_view(host: &HtmlElement) -> Option<GridView> {
         let borrowed = runtime.borrow();
         opengrid_grid::grid_view::selected_keys(
             borrowed
+                .panel
                 .details
                 .iter()
                 .map(|opened| opened.key.clone())
-                .chain(borrowed.detail_wanted.iter().cloned()),
+                .chain(borrowed.panel.detail_wanted.iter().cloned()),
         )
     };
     let nested = runtime
         .borrow()
+        .query
         .nested
         .as_ref()
         .map(opengrid_json::ToJson::to_json);
-    let preset = runtime.borrow().presets.chosen().map(str::to_owned);
+    let preset = runtime.borrow().look.presets.chosen().map(str::to_owned);
 
     Some(GridView {
         sort,
@@ -146,9 +152,10 @@ pub(super) fn current_query(host: &HtmlElement) -> Option<String> {
     let borrowed = runtime.borrow();
     let filter = effective_filter(host, &borrowed, None).ok()?;
     // A tree is not grouped (T10); it is exported whole and flat (T8, #166).
-    let groups: Vec<String> = match borrowed.tree {
+    let groups: Vec<String> = match borrowed.outline.tree {
         Some(_) => Vec::new(),
         None => borrowed
+            .outline
             .grouping
             .as_ref()
             .map(|grouping| grouping.by().to_vec())
@@ -168,7 +175,7 @@ pub(super) fn current_query(host: &HtmlElement) -> Option<String> {
         }
         None => query,
     };
-    let Some(tree) = borrowed.tree.as_ref() else {
+    let Some(tree) = borrowed.outline.tree.as_ref() else {
         return Some(query);
     };
     // Every node of the reader's tree, depth-first, each with its level and
@@ -242,7 +249,11 @@ pub(crate) fn write_view(host: &HtmlElement, value: &JsValue, notice: Option<Str
     // column is.
     let view = {
         let mut view = view;
-        let resolved = runtime.borrow().presets.resolve(view.preset.as_deref());
+        let resolved = runtime
+            .borrow()
+            .look
+            .presets
+            .resolve(view.preset.as_deref());
         match resolved {
             Ok(preset) => view.preset = preset,
             Err(message) => {
@@ -261,7 +272,7 @@ pub(crate) fn write_view(host: &HtmlElement, value: &JsValue, notice: Option<Str
     // applied — the same rule as an unknown column: a grid that looks restored
     // and is not is the worse failure (point 88). Only columns a result has
     // typed can be checked here; the others are checked when the types arrive.
-    let checked = grid::known_schema(&declared, &runtime.borrow().known);
+    let checked = grid::known_schema(&declared, &runtime.borrow().query.known);
     if let Err(problems) = grid::filter_expr(&view.filters, &checked) {
         let texts = texts(host);
         let message = problems
@@ -311,7 +322,7 @@ pub(super) fn apply_view(
     if host.get_attribute(grid::DENSITY_ATTRIBUTE).as_deref() != Some(view.density.as_str()) {
         let _ = host.set_attribute(grid::DENSITY_ATTRIBUTE, &view.density);
     }
-    runtime.borrow_mut().row_height = resolve_row_height(host);
+    runtime.borrow_mut().scroll.row_height = resolve_row_height(host);
 
     // The grouping, the same way as the density: the attribute is set, its
     // callback sees the guard and does not query on its own.
@@ -351,12 +362,13 @@ pub(super) fn apply_view(
     // fresh state is told, so the result that follows says "Selection cleared"
     // like a sort would. A tree's selection counts with the nodes it hides
     // (issue #135), a grouped grid's with the rows of closed groups.
-    let had_keys = runtime.borrow_mut().picked.clear();
+    let had_keys = runtime.borrow_mut().selection.picked.clear();
     let had_selection = {
         let borrowed = runtime.borrow();
         had_keys
             || !borrowed.state.selection().is_empty()
             || borrowed
+                .outline
                 .tree
                 .as_ref()
                 .is_some_and(|tree| !tree.selected_keys().is_empty())
@@ -375,28 +387,28 @@ pub(super) fn apply_view(
     ensure_skeleton(host);
     {
         let mut borrowed = runtime.borrow_mut();
-        borrowed.grouping = grouping_of(host).ok().flatten();
-        borrowed.groups_filter = None;
-        if let Some(grouping) = borrowed.grouping.as_mut() {
+        borrowed.outline.grouping = grouping_of(host).ok().flatten();
+        borrowed.outline.groups_filter = None;
+        if let Some(grouping) = borrowed.outline.grouping.as_mut() {
             grouping.set_expanded(&view.expanded);
         }
-        borrowed.tree = tree_of(host).ok().flatten();
-        borrowed.tree_asked = None;
-        if let Some(tree) = borrowed.tree.as_mut() {
+        borrowed.outline.tree = tree_of(host).ok().flatten();
+        borrowed.outline.tree_asked = None;
+        if let Some(tree) = borrowed.outline.tree.as_mut() {
             tree.set_expanded(&view.expanded);
         }
-        borrowed.filter_row = view.filter_row;
+        borrowed.look.filter_row = view.filter_row;
         // The search is not part of a view — the prototype's views leave it out
         // too — and a restored view with an old search still applied would show
         // rows the view never named.
         if !keep_search {
-            borrowed.search_text.clear();
+            borrowed.query.search_text.clear();
         }
-        borrowed.nested = view
+        borrowed.query.nested = view
             .nested
             .as_ref()
             .and_then(|tree| opengrid_json::FromJson::from_json(tree).ok());
-        borrowed.facets = view
+        borrowed.facet.facets = view
             .facets
             .as_object()
             .map(|facets| {
@@ -412,9 +424,9 @@ pub(super) fn apply_view(
         // The page's preset: other rows, said with the result unless the page
         // said why it set the view — or no result has come yet, and the view
         // is the page's start, not a change (issue #532).
-        let said = notice.is_some() || borrowed.known.is_empty();
+        let said = notice.is_some() || borrowed.query.known.is_empty();
         presets::restore(host, &mut borrowed, view.preset.clone(), said);
-        borrowed.aggregate_choice = view
+        borrowed.outline.aggregate_choice = view
             .aggregates
             .iter()
             .filter_map(|(column, function)| {
@@ -455,10 +467,10 @@ pub(super) fn apply_view(
         // A literal on a column no result has typed yet is text for now; the
         // query that follows asks for the types first (point 88). An entry
         // without a value — empty, or a null test — needs no type.
-        borrowed.retype_filter = entries.iter().any(|entry| {
+        borrowed.query.retype_filter = entries.iter().any(|entry| {
             grid::takes_value(entry.op.as_str())
                 && !entry.value.trim().is_empty()
-                && !borrowed.known.contains_key(&entry.column)
+                && !borrowed.query.known.contains_key(&entry.column)
         });
         borrowed.state.set_filter(filter);
         borrowed.state.set_sort(
@@ -497,20 +509,20 @@ pub(super) fn apply_view(
     apply_widths(host);
     let by_key = {
         let borrowed = runtime.borrow();
-        borrowed.tree.is_some() || keyed(&borrowed)
+        borrowed.outline.tree.is_some() || keyed(&borrowed)
     };
     {
         // A selection an earlier view was still waiting for is void.
         let mut borrowed = runtime.borrow_mut();
-        borrowed.view_round += 1;
-        borrowed.restore = None;
+        borrowed.selection.view_round += 1;
+        borrowed.selection.restore = None;
     }
     // The panels of a restored view open as their rows load (issue #318).
-    runtime.borrow_mut().detail_wanted = view.detail.clone();
+    runtime.borrow_mut().panel.detail_wanted = view.detail.clone();
     if by_key && !view.selected.is_empty() {
         // The keys are a page's word: the query that follows asks the source
         // which of them name a record first ([`restore_then_query`]).
-        runtime.borrow_mut().restore = Some(Restore {
+        runtime.borrow_mut().selection.restore = Some(Restore {
             keys: view.selected.clone(),
             had_selection,
             asked: false,
@@ -551,8 +563,8 @@ pub(super) fn restore_then_query(
 ) {
     let (round, keys) = {
         let mut borrowed = runtime.borrow_mut();
-        let round = borrowed.view_round;
-        let Some(restore) = borrowed.restore.as_mut() else {
+        let round = borrowed.selection.view_round;
+        let Some(restore) = borrowed.selection.restore.as_mut() else {
             return;
         };
         // One check per view; a query that comes meanwhile is run by its end.
@@ -565,10 +577,10 @@ pub(super) fn restore_then_query(
     spawn_local(async move {
         let outcome = known_ids(&host, &runtime, &keys).await;
         // Another view was set meanwhile: its selection is the one to restore.
-        if runtime.borrow().view_round != round {
+        if runtime.borrow().selection.view_round != round {
             return;
         }
-        let Some(restore) = runtime.borrow_mut().restore.take() else {
+        let Some(restore) = runtime.borrow_mut().selection.restore.take() else {
             return;
         };
         let texts = texts(&host);
@@ -587,21 +599,21 @@ pub(super) fn restore_then_query(
             let filtered = !matches!(reader_filter(&host, &borrowed, None), Ok(None));
             let borrowed = &mut *borrowed;
             // Said with the result of the view's query ([`settle`]).
-            borrowed.restore_said = said;
+            borrowed.selection.restore_said = said;
             if none && restore.had_selection {
                 borrowed.state.note_selection_dropped();
             }
-            match borrowed.tree.as_mut() {
+            match borrowed.outline.tree.as_mut() {
                 Some(tree) => {
                     tree.set_selected(ids);
                     tree.selected_keys()
                 }
                 None => {
-                    borrowed.picked.add(ids);
+                    borrowed.selection.picked.add(ids);
                     if filtered {
-                        borrowed.picked.rows_changed();
+                        borrowed.selection.picked.rows_changed();
                     }
-                    borrowed.picked.keys()
+                    borrowed.selection.picked.keys()
                 }
             }
         };
@@ -627,7 +639,7 @@ async fn known_ids(
     const PIECE: usize = 1_000;
     let field = {
         let borrowed = runtime.borrow();
-        match borrowed.tree.as_ref() {
+        match borrowed.outline.tree.as_ref() {
             Some(tree) => opengrid_types::FieldName::new(tree.key()).ok(),
             None => row_key_of(host),
         }
@@ -643,7 +655,7 @@ async fn known_ids(
     let page = page_filter(host)?;
     let select = [field.as_str().to_owned()];
     let sorts = [(field.as_str().to_owned(), "asc")];
-    let known = runtime.borrow().known.get(field.as_str()).cloned();
+    let known = runtime.borrow().query.known.get(field.as_str()).cloned();
     let data_type = match known {
         Some(known) => known.data_type,
         // No result has typed the column yet: asked for, without rows.

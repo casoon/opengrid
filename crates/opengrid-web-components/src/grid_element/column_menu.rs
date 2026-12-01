@@ -38,24 +38,31 @@ pub(super) fn open_column_menu(host: &HtmlElement, col: usize) {
             .map(|field| field.name.as_str().to_owned());
         let sorted_away = borrowed.state.sort_keys()
             != first.map(|first| vec![(first, "asc")]).unwrap_or_default();
-        let aggregate = borrowed.aggregate_choice.get(&name).copied().or_else(|| {
-            borrowed
-                .grouping
-                .as_ref()
-                .and_then(|grouping| {
-                    grouping
-                        .aggregates()
-                        .iter()
-                        .find(|(column, _)| column == &name)
-                        .map(|(_, function)| *function)
-                })
-                .or_else(|| {
-                    presentation::styles(host)
-                        .get(&name)
-                        .and_then(|column| column.aggregate)
-                })
-        });
+        let aggregate = borrowed
+            .outline
+            .aggregate_choice
+            .get(&name)
+            .copied()
+            .or_else(|| {
+                borrowed
+                    .outline
+                    .grouping
+                    .as_ref()
+                    .and_then(|grouping| {
+                        grouping
+                            .aggregates()
+                            .iter()
+                            .find(|(column, _)| column == &name)
+                            .map(|(_, function)| *function)
+                    })
+                    .or_else(|| {
+                        presentation::styles(host)
+                            .get(&name)
+                            .and_then(|column| column.aggregate)
+                    })
+            });
         let group_by = borrowed
+            .outline
             .grouping
             .as_ref()
             .map(|grouping| grouping.by().to_vec())
@@ -404,6 +411,7 @@ pub(super) fn activate_menu_item(host: &HtmlElement, item: &Element) {
         grouping if grouping.starts_with("group:") => {
             let current = runtime
                 .borrow()
+                .outline
                 .grouping
                 .as_ref()
                 .map(|grouping| grouping.by().to_vec())
@@ -421,17 +429,20 @@ pub(super) fn activate_menu_item(host: &HtmlElement, item: &Element) {
                 let mut borrowed = runtime.borrow_mut();
                 match choice {
                     Some(function) => {
-                        borrowed.aggregate_choice.insert(name.clone(), function);
+                        borrowed
+                            .outline
+                            .aggregate_choice
+                            .insert(name.clone(), function);
                     }
                     None => {
-                        borrowed.aggregate_choice.remove(&name);
+                        borrowed.outline.aggregate_choice.remove(&name);
                     }
                 }
                 // The counts were asked together with the old aggregates.
-                if let Some(grouping) = borrowed.grouping.as_mut() {
+                if let Some(grouping) = borrowed.outline.grouping.as_mut() {
                     grouping.invalidate();
                 }
-                borrowed.groups_filter = None;
+                borrowed.outline.groups_filter = None;
             }
             run_query(host, QueryKind::Window, true);
             dispatch_view(host);

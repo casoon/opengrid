@@ -73,10 +73,10 @@ pub(super) fn set(host: &HtmlElement, filter: Option<FilterExpr>) {
     let Some(runtime) = runtime(host) else {
         return;
     };
-    if runtime.borrow().nested == filter {
+    if runtime.borrow().query.nested == filter {
         return;
     }
-    let before = std::mem::replace(&mut runtime.borrow_mut().nested, filter.clone());
+    let before = std::mem::replace(&mut runtime.borrow_mut().query.nested, filter.clone());
     apply_facets(host);
     // After the query, so the sentence rides with its result only (phase E (j)).
     let texts = texts(host);
@@ -362,7 +362,7 @@ pub(super) fn open(host: &HtmlElement, from_chip: bool) {
         return;
     }
     let texts = texts(host);
-    let nested = runtime.borrow().nested.clone();
+    let nested = runtime.borrow().query.nested.clone();
     // `Enter` in a value applies: the form's own submit.
     let Some(dialog) = element(
         host,

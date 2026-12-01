@@ -48,13 +48,13 @@ pub(super) fn run_tree(
                 .map(|filter| opengrid_json::ToJson::to_json(filter).to_string())
                 .unwrap_or_default()
         );
-        if runtime.tree_asked.as_ref() != Some(&asked) {
-            if let Some(tree) = runtime.tree.as_mut() {
+        if runtime.outline.tree_asked.as_ref() != Some(&asked) {
+            if let Some(tree) = runtime.outline.tree.as_mut() {
                 tree.invalidate();
             }
-            runtime.tree_asked = Some(asked);
+            runtime.outline.tree_asked = Some(asked);
         }
-        let Some(tree) = runtime.tree.as_ref() else {
+        let Some(tree) = runtime.outline.tree.as_ref() else {
             return;
         };
         let (key, parent) = (tree.key().to_owned(), tree.parent().to_owned());
@@ -63,7 +63,7 @@ pub(super) fn run_tree(
             runtime.state.window().offset,
             key,
             parent,
-            runtime.aggregate_choice.clone(),
+            runtime.outline.aggregate_choice.clone(),
         )
     };
     // T7: whether any shown column asks for a summary — only then are the
@@ -82,8 +82,8 @@ pub(super) fn run_tree(
         let runtime = grid_runtime.borrow();
         columns
             .iter()
-            .all(|column| runtime.known.contains_key(column))
-            .then(|| grid::known_schema(&columns, &runtime.known))
+            .all(|column| runtime.query.known.contains_key(column))
+            .then(|| grid::known_schema(&columns, &runtime.query.known))
     };
     announce_loading(host, grid_runtime, kind);
 
@@ -140,7 +140,7 @@ pub(super) fn run_tree(
         {
             let mut runtime = grid_runtime.borrow_mut();
             let runtime = &mut *runtime;
-            let Some(tree) = runtime.tree.as_mut() else {
+            let Some(tree) = runtime.outline.tree.as_mut() else {
                 return;
             };
             // Other summaries than the levels were asked with load them again.
@@ -155,7 +155,7 @@ pub(super) fn run_tree(
             // The roots first; then the first open node still missing.
             let under = {
                 let runtime = grid_runtime.borrow();
-                let Some(tree) = runtime.tree.as_ref() else {
+                let Some(tree) = runtime.outline.tree.as_ref() else {
                     return;
                 };
                 if !tree.is_loaded() {
@@ -202,7 +202,7 @@ pub(super) fn run_tree(
                 .map_or((0, 0), |tree| (tree.matches, tree.orphans));
             let mut runtime = grid_runtime.borrow_mut();
             let runtime = &mut *runtime;
-            let Some(tree) = runtime.tree.as_mut() else {
+            let Some(tree) = runtime.outline.tree.as_mut() else {
                 return;
             };
             // Orphans stand at the top (T2): said when there are some, and
@@ -228,12 +228,12 @@ pub(super) fn run_tree(
                 fields.extend(
                     muted
                         .as_ref()
-                        .and_then(|field| runtime.known.get(field.as_str()))
+                        .and_then(|field| runtime.query.known.get(field.as_str()))
                         .cloned(),
                 );
                 opengrid_types::Schema::new(fields)
             });
-            let Some(tree) = runtime.tree.as_ref() else {
+            let Some(tree) = runtime.outline.tree.as_ref() else {
                 return;
             };
             let total = tree.len();
@@ -265,7 +265,7 @@ pub(super) fn toggle_tree(host: &HtmlElement, position: u64) {
     let message = {
         let mut borrowed = runtime.borrow_mut();
         let schema = borrowed.state.schema().clone();
-        let Some(tree) = borrowed.tree.as_mut() else {
+        let Some(tree) = borrowed.outline.tree.as_mut() else {
             return;
         };
         let Some(open) = tree.toggle(position) else {
@@ -292,6 +292,6 @@ pub(super) fn active_tree(host: &HtmlElement) -> Option<(u64, tree::Entry)> {
     let runtime = runtime(host)?;
     let borrowed = runtime.borrow();
     let row = borrowed.active.row()?;
-    let entry = borrowed.tree.as_ref()?.entry_at(row)?.clone();
+    let entry = borrowed.outline.tree.as_ref()?.entry_at(row)?.clone();
     Some((row, entry))
 }

@@ -50,7 +50,7 @@ pub(super) fn sync_page_window(host: &HtmlElement, runtime: &Rc<RefCell<GridRunt
         return;
     };
     let mut borrowed = runtime.borrow_mut();
-    let page = borrowed.page;
+    let page = borrowed.query.page;
     borrowed.state.set_window(Window::new(page * size, size));
 }
 
@@ -72,19 +72,19 @@ pub(crate) fn run_query(host: &HtmlElement, kind: QueryKind, focus: bool) {
         return;
     };
     // A view's selection is checked against the source first (issue #322).
-    if grid_runtime.borrow().restore.is_some() {
+    if grid_runtime.borrow().selection.restore.is_some() {
         restore_then_query(host, &grid_runtime, kind, focus);
         return;
     }
-    if grid_runtime.borrow().retype_filter {
+    if grid_runtime.borrow().query.retype_filter {
         probe_then_query(host, &grid_runtime, kind, focus);
         return;
     }
-    if grid_runtime.borrow().grouping.is_some() {
+    if grid_runtime.borrow().outline.grouping.is_some() {
         run_grouped(host, &grid_runtime, kind, focus);
         return;
     }
-    if grid_runtime.borrow().tree.is_some() {
+    if grid_runtime.borrow().outline.tree.is_some() {
         run_tree(host, &grid_runtime, kind, focus);
         return;
     }
@@ -111,8 +111,8 @@ pub(crate) fn run_query(host: &HtmlElement, kind: QueryKind, focus: bool) {
     };
     let (sorts, offset, generation) = {
         let mut runtime = grid_runtime.borrow_mut();
-        let generation = runtime.generation + 1;
-        runtime.generation = generation;
+        let generation = runtime.query.generation + 1;
+        runtime.query.generation = generation;
         (
             runtime.state.sort_keys(),
             runtime.state.window().offset,
@@ -141,7 +141,7 @@ pub(crate) fn run_query(host: &HtmlElement, kind: QueryKind, focus: bool) {
     let promise = provider.execute(&query, &mode);
     let provider_kind = provider.kind();
     // One query for what is shown: a scroll or a new page replaces the rows.
-    grid_runtime.borrow_mut().queries = 1;
+    grid_runtime.borrow_mut().query.queries = 1;
     if kind == QueryKind::Data {
         refresh_facets(host);
         refresh_presets(host);
@@ -159,6 +159,7 @@ pub(crate) fn run_query(host: &HtmlElement, kind: QueryKind, focus: bool) {
 pub(super) fn learn_types(runtime: &mut GridRuntime, schema: &opengrid_types::Schema) {
     for field in schema.fields() {
         runtime
+            .query
             .known
             .insert(field.name.as_str().to_owned(), field.clone());
     }
@@ -191,9 +192,9 @@ pub(super) fn probe_then_query(
         // `retype_filter` stays set until the filter is typed: a query that
         // comes in meanwhile — a density, a key, an update from a page — must
         // not send the text literal; it probes again instead.
-        runtime.generation += 1;
+        runtime.query.generation += 1;
         runtime.state.set_status(GridStatus::Loading);
-        (runtime.generation, runtime.state.sort_keys())
+        (runtime.query.generation, runtime.state.sort_keys())
     };
     render(host, false);
     // With the grid's sort: an `offset` needs a total order (S6), even at 0.
@@ -217,7 +218,7 @@ pub(super) fn probe_then_query(
         let typed = grid::filter_expr(&entries, &schema);
         {
             let mut runtime = grid_runtime.borrow_mut();
-            runtime.retype_filter = false;
+            runtime.query.retype_filter = false;
             runtime.state.adopt_schema(schema.clone());
             match typed {
                 Ok(filter) => runtime.state.set_filter(filter),
@@ -266,19 +267,19 @@ pub(super) fn settle(
         let mut runtime = runtime.borrow_mut();
         // A newer scroll, key or filter superseded this query; its focus request
         // is not lost with it.
-        if runtime.generation != generation {
-            runtime.pending_focus |= focus;
+        if runtime.query.generation != generation {
+            runtime.query.pending_focus |= focus;
             return;
         }
         // Another result for the whole query: the rows a shown paste would
         // land on are other rows now (issue #228).
         if kind == QueryKind::Data {
-            runtime.epoch += 1;
+            runtime.query.epoch += 1;
             // The positions a range marked are other rows now.
-            runtime.range = None;
+            runtime.selection.range = None;
             // And the rows a panel stands under (issue #318).
             detail::close_all(&mut runtime);
-            paste_dropped = runtime.paste.take().is_some();
+            paste_dropped = runtime.edit.paste.take().is_some();
         }
         match outcome {
             Ok(result) => {
@@ -287,18 +288,18 @@ pub(super) fn settle(
                 // key — without its `row-key`, or as a tree (issue #322):
                 // said with this result, like every dropped selection.
                 if !keyed(&runtime) {
-                    if runtime.picked.clear() {
+                    if runtime.selection.picked.clear() {
                         unkeyed = true;
                         runtime.state.note_selection_dropped();
                     }
-                } else if !runtime.picked.is_empty() {
+                } else if !runtime.selection.picked.is_empty() {
                     // A sort or a filter dropped the positions the records
                     // sat at, not the selection: that is not said.
                     runtime.state.set_selection(Vec::new());
                 }
                 // A window is the same result moved, so what the reader is in
                 // the middle of — an editor, unsaved marks — stays (issue #224).
-                let hidden = runtime.tree.is_none() && row_key_hidden(host);
+                let hidden = runtime.outline.tree.is_none() && row_key_hidden(host);
                 runtime.state.set_row_key_hidden(hidden);
                 runtime
                     .state
@@ -308,7 +309,7 @@ pub(super) fn settle(
                 } else {
                     runtime.state.apply_result(result)
                 };
-                if runtime.tree.is_none()
+                if runtime.outline.tree.is_none()
                     && !keyed(&runtime)
                     && patches
                         .iter()
@@ -318,11 +319,11 @@ pub(super) fn settle(
                 }
                 show_picked(&mut runtime);
                 if kind == QueryKind::Data
-                    && let Some(said) = runtime.restore_said.take()
+                    && let Some(said) = runtime.selection.restore_said.take()
                 {
                     runtime.state.append_notice(said);
                 }
-                if let Some(key) = runtime.replaced.take() {
+                if let Some(key) = runtime.query.replaced.take() {
                     follow_replaced(&mut runtime, key);
                 } else if kind == QueryKind::Data {
                     // Other rows sit in the positions now. The renderer keeps
@@ -333,7 +334,7 @@ pub(super) fn settle(
                 }
             }
             Err(cause) => {
-                runtime.replaced = None;
+                runtime.query.replaced = None;
                 runtime
                     .state
                     .set_status(GridStatus::Error(texts(host).error(&cause)));
@@ -351,7 +352,7 @@ pub(super) fn settle(
     }
     let focus = {
         let mut runtime = runtime.borrow_mut();
-        let asked = focus || paste_dropped || std::mem::take(&mut runtime.pending_focus);
+        let asked = focus || paste_dropped || std::mem::take(&mut runtime.query.pending_focus);
         asked && may_take_focus(host)
     };
     // The first result brings the real schema, and a `set_columns` made before
@@ -375,9 +376,9 @@ pub(super) fn superseded(runtime: &Rc<RefCell<GridRuntime>>, generation: u64, fo
     let Ok(mut runtime) = runtime.try_borrow_mut() else {
         return false;
     };
-    let stale = runtime.generation != generation;
+    let stale = runtime.query.generation != generation;
     if stale && focus {
-        runtime.pending_focus = true;
+        runtime.query.pending_focus = true;
     }
     stale
 }
@@ -466,8 +467,8 @@ pub(super) fn begin_run(
     };
     let generation = {
         let mut runtime = grid_runtime.borrow_mut();
-        runtime.generation += 1;
-        runtime.generation
+        runtime.query.generation += 1;
+        runtime.query.generation
     };
     Some(RunStart {
         provider,
@@ -497,7 +498,7 @@ pub(super) fn announce_loading(
         refresh_facets(host);
         refresh_presets(host);
     }
-    grid_runtime.borrow_mut().queries = 0;
+    grid_runtime.borrow_mut().query.queries = 0;
 }
 
 /// Shows the empty state when a result has no rows.

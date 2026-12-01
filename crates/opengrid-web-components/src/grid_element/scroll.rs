@@ -6,7 +6,7 @@ use super::*;
 pub(super) fn restore_scroll(runtime: &Rc<RefCell<GridRuntime>>) {
     let (viewport, top) = {
         let borrowed = runtime.borrow();
-        (borrowed.viewport.clone(), borrowed.scroll_top)
+        (borrowed.scroll.viewport.clone(), borrowed.scroll.scroll_top)
     };
     if let Some(viewport) = viewport
         && viewport.scroll_top() != top
@@ -21,8 +21,8 @@ pub(super) fn window_from_scroll(runtime: &Rc<RefCell<GridRuntime>>) {
     let mut borrowed = runtime.borrow_mut();
     let window = borrowed.state.window();
     let virtual_top = grid::Placement {
-        scroll_top: borrowed.scroll_top.max(0) as u64,
-        shift: borrowed.shift,
+        scroll_top: borrowed.scroll.scroll_top.max(0) as u64,
+        shift: borrowed.scroll.shift,
     }
     .virtual_top();
     let offset = grid::window_offset(
@@ -38,13 +38,13 @@ pub(super) fn window_from_scroll(runtime: &Rc<RefCell<GridRuntime>>) {
 /// range yet.
 fn scroll_scale(runtime: &GridRuntime, viewport: &Element) -> Option<grid::ScrollScale> {
     // Asked on every scroll event: the layout is not read for a result that fits.
-    if !grid::is_capped(runtime.state.row_count(), runtime.row_height) {
+    if !grid::is_capped(runtime.state.row_count(), runtime.scroll.row_height) {
         return None;
     }
     let client = viewport.client_height();
     grid::ScrollScale::new(
         runtime.state.row_count(),
-        runtime.row_height,
+        runtime.scroll.row_height,
         (viewport.scroll_height() - client).max(0) as u64,
         client.max(0) as u64,
     )
@@ -58,16 +58,16 @@ fn scroll_scale(runtime: &GridRuntime, viewport: &Element) -> Option<grid::Scrol
 pub(super) fn scroll_to_far_row(runtime: &Rc<RefCell<GridRuntime>>, row: u64) {
     let (viewport, top) = {
         let mut borrowed = runtime.borrow_mut();
-        let Some(viewport) = borrowed.viewport.clone() else {
+        let Some(viewport) = borrowed.scroll.viewport.clone() else {
             return;
         };
         let Some(scale) = scroll_scale(&borrowed, &viewport) else {
             return;
         };
-        let wanted = row.saturating_mul(borrowed.row_height);
+        let wanted = row.saturating_mul(borrowed.scroll.row_height);
         let current = grid::Placement {
-            scroll_top: borrowed.scroll_top.max(0) as u64,
-            shift: borrowed.shift,
+            scroll_top: borrowed.scroll.scroll_top.max(0) as u64,
+            shift: borrowed.scroll.shift,
         }
         .virtual_top();
         if wanted.abs_diff(current) <= scale.near() {
@@ -75,8 +75,8 @@ pub(super) fn scroll_to_far_row(runtime: &Rc<RefCell<GridRuntime>>, row: u64) {
         }
         let placed = scale.place_virtual(wanted);
         let top = i32::try_from(placed.scroll_top).unwrap_or(i32::MAX);
-        borrowed.scroll_top = top;
-        borrowed.shift = placed.shift;
+        borrowed.scroll.scroll_top = top;
+        borrowed.scroll.shift = placed.shift;
         (viewport, top)
     };
     viewport.set_scroll_top(top);
@@ -107,6 +107,7 @@ pub(super) fn follow_active_row(host: &HtmlElement, runtime: &Rc<RefCell<GridRun
         }
         let top = detail::top_of(&borrowed, row);
         let scale = borrowed
+            .scroll
             .viewport
             .as_ref()
             .and_then(|viewport| scroll_scale(&borrowed, viewport));
@@ -117,8 +118,8 @@ pub(super) fn follow_active_row(host: &HtmlElement, runtime: &Rc<RefCell<GridRun
                 shift: 0,
             },
         };
-        borrowed.scroll_top = i32::try_from(placed.scroll_top).unwrap_or(i32::MAX);
-        borrowed.shift = placed.shift;
+        borrowed.scroll.scroll_top = i32::try_from(placed.scroll_top).unwrap_or(i32::MAX);
+        borrowed.scroll.shift = placed.shift;
     }
     window_from_scroll(runtime);
     true
@@ -154,7 +155,7 @@ pub(super) fn on_scroll(event: Event) {
             None
         };
         if let Some(other) = other {
-            let echo = runtime.borrow_mut().scroll_echo.take();
+            let echo = runtime.borrow_mut().scroll.scroll_echo.take();
             let is_echo = echo == Some((from_viewport, target.scroll_left()));
             // Scrolled sideways, a group's label keeps to its pinned column
             // (issue #316, `pins::pins_css`). Written when it changes.
@@ -162,13 +163,14 @@ pub(super) fn on_scroll(event: Event) {
             {
                 let _ = target.toggle_attribute("data-scrolled");
             }
-            runtime.borrow_mut().scroll_left = target.scroll_left();
+            runtime.borrow_mut().scroll.scroll_left = target.scroll_left();
             if !is_echo && other.scroll_left() != target.scroll_left() {
                 let before = other.scroll_left();
                 other.set_scroll_left(target.scroll_left());
                 // Only a scroll that happened sends an event back.
                 if other.scroll_left() != before {
-                    runtime.borrow_mut().scroll_echo = Some((!from_viewport, other.scroll_left()));
+                    runtime.borrow_mut().scroll.scroll_echo =
+                        Some((!from_viewport, other.scroll_left()));
                 }
             }
         }
@@ -210,8 +212,8 @@ pub(super) fn on_scroll(event: Event) {
     let (shifted, moved, put_back) = {
         let mut borrowed = runtime.borrow_mut();
         let previous = grid::Placement {
-            scroll_top: borrowed.scroll_top.max(0) as u64,
-            shift: borrowed.shift,
+            scroll_top: borrowed.scroll.scroll_top.max(0) as u64,
+            shift: borrowed.scroll.shift,
         };
         let placed = match scroll_scale(&borrowed, &viewport) {
             Some(scale) => scale.place(previous, scroll_top as u64),
@@ -224,9 +226,9 @@ pub(super) fn on_scroll(event: Event) {
             scroll_top = i32::try_from(placed.scroll_top).unwrap_or(i32::MAX);
             viewport.set_scroll_top(scroll_top);
         }
-        borrowed.shift = placed.shift;
+        borrowed.scroll.shift = placed.shift;
         // Remembered for the return: a browser forgets it (point 74).
-        borrowed.scroll_top = scroll_top;
+        borrowed.scroll.scroll_top = scroll_top;
         (
             placed.shift != previous.shift,
             u64::from(read_top.abs_diff(previous.scroll_top as i32)),
@@ -235,7 +237,7 @@ pub(super) fn on_scroll(event: Event) {
     };
     let scroll_top = grid::Placement {
         scroll_top: scroll_top as u64,
-        shift: runtime.borrow().shift,
+        shift: runtime.borrow().scroll.shift,
     }
     .virtual_top();
 
@@ -267,7 +269,7 @@ pub(super) fn on_scroll(event: Event) {
     let out_of_sight = {
         let borrowed = runtime.borrow();
         let client = viewport.client_height().max(0) as u64;
-        !put_back && moved > pool.saturating_mul(borrowed.row_height) + client
+        !put_back && moved > pool.saturating_mul(borrowed.scroll.row_height) + client
     };
     if shifted && !(wanted.is_some() && out_of_sight) {
         render(&host, false);
@@ -275,16 +277,16 @@ pub(super) fn on_scroll(event: Event) {
     let Some(wanted) = wanted else {
         return;
     };
-    runtime.borrow_mut().pending_offset = Some(wanted);
+    runtime.borrow_mut().scroll.pending_offset = Some(wanted);
     schedule_scroll_query(&host, &runtime);
 }
 
 /// Schedules the pending scroll window as one query on the next animation frame.
 fn schedule_scroll_query(host: &HtmlElement, grid_runtime: &Rc<RefCell<GridRuntime>>) {
-    if grid_runtime.borrow().raf_pending {
+    if grid_runtime.borrow().scroll.raf_pending {
         return;
     }
-    grid_runtime.borrow_mut().raf_pending = true;
+    grid_runtime.borrow_mut().scroll.raf_pending = true;
     let host = host.clone();
     let callback = Closure::once_into_js(move || {
         let Some(runtime) = runtime(&host) else {
@@ -292,8 +294,8 @@ fn schedule_scroll_query(host: &HtmlElement, grid_runtime: &Rc<RefCell<GridRunti
         };
         let offset = {
             let mut runtime = runtime.borrow_mut();
-            runtime.raf_pending = false;
-            runtime.pending_offset.take()
+            runtime.scroll.raf_pending = false;
+            runtime.scroll.pending_offset.take()
         };
         let Some(offset) = offset else {
             return;
@@ -328,12 +330,13 @@ fn schedule_scroll_query(host: &HtmlElement, grid_runtime: &Rc<RefCell<GridRunti
 pub(super) fn viewport_rows(runtime: &Rc<RefCell<GridRuntime>>) -> u64 {
     let borrowed = runtime.borrow();
     let height = borrowed
+        .scroll
         .viewport
         .as_ref()
         .map(|viewport| viewport.client_height())
         .unwrap_or(0);
     if height > 0 {
-        (height as u64 / borrowed.row_height).max(1)
+        (height as u64 / borrowed.scroll.row_height).max(1)
     } else {
         grid::DEFAULT_VIEWPORT_ROWS
     }

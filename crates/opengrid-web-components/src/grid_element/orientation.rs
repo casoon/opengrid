@@ -103,7 +103,11 @@ fn crosshair(root: &ShadowRoot, col: Option<usize>) {
 /// number of its own (grouped, a tree, the new row); a range's size and sums.
 fn position_text(host: &HtmlElement, runtime: &Rc<RefCell<GridRuntime>>) -> Option<String> {
     let texts = texts(host);
-    let range = runtime.borrow().range.filter(|range| !range.is_single());
+    let range = runtime
+        .borrow()
+        .selection
+        .range
+        .filter(|range| !range.is_single());
     if let Some(range) = range {
         return Some(range_text(host, runtime, range));
     }
@@ -194,17 +198,17 @@ fn summary_of(
             });
             return Some(summarize_shown(&scales_of(host, state.schema()), cells));
         }
-        if let Some((asked, at, summary)) = &borrowed.orientation.answered
+        if let Some((asked, at, summary)) = &borrowed.look.orientation.answered
             && *asked == range
-            && *at == borrowed.epoch
+            && *at == borrowed.query.epoch
         {
             return Some(summary.clone());
         }
-        borrowed.epoch
+        borrowed.query.epoch
     };
     let (rows, _) = range.size();
-    if rows <= RANGE_ROWS_ASKED && runtime.borrow().orientation.asked != Some((range, epoch)) {
-        runtime.borrow_mut().orientation.asked = Some((range, epoch));
+    if rows <= RANGE_ROWS_ASKED && runtime.borrow().look.orientation.asked != Some((range, epoch)) {
+        runtime.borrow_mut().look.orientation.asked = Some((range, epoch));
         ask_later(host, range, epoch);
     }
     None
@@ -246,7 +250,7 @@ fn ask_later(host: &HtmlElement, range: CellRange, epoch: u64) {
         };
         let current = {
             let borrowed = runtime.borrow();
-            borrowed.range == Some(range) && borrowed.epoch == epoch
+            borrowed.selection.range == Some(range) && borrowed.query.epoch == epoch
         };
         if current {
             ask_range(&host, &runtime, range, epoch);
@@ -322,10 +326,10 @@ fn ask_range(host: &HtmlElement, runtime: &Rc<RefCell<GridRuntime>>, range: Cell
         );
         {
             let mut borrowed = runtime.borrow_mut();
-            if borrowed.range != Some(range) || borrowed.epoch != epoch {
+            if borrowed.selection.range != Some(range) || borrowed.query.epoch != epoch {
                 return;
             }
-            borrowed.orientation.answered = Some((range, epoch, summary));
+            borrowed.look.orientation.answered = Some((range, epoch, summary));
         }
         show(&host);
     });
@@ -426,7 +430,7 @@ pub(super) fn on_scroll(host: &HtmlElement, viewport: &Element, moved: f64, firs
     let now = now();
     let (far, round) = {
         let mut borrowed = runtime.borrow_mut();
-        let orientation = &mut borrowed.orientation;
+        let orientation = &mut borrowed.look.orientation;
         if now - orientation.gesture_at > GESTURE_GAP_MS {
             orientation.gesture = 0.0;
         }
@@ -443,7 +447,10 @@ pub(super) fn on_scroll(host: &HtmlElement, viewport: &Element, moved: f64, firs
     }
     let (row_height, total) = {
         let borrowed = runtime.borrow();
-        (borrowed.row_height.max(1), borrowed.state.row_count())
+        (
+            borrowed.scroll.row_height.max(1),
+            borrowed.state.row_count(),
+        )
     };
     let header = root
         .query_selector("thead")
@@ -477,7 +484,7 @@ pub(super) fn on_scroll(host: &HtmlElement, viewport: &Element, moved: f64, firs
     // Where no `scrollend` comes, the gesture ends when the events stop.
     let host = host.clone();
     let callback = Closure::once_into_js(move || {
-        let ended = runtime.borrow().orientation.scroll_round == round;
+        let ended = runtime.borrow().look.orientation.scroll_round == round;
         if ended {
             hide_bubble(&host);
         }
@@ -497,7 +504,7 @@ fn hide_bubble(host: &HtmlElement) {
         set_shown(&bubble, false);
     }
     if let Some(runtime) = runtime(host) {
-        runtime.borrow_mut().orientation.gesture = 0.0;
+        runtime.borrow_mut().look.orientation.gesture = 0.0;
     }
 }
 

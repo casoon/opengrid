@@ -18,7 +18,7 @@ pub(super) fn effective_filter(
     page_collation(host)?;
     Ok(opengrid_grid::presets::all_of([
         page_filter(host)?,
-        runtime.presets.filter(),
+        runtime.look.presets.filter(),
         reader,
     ]))
 }
@@ -79,7 +79,7 @@ pub(super) fn reader_filter(
 ) -> Result<Option<FilterExpr>, String> {
     // The free text of the search field is one more filter under the facets
     // (point 67) — part of the base, so the facet counts see it too.
-    let text = crate::search::free_text(&runtime.search_text, runtime.state.schema());
+    let text = crate::search::free_text(&runtime.query.search_text, runtime.state.schema());
     // The filter row, the free text and the nested filter (issue #324), and-ed.
     let mut parts: Vec<FilterExpr> = runtime
         .state
@@ -87,7 +87,7 @@ pub(super) fn reader_filter(
         .cloned()
         .into_iter()
         .chain(text)
-        .chain(runtime.nested.clone())
+        .chain(runtime.query.nested.clone())
         .collect();
     let base = match parts.len() {
         0 | 1 => parts.pop(),
@@ -95,7 +95,7 @@ pub(super) fn reader_filter(
     };
     crate::facets::effective(
         base.as_ref(),
-        &runtime.facets,
+        &runtime.facet.facets,
         except,
         runtime.state.schema(),
     )
@@ -132,6 +132,7 @@ fn sync_facets(host: &HtmlElement, runtime: &mut GridRuntime) {
     let mut next = Vec::with_capacity(configured.len());
     for (column, kind) in configured {
         let kept = runtime
+            .facet
             .facets
             .iter()
             .find(|(name, _)| name == &column)
@@ -156,7 +157,7 @@ fn sync_facets(host: &HtmlElement, runtime: &mut GridRuntime) {
             kept.unwrap_or_else(|| crate::facets::Selection::empty(kind)),
         ));
     }
-    runtime.facets = next;
+    runtime.facet.facets = next;
 }
 
 /// Counts every list facet under every filter but its own (F4: always).
@@ -182,7 +183,7 @@ pub(super) fn refresh_facets(host: &HtmlElement) {
     let (generation, plan) = {
         let mut runtime = grid_runtime.borrow_mut();
         sync_facets(host, &mut runtime);
-        runtime.facet_generation += 1;
+        runtime.facet.facet_generation += 1;
         let plan: Vec<(String, bool, Option<FilterExpr>)> = configured
             .iter()
             .filter(|(_, kind)| {
@@ -195,19 +196,22 @@ pub(super) fn refresh_facets(host: &HtmlElement) {
                 let filter = effective_filter(host, &runtime, Some(column)).ok()?;
                 Some((
                     column.clone(),
-                    !runtime.facet_domain.contains_key(column),
+                    !runtime.facet.facet_domain.contains_key(column),
                     filter,
                 ))
             })
             .collect();
-        (runtime.facet_generation, plan)
+        (runtime.facet.facet_generation, plan)
     };
 
     // A facet lists the values of the rows the page shows — its filter and the
     // preset the reader chose — not of the source.
     let domain = {
         let runtime = grid_runtime.borrow();
-        opengrid_grid::presets::all_of([page_filter(host).ok().flatten(), runtime.presets.filter()])
+        opengrid_grid::presets::all_of([
+            page_filter(host).ok().flatten(),
+            runtime.look.presets.filter(),
+        ])
     };
     let host = host.clone();
     spawn_local(async move {
@@ -220,12 +224,13 @@ pub(super) fn refresh_facets(host: &HtmlElement) {
                     continue;
                 };
                 // A round a newer one replaced may come from another source.
-                if grid_runtime.borrow().facet_generation != generation {
+                if grid_runtime.borrow().facet.facet_generation != generation {
                     return;
                 }
                 if let Ok(domain) = grouping::groups_from(&result) {
                     grid_runtime
                         .borrow_mut()
+                        .facet
                         .facet_domain
                         .insert(column.clone(), domain);
                 }
@@ -235,7 +240,7 @@ pub(super) fn refresh_facets(host: &HtmlElement) {
             let Ok(result) = ask_uncounted(&host, &provider, &query, &mode).await else {
                 continue;
             };
-            if grid_runtime.borrow().facet_generation != generation {
+            if grid_runtime.borrow().facet.facet_generation != generation {
                 return;
             }
             let counts = grouping::groups_from(&result)
@@ -245,13 +250,14 @@ pub(super) fn refresh_facets(host: &HtmlElement) {
                 .collect();
             grid_runtime
                 .borrow_mut()
+                .facet
                 .facet_counts
                 .insert(column, counts);
         }
-        if grid_runtime.borrow().facet_generation != generation {
+        if grid_runtime.borrow().facet.facet_generation != generation {
             return;
         }
-        grid_runtime.borrow_mut().facet_queries = queries;
+        grid_runtime.borrow_mut().facet.facet_queries = queries;
         if let Some(root) = host.shadow_root() {
             draw_facets(&host, &root);
         }
@@ -351,17 +357,17 @@ pub(super) fn show_source(host: &HtmlElement) {
         let borrowed = runtime.borrow();
         // The facets' counts are asked for only while the sidebar is there.
         let facets = if host.has_attribute(grid::FACETS_ATTRIBUTE) {
-            borrowed.facet_queries
+            borrowed.facet.facet_queries
         } else {
             0
         };
         // And the presets', where the page asked for their counts (issue #532).
-        let presets = if borrowed.preset_counts.asked {
-            borrowed.preset_counts.queries
+        let presets = if borrowed.look.preset_counts.asked {
+            borrowed.look.preset_counts.queries
         } else {
             0
         };
-        borrowed.queries + facets + presets
+        borrowed.query.queries + facets + presets
     };
     let text = if queries == 0 {
         String::new()
@@ -385,7 +391,7 @@ pub(super) fn draw_facets(host: &HtmlElement, root: &ShadowRoot) {
     let configured = presentation::styles(host).facets();
     {
         let mut borrowed = runtime.borrow_mut();
-        if borrowed.facets.len() != configured.len() {
+        if borrowed.facet.facets.len() != configured.len() {
             sync_facets(host, &mut borrowed);
         }
     }
@@ -397,6 +403,7 @@ pub(super) fn draw_facets(host: &HtmlElement, root: &ShadowRoot) {
         .iter()
         .map(|(column, kind)| {
             let keys = borrowed
+                .facet
                 .facet_domain
                 .get(column)
                 .map(|domain| {
@@ -454,7 +461,13 @@ pub(super) fn draw_facets(host: &HtmlElement, root: &ShadowRoot) {
             }
             match kind {
                 presentation::FacetKind::List => {
-                    for group in borrowed.facet_domain.get(column).into_iter().flatten() {
+                    for group in borrowed
+                        .facet
+                        .facet_domain
+                        .get(column)
+                        .into_iter()
+                        .flatten()
+                    {
                         let Some(label) = new("label") else { continue };
                         let _ = label.set_attribute("part", "facet-value");
                         if let Some(input) = new("input") {
@@ -482,7 +495,13 @@ pub(super) fn draw_facets(host: &HtmlElement, root: &ShadowRoot) {
                 presentation::FacetKind::Pills => {
                     let Some(pills) = new("div") else { continue };
                     let _ = pills.set_attribute("part", "facet-pills");
-                    for group in borrowed.facet_domain.get(column).into_iter().flatten() {
+                    for group in borrowed
+                        .facet
+                        .facet_domain
+                        .get(column)
+                        .into_iter()
+                        .flatten()
+                    {
                         let Some(pill) = new("button") else { continue };
                         let _ = pill.set_attribute("type", "button");
                         let _ = pill.set_attribute("part", "facet-pill");
@@ -541,11 +560,11 @@ pub(super) fn draw_facets(host: &HtmlElement, root: &ShadowRoot) {
 
     // States, counts, the cost line — in place.
     if let Ok(Some(cost)) = sidebar.query_selector("[part=\"facet-cost\"]") {
-        cost.set_text_content(Some(&texts.facet_queries(borrowed.facet_queries)));
+        cost.set_text_content(Some(&texts.facet_queries(borrowed.facet.facet_queries)));
     }
     let focused = root.active_element();
-    for (column, selection) in &borrowed.facets {
-        let counts = borrowed.facet_counts.get(column);
+    for (column, selection) in &borrowed.facet.facets {
+        let counts = borrowed.facet.facet_counts.get(column);
         let Ok(items) = sidebar.query_selector_all(&format!("[data-facet=\"{column}\"][data-key]"))
         else {
             continue;
@@ -630,7 +649,7 @@ pub(super) fn on_facet_change(host: &HtmlElement, target: &Element) {
         // A scaled column's bound is typed as the scaled number; the selection,
         // like the view, holds the stored integer (issue #537).
         let value = number::filter_stored(host, &column, &input.value());
-        for (name, selection) in runtime.borrow_mut().facets.iter_mut() {
+        for (name, selection) in runtime.borrow_mut().facet.facets.iter_mut() {
             if name != &column {
                 continue;
             }
@@ -674,7 +693,7 @@ fn toggle_key(runtime: &Rc<RefCell<GridRuntime>>, column: &str, key: &str) {
     let Ok(value) = opengrid_json::Json::parse(key) else {
         return;
     };
-    for (name, selection) in runtime.borrow_mut().facets.iter_mut() {
+    for (name, selection) in runtime.borrow_mut().facet.facets.iter_mut() {
         if name == column
             && let crate::facets::Selection::Values(values) = selection
         {
@@ -690,7 +709,7 @@ fn toggle_key(runtime: &Rc<RefCell<GridRuntime>>, column: &str, key: &str) {
 /// Clears every facet.
 pub(super) fn reset_facets(host: &HtmlElement) {
     if let Some(runtime) = runtime(host) {
-        for (_, selection) in runtime.borrow_mut().facets.iter_mut() {
+        for (_, selection) in runtime.borrow_mut().facet.facets.iter_mut() {
             *selection = clear_selection(selection);
         }
     }

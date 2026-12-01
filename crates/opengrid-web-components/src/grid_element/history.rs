@@ -294,7 +294,11 @@ pub(super) fn focus_after(
         // The row the focus stood on is pinned and would keep showing what it
         // showed; a step changes cells and rows under it, so nothing is pinned.
         let mut borrowed = runtime.borrow_mut();
-        borrowed.slots.iter_mut().for_each(|slot| *slot = None);
+        borrowed
+            .scroll
+            .slots
+            .iter_mut()
+            .for_each(|slot| *slot = None);
         borrowed.set_active(ActiveCell::Data(target));
     }
     if target.row < window.offset || target.row >= window.offset + window.count {
@@ -309,7 +313,7 @@ pub(super) fn focus_after(
     }
     render(host, false);
     if let Some(root) = host.shadow_root() {
-        let viewport = runtime.borrow().viewport.clone();
+        let viewport = runtime.borrow().scroll.viewport.clone();
         focus_from(&root, viewport.as_ref(), from, ActiveCell::Data(target));
     }
     // The focused row is the one the renderer leaves alone.
