@@ -29,6 +29,15 @@ pub(super) fn open_column_menu(host: &HtmlElement, col: usize) {
             .into_iter()
             .find(|(column, _)| column == &name)
             .map(|(_, direction)| direction);
+        // Sorted by anything but the default order the grid falls back to.
+        let first = borrowed
+            .state
+            .schema()
+            .fields()
+            .first()
+            .map(|field| field.name.as_str().to_owned());
+        let sorted_away = borrowed.state.sort_keys()
+            != first.map(|first| vec![(first, "asc")]).unwrap_or_default();
         let aggregate = borrowed.aggregate_choice.get(&name).copied().or_else(|| {
             borrowed
                 .grouping
@@ -55,6 +64,7 @@ pub(super) fn open_column_menu(host: &HtmlElement, col: usize) {
             name: &name,
             data_type: field.data_type,
             sort,
+            sorted_away,
             aggregate,
             group_by: &group_by,
             can_group: !is_paging(host),
@@ -328,6 +338,19 @@ pub(super) fn activate_menu_item(host: &HtmlElement, item: &Element) {
     close_column_menu(host, true);
 
     match action.as_str() {
+        "sort:clear" => {
+            let pool = pool_of(host);
+            {
+                let mut borrowed = runtime.borrow_mut();
+                borrowed.state.set_sort(Vec::new());
+                // Back to the default order, which keeps a total one (rule S6).
+                borrowed.state.ensure_sorted();
+                borrowed.state.set_window(Window::new(0, pool));
+            }
+            announce_if_cleared(host, &runtime);
+            run_query(host, QueryKind::Data, true);
+            dispatch_view(host);
+        }
         "sort:asc" | "sort:desc" => {
             let direction = if action == "sort:asc" {
                 SortDirection::Asc

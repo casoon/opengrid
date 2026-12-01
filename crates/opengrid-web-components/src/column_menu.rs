@@ -71,6 +71,9 @@ pub struct Column<'a> {
     pub data_type: DataType,
     /// `Some("asc" | "desc")` when this column is the sort.
     pub sort: Option<&'a str>,
+    /// Whether the grid is sorted by something but its default order — the
+    /// first column, ascending — so there is a sort to clear (issue #572).
+    pub sorted_away: bool,
     /// The aggregate this column shows in groups.
     pub aggregate: Option<crate::presentation::Summary>,
     /// The columns grouped by now.
@@ -110,6 +113,10 @@ pub fn entries(column: &Column<'_>, texts: &GridTexts) -> Vec<Entry> {
         Entry::Separator,
         Entry::item("filter", &texts.filter_column),
     ];
+    // Only where it does something: back to the order the grid starts in.
+    if column.sorted_away {
+        out.insert(2, Entry::item("sort:clear", &texts.sort_clear));
+    }
 
     let allowed = aggregates_of(column.data_type, column.lookup);
     if allowed.len() > 1 {
@@ -251,6 +258,7 @@ mod tests {
             pin_narrow: false,
             lookup: false,
             lock: None,
+            sorted_away: false,
         }
     }
 
@@ -315,6 +323,16 @@ mod tests {
         let other = actions(&entries(&column("customer", DataType::Utf8, &by), &texts));
         assert!(other.contains(&"group:first".to_owned()));
         assert!(other.contains(&"group:second".to_owned()));
+    }
+
+    #[test]
+    fn clear_sort_is_offered_only_where_there_is_a_sort_to_clear() {
+        let texts = GridTexts::default();
+        let mut sorted = column("amount", DataType::Int64, &[]);
+        assert!(!actions(&entries(&sorted, &texts)).contains(&"sort:clear".to_owned()));
+        sorted.sorted_away = true;
+        let got = actions(&entries(&sorted, &texts));
+        assert_eq!(&got[..3], ["sort:asc", "sort:desc", "sort:clear"]);
     }
 
     #[test]
