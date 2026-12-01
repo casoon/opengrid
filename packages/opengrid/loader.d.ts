@@ -1203,6 +1203,7 @@ export type TextKey =
   | "groupSecondLevel"
   | "ungroupColumn"
   | "hideColumn"
+  | "sortClear"
   | "autosizeColumn"
   | "hideBand"
   | "bandKeep"

@@ -129,6 +129,7 @@ pub struct GridTexts {
     pub group_second_level: String,
     pub ungroup_column: String,
     pub hide_column: String,
+    pub sort_clear: String,
     pub autosize_column: String,
     /// The band cell's menu entry that hides the whole band (issue #352).
     pub hide_band: String,
@@ -563,6 +564,7 @@ pub(crate) const KEYS: &[&str] = &[
     "groupSecondLevel",
     "ungroupColumn",
     "hideColumn",
+    "sortClear",
     "autosizeColumn",
     "hideBand",
     "bandKeep",
@@ -848,6 +850,7 @@ impl Default for GridTexts {
             group_second_level: "Group as second level".to_owned(),
             ungroup_column: "Remove this grouping".to_owned(),
             hide_column: "Hide column".to_owned(),
+            sort_clear: "Clear sort".to_owned(),
             autosize_column: "Autosize column".to_owned(),
             hide_band: "Hide band".to_owned(),
             band_keep: "{band} is all that is shown and stays".to_owned(),
@@ -1939,6 +1942,7 @@ mod host {
         overwrite(&mut texts.group_second_level, string("groupSecondLevel"));
         overwrite(&mut texts.ungroup_column, string("ungroupColumn"));
         overwrite(&mut texts.hide_column, string("hideColumn"));
+        overwrite(&mut texts.sort_clear, string("sortClear"));
         overwrite(&mut texts.autosize_column, string("autosizeColumn"));
         overwrite(&mut texts.hide_band, string("hideBand"));
         overwrite(&mut texts.band_keep, string("bandKeep"));

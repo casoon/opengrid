@@ -2547,6 +2547,7 @@ boolean reads — that is `set_formats`.
 | `groupByColumn` / `groupSecondLevel` / `ungroupColumn` | `Group by this column` / `Group as second level` / `Remove this grouping` | |
 | `hideColumn` / `hideBand` | `Hide column` / `Hide band` | |
 | `autosizeColumn` | `Autosize column` | |
+| `sortClear` | `Clear sort` — in the column menu while the grid is sorted by anything but its default order | |
 | `bandKeep` | `{band} is all that is shown and stays` | `{band}` |
 | `pinGroup` / `pinNone` / `pinStart` / `pinEnd` / `pinNarrow` | `Pin` / `Not pinned` / `At the start` / `At the end` / `Only on narrow screens` — the column menu's group and its four choices | |
 | `toolbarGroup` / `filterRowToggle` | `Grid tools` / `Filter row` | |

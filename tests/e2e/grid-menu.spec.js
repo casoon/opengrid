@@ -233,6 +233,7 @@ test("every entry has a way in without the menu", async ({ page }) => {
   const without = {
     "sort:asc": "Enter on the header",
     "sort:desc": "Enter on the header",
+    "sort:clear": "the header's click cycle (asc, desc, back to the default order)",
     filter: "the filter row",
     hide: "the column list",
     autosize: "a double-click on the header's edge",
@@ -367,4 +368,23 @@ test("Autosize column in the menu fits the column (issue #564)", async ({ page }
   await page.keyboard.press("Alt+ArrowDown");
   await page.locator('opengrid-grid [part="column-menu"] [data-action="autosize"]').click();
   expect(await width()).toBeLessThan(wide);
+});
+
+test("Clear sort brings back the default order, and is offered only while there is a sort to clear (issue #572)", async ({ page }) => {
+  const sorted = () =>
+    page.evaluate(() =>
+      [...document.querySelector("opengrid-grid").shadowRoot.querySelectorAll('thead th[aria-sort="ascending"], thead th[aria-sort="descending"]')]
+        .map((th) => th.dataset.col));
+  // The default order: the first column, ascending — nothing to clear.
+  await focusHeader(page, AMOUNT);
+  await page.keyboard.press("Alt+ArrowDown");
+  expect((await menu(page)).actions).not.toContain("sort:clear");
+  await page.keyboard.press("Escape");
+
+  await page.keyboard.press("Enter");
+  await expect.poll(sorted).toEqual([String(AMOUNT)]);
+  await page.keyboard.press("Alt+ArrowDown");
+  expect((await menu(page)).actions.slice(0, 3)).toEqual(["sort:asc", "sort:desc", "sort:clear"]);
+  await page.locator('opengrid-grid [part="column-menu"] [data-action="sort:clear"]').click();
+  await expect.poll(sorted).toEqual(["0"]);
 });
