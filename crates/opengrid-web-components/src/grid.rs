@@ -151,16 +151,21 @@
 //! Header cells deliberately do **not** unfold: the header row is in flow, so
 //! growing it would shift the whole grid under it.
 
+#[cfg(test)]
 use opengrid_datasource::QueryResult;
 #[cfg(test)]
 use opengrid_grid::Window;
 use opengrid_grid::{CellRef, GridState, GridStatus, RowKind};
-use opengrid_types::{DataType, Field, FieldName, Schema};
+use opengrid_types::{DataType, Field};
+#[cfg(test)]
+use opengrid_types::{FieldName, Schema};
 use opengrid_web_core::element::{LABEL_ATTRIBUTE, mirror_label};
 use opengrid_web_core::patch::{NodeAllocator, NodeId, Patch, PatchBuffer};
 
 use crate::formats::CellFormat;
-use crate::shared::{ASCENDING_GLYPH, DESCENDING_GLYPH, FILTER_OPERATORS, element, marker};
+#[cfg(test)]
+use crate::shared::FILTER_OPERATORS;
+use crate::shared::{ASCENDING_GLYPH, DESCENDING_GLYPH, element, marker};
 use crate::texts::GridTexts;
 
 /// The custom element name (E1).
@@ -480,15 +485,6 @@ pub const DENSITIES: &[(&str, u64, u64, &str)] = &[
     ("comfortable", 50, 16, "0.875rem"),
 ];
 
-/// The density a value names, or `normal` for anything else — including absent.
-pub fn density_of(raw: Option<&str>) -> &'static (&'static str, u64, u64, &'static str) {
-    let wanted = raw.unwrap_or("").trim();
-    DENSITIES
-        .iter()
-        .find(|(name, ..)| *name == wanted)
-        .unwrap_or(&DENSITIES[1])
-}
-
 /// Computed: the accent as a background behind accented text — a pressed
 /// toolbar switch, a filter chip (point 65).
 pub const ACCENT_SOFT_PROPERTY: &str = "--og-accent-soft";
@@ -557,155 +553,12 @@ pub const DEFAULT_FOCUS_WIDTH: &str = "2px";
 /// inherited font size, so the grid raises it; the 40px filter row has the room.
 pub const MIN_TARGET_SIZE: u64 = 24;
 
-/// The operators that make sense for a column (plan point 51).
-///
-/// Until point 23 the grid had no types and offered all eight comparisons for
-/// every column — against a number or a date that is a type error, which is why
-/// filtering only ever worked on text. Now the column decides:
-///
-/// * `contains`/`starts_with` are substring tests and belong to `Utf8` alone.
-/// * the ordered comparisons apply to every type but `Bool`, which has two
-///   values and no order worth offering.
-/// * `eq`/`ne` apply everywhere.
-/// * `is_null`/`is_not_null` only where the column may actually be null — on a
-///   required column they would be a question with a constant answer.
-pub fn operators_for(data_type: DataType, nullable: bool) -> Vec<&'static str> {
-    let mut operators = Vec::with_capacity(FILTER_OPERATORS.len());
-    // A list answers whether it holds a value, holds all of them, or holds none
-    // (issue #185); it is not compared as a whole.
-    if data_type.is_list() {
-        operators.extend(["has", "has_all", "is_empty"]);
-        if nullable {
-            operators.extend(["is_null", "is_not_null"]);
-        }
-        return operators;
-    }
-    if data_type == DataType::Utf8 {
-        operators.push("contains");
-        operators.push("starts_with");
-        operators.push("icontains");
-        operators.push("istarts_with");
-    }
-    operators.push("eq");
-    operators.push("ne");
-    if data_type != DataType::Bool {
-        operators.extend(["gt", "gte", "lt", "lte"]);
-    }
-    if nullable {
-        operators.extend(["is_null", "is_not_null"]);
-    }
-    operators
-}
-
-/// [`operators_for`], for a column that may be a lookup (issue #326): its
-/// value is a choice among labels, so it is one of them or it is not — a
-/// label has no order the key shares, and no part to look for in the key.
-pub fn operators_of(data_type: DataType, nullable: bool, lookup: bool) -> Vec<&'static str> {
-    if !lookup {
-        return operators_for(data_type, nullable);
-    }
-    let mut operators = vec!["eq", "ne"];
-    if nullable {
-        operators.extend(["is_null", "is_not_null"]);
-    }
-    operators
-}
-
-/// Whether an operator needs a value at all.
-///
-/// `is_null`/`is_not_null` are the two that do not; their value input is
-/// disabled rather than ignored, so the control says what it does.
-pub fn takes_value(op: &str) -> bool {
-    !matches!(op, "is_null" | "is_not_null" | "is_empty")
-}
-
-/// What the operator button shows for `op` (issue #96): a sign, since the
-/// button is small. It is not read — the button's name says the comparison in
-/// words.
-pub fn operator_glyph(op: &str) -> &'static str {
-    match op {
-        "contains" => "\u{2217}",
-        "starts_with" => "a\u{2026}",
-        "icontains" => "\u{2217}\u{2248}",
-        "istarts_with" => "a\u{2026}\u{2248}",
-        "eq" => "=",
-        "ne" => "\u{2260}",
-        "gt" => ">",
-        "gte" => "\u{2265}",
-        "lt" => "<",
-        "lte" => "\u{2264}",
-        "is_null" => "\u{2205}",
-        "is_not_null" => "!\u{2205}",
-        "has" => "\u{220B}",
-        "has_all" => "\u{2287}",
-        "is_empty" => "[ ]",
-        _ => "=",
-    }
-}
-
-/// The narrowest a column is drawn, whatever width the page or the reader
-/// gave it (issue #61): the header's padding (2 × 12 px), two characters of
-/// its name, the sort direction and order (about 13 px each) and, with the
-/// column menu, its 24 px button and gap. Narrower, the name was cut to
-/// nothing.
-pub fn header_min_width(column_menu: bool) -> u32 {
-    if column_menu { 96 } else { 64 }
-}
-
 /// The narrowest a column is drawn while the filter row is shown (issue #62):
 /// its group holds an operator and a value, and below this the operator is a
 /// bare arrow and the value a sliver. A grid narrower than its columns
 /// scrolls sideways instead — for a data table, two-way scrolling is what
 /// reflow allows (WCAG 1.4.10).
 pub const FILTER_MIN_WIDTH: u32 = 128;
-
-/// The `type` of the value input for a column (plan point 51).
-///
-/// A date picker for a date, a number spinner for a number, a checkbox for a
-/// boolean — the browser then does the parsing, the keyboard support and the
-/// locale-correct presentation for free, and an impossible value is harder to
-/// type in the first place.
-pub fn input_type(data_type: DataType) -> &'static str {
-    match data_type {
-        DataType::Bool => "checkbox",
-        DataType::Int64 | DataType::Float64 | DataType::Decimal { .. } => "number",
-        DataType::Date => "date",
-        // A timestamp needs a time zone-free local field; the wire form is UTC
-        // ISO-8601, which `datetime-local` does not produce — text for now.
-        DataType::Timestamp | DataType::Utf8 => "text",
-        // A list is typed one element at a time (issue #185).
-        DataType::ListUtf8 | DataType::ListInt64 => "text",
-    }
-}
-
-/// The character a key press types, if it is one that opens the editor on a
-/// data cell — the quick entry of a marks sheet: focus a cell, type `3`.
-///
-/// One printable character (`KeyboardEvent.key` names every other key with a
-/// word: `Enter`, `F2`, `ArrowDown`), with neither `Ctrl` nor `Cmd`, which
-/// make it a shortcut. `Space` is not one: on a data cell it selects the row
-/// (point 35). `Alt` is allowed — on a Mac it is how `@` or `€` are typed.
-pub fn typed_character(key: &str, ctrl: bool, meta: bool) -> Option<&str> {
-    let mut chars = key.chars();
-    let printable = matches!((chars.next(), chars.next()), (Some(c), None) if !c.is_control());
-    (printable && key != " " && !ctrl && !meta).then_some(key)
-}
-
-/// The step attribute that lets a number input accept the column's precision.
-///
-/// Without it a browser rounds a decimal input to whole numbers, and the value
-/// the user typed is not the value that gets filtered.
-pub fn input_step(data_type: DataType) -> Option<String> {
-    match data_type {
-        DataType::Int64 => Some("1".to_owned()),
-        DataType::Float64 => Some("any".to_owned()),
-        DataType::Decimal { scale, .. } if scale > 0 => {
-            Some(format!("0.{}1", "0".repeat(scale as usize - 1)))
-        }
-        DataType::Decimal { .. } => Some("1".to_owned()),
-        _ => None,
-    }
-}
 
 /// The host attributes the element reacts to.
 /// The host attribute carrying the page's filter (issue #330): the wire's own
@@ -751,322 +604,31 @@ pub const OBSERVED: &[&str] = &[
     crate::theme::THEME_ATTRIBUTE,
 ];
 
+mod meta;
+mod nodes;
+#[cfg(test)]
+pub use meta::initial_schema;
+#[cfg(test)]
+pub use meta::operators_for;
+pub use meta::{
+    density_of, header_min_width, input_step, input_type, known_schema, operator_glyph,
+    operators_of, parse_columns, parse_result, parse_result_bytes, parse_row_height,
+    parse_window_size, status_line, status_line_counting, status_state, status_text, takes_value,
+    typed_character,
+};
+pub use nodes::{
+    Action, BandNodes, ColumnsNodes, FilterColumnNodes, FilterNodes, GridHeaderNodes, GridNodes,
+    GridRowNodes, GridSkeleton, PagerNodes,
+};
+
 mod navigation;
 #[cfg(test)]
 pub use navigation::move_active;
 pub use navigation::{ActiveCell, GridKey, Paging, move_banded, parse_page_size, requested_window};
 
-/// The nodes [`build_grid`] creates and [`patch_grid`] updates.
-///
-/// The whole grid tree is built once; the ids stay valid because the element
-/// keeps the [`Dom`](opengrid_web_core::renderer::Dom) that created them. Every
-/// later frame patches these nodes instead of rebuilding the table, which is what
-/// makes row recycling (and focus survival) possible.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct GridNodes {
-    /// The type-agnostic filter row above the table (`part="filter"`).
-    pub filter: FilterNodes,
-    /// The `role="status"` line, in the footer below the rows (`part="status"`).
-    pub status: NodeId,
-    /// Where the queries ran, beside the status line (issue #33); not live.
-    pub source: NodeId,
-    /// How the focused cell is edited, or that editing is locked (issue #523);
-    /// not live (`part="edit-hint"`).
-    pub edit_hint: NodeId,
-    /// Where the focus is, or a range's size and sums (issue #525); not live
-    /// (`part="position"`).
-    pub position: NodeId,
-    /// The scrollable viewport (`overflow-y: auto`) inside the shadow root.
-    pub viewport: NodeId,
-    /// The table's `<tbody>`, used as the sizer (`height = total * row_height`).
-    pub tbody: NodeId,
-    /// The `<table role="grid">`.
-    pub table: NodeId,
-    /// The `<th>` above the selection column, when the column is shown.
-    ///
-    /// `Option`, not a sentinel node: [`NodeId::ROOT`] is a **legal** node, and
-    /// a patch aimed at it replaces the whole shadow tree. That is not a
-    /// theoretical objection — it is what happened.
-    pub select_all: Option<NodeId>,
-    /// The mark inside it, whose text is the checkbox glyph.
-    pub select_all_mark: Option<NodeId>,
-    /// The header cells, one per column.
-    pub header_cells: Vec<GridHeaderNodes>,
-    /// The band cells of the row above them (issue #319); empty in a grid
-    /// without bands, whose header is one row.
-    pub bands: Vec<BandNodes>,
-    /// The `<th>` of each action column, after the data columns (issue #189).
-    pub action_headers: Vec<NodeId>,
-    /// The recycled pool: one entry per slot.
-    pub rows: Vec<GridRowNodes>,
-    /// The paging controls below the table (`part="pager"`), hidden while the
-    /// grid virtualizes (plan point 38).
-    pub pager: PagerNodes,
-    /// One checkbox per declared column (`part="columns"`, plan point 36).
-    pub columns: ColumnsNodes,
-    /// The empty state (point 68).
-    pub empty: NodeId,
-}
-
-/// The column-visibility controls.
-///
-/// Ordinary checkboxes in a labelled group, **outside** `role="grid"`: hiding a
-/// column has to be undoable, and a list of checkboxes is the way back that a
-/// keyboard and a screen reader both already know. A menu would have to invent
-/// one.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ColumnsNodes {
-    /// The disclosure button that opens the list.
-    pub toggle: NodeId,
-    pub container: NodeId,
-    /// `(checkbox, column name)` in the order the `columns` attribute declares.
-    pub boxes: Vec<(NodeId, String)>,
-}
-
-/// The paging controls: four buttons and the label that says where you are.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct PagerNodes {
-    /// The `role="group"` holding them, **outside** `role="grid"` — like the
-    /// filter row, so the grid's roving tabindex is untouched.
-    pub container: NodeId,
-    pub first: NodeId,
-    pub previous: NodeId,
-    pub next: NodeId,
-    pub last: NodeId,
-    /// „Page 3 of 12" — where the reader is, in words.
-    pub label: NodeId,
-}
-
-/// The header cell of one column band (issue #319).
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct BandNodes {
-    /// The `<th scope="colgroup">`.
-    pub cell: NodeId,
-    /// The first column under it, as an index into the schema.
-    pub first: usize,
-    /// How many columns it spans.
-    pub count: usize,
-}
-
-/// The nodes of one header cell: the `<th>` and its visible multi-sort index.
-///
-/// The column name lives in a static child `<span>`; the index `<span>` is
-/// `aria-hidden`, so showing it never changes the header's accessible name.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct GridHeaderNodes {
-    /// The `<th scope="col">`.
-    pub cell: NodeId,
-    /// The `<span>` carrying the sort direction glyph (empty when unsorted).
-    pub direction: NodeId,
-    /// The `<span>` carrying the multi-sort order (empty for a single sort).
-    pub index: NodeId,
-}
-
-/// The nodes of the filter row (plan point 18).
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct FilterNodes {
-    /// The row container (`part="filter"`).
-    pub container: NodeId,
-    /// The "Clear" button (`part="filter-clear"`).
-    pub clear: NodeId,
-    /// One field per column: an operator button inside a value `input`.
-    pub columns: Vec<FilterColumnNodes>,
-}
-
-/// The controls of one column's filter field (issue #96).
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct FilterColumnNodes {
-    /// The operator button inside the field. It opens a menu of the
-    /// comparisons the column's type allows; which those are is written onto
-    /// it per frame (`data-ops`), because the type only arrives with the first
-    /// result (point 23). The chosen one is its `data-op`.
-    pub operator: NodeId,
-    /// The value `<input>`; hidden for a boolean column.
-    pub input: NodeId,
-    /// The value `<select>` of a boolean column — *any*, *yes*, *no*
-    /// (issue #60) — or of a lookup column: *any* and the labels
-    /// (issue #326). Hidden for every other column.
-    pub choice: NodeId,
-    /// Whether the choice lists a lookup's labels. Known when the skeleton is
-    /// built: a new presentation is a new skeleton.
-    pub lookup: bool,
-    /// The places of a column that stores its value × 10^scale (issue #537):
-    /// its input is typed and read as the scaled number. Known when the
-    /// skeleton is built, like `lookup`.
-    pub scale: Option<u8>,
-}
-
-/// The nodes of one recycled pool row.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct GridRowNodes {
-    /// The `<tr>`.
-    pub row: NodeId,
-    /// The `<td>` of the selection column, when the column is shown.
-    pub select: Option<NodeId>,
-    /// The mark inside it.
-    pub select_mark: Option<NodeId>,
-    /// The `<td>`s, one per column.
-    pub cells: Vec<NodeId>,
-    /// The `<td>` of each action column and the button inside it (issue #189).
-    pub actions: Vec<(NodeId, NodeId)>,
-}
-
-impl GridNodes {
-    /// The pool size (number of recycled row slots).
-    pub fn pool(&self) -> usize {
-        self.rows.len()
-    }
-
-    /// How many rows the header has: two with column bands (issue #319), one
-    /// without. `aria-rowcount` and every `aria-rowindex` count them.
-    pub fn header_rows(&self) -> u64 {
-        if self.bands.is_empty() { 1 } else { 2 }
-    }
-}
-
-/// Splits the `columns` attribute into field names (same rule as table mode).
-pub fn parse_columns(raw: Option<&str>) -> Vec<String> {
-    crate::table::parse_columns(raw)
-}
-
-/// The pool size from the `window-size` attribute, or [`DEFAULT_POOL_SIZE`].
-///
-/// A missing, non-numeric or zero value falls back to the default, so a typo
-/// never turns into a zero-row pool.
-pub fn parse_window_size(raw: Option<&str>) -> u64 {
-    raw.and_then(|value| value.trim().parse::<u64>().ok())
-        .filter(|size| *size > 0)
-        .unwrap_or(DEFAULT_POOL_SIZE)
-}
-
-/// The row height from a computed CSS value, or [`DEFAULT_ROW_HEIGHT`].
-///
-/// Accepts a `<number>px` value (e.g. `48px`); anything else — absent, a
-/// different unit, or zero — falls back to the default, so the window math
-/// always has a positive, well-defined height. A fractional length (`40.5px`)
-/// is rounded **up** to the next whole pixel: the window math is in whole
-/// pixels, and rounding up leaves rows the page drew 40.5px high a gap of half
-/// a pixel instead of an overlap.
-pub fn parse_row_height(raw: &str) -> u64 {
-    raw.trim()
-        .strip_suffix("px")
-        .and_then(|number| number.trim().parse::<f64>().ok())
-        .filter(|height| height.is_finite() && *height > 0.0)
-        .map(|height| height.ceil() as u64)
-        .unwrap_or(DEFAULT_ROW_HEIGHT)
-}
-
-/// The display schema for the initial render, before the first result arrives.
-///
-/// All fields are [`DataType::Utf8`] — the display schema decision documented on
-/// the module. Names that are not valid identifiers are skipped; the result
-/// schema replaces this one on the first [`GridState::apply_result`].
-#[cfg(test)]
-pub fn initial_schema(columns: &[String]) -> Schema {
-    known_schema(columns, &std::collections::BTreeMap::new())
-}
-
-/// The schema of `columns` as far as it is known (plan point 88): a column a
-/// result has already typed keeps that type across a rebuild, the rest are
-/// display text until a result says otherwise.
-///
-/// Without this a rebuild — applying a view, showing a column — fell back to
-/// all text, and a view's `qty ≥ 2` went out as the string `"2"`.
-pub fn known_schema(
-    columns: &[String],
-    known: &std::collections::BTreeMap<String, Field>,
-) -> Schema {
-    let fields = columns
-        .iter()
-        .filter_map(|name| match known.get(name) {
-            Some(field) => Some(field.clone()),
-            None => FieldName::new(name.as_str())
-                .ok()
-                .map(|name| Field::new(name, DataType::Utf8)),
-        })
-        .collect();
-    Schema::new(fields)
-}
-
 pub use opengrid_grid::filter_row::{FilterEntry, FilterOp, filter_expr, literal};
 
-/// The text of the status line for a status (plan point 41).
-///
-/// One sentence per state, from the component's [`GridTexts`] (point 48), so the
-/// page decides the wording and the language. It is both what the user reads and
-/// what the `aria-live` region announces, so it names a cause instead of a code:
-/// the [`GridStatus::Error`] message is already the user-facing sentence
-/// ([`GridTexts::error`] builds it).
-pub fn status_text(texts: &GridTexts, status: &GridStatus, total_count: u64) -> String {
-    match status {
-        GridStatus::Loading => texts.loading.clone(),
-        GridStatus::Ready => texts.matches(total_count),
-        GridStatus::Empty => texts.empty.clone(),
-        GridStatus::Error(message) => message.clone(),
-    }
-}
-
-/// The status line, including the notice that a selection was dropped.
-///
-/// The notice rides along with the result that replaced the rows instead of
-/// getting a live region of its own — point 41 left the grid exactly **one**,
-/// and two would talk over each other.
-pub fn status_line(texts: &GridTexts, state: &opengrid_grid::GridState) -> String {
-    status_line_counting(texts, state, state.total_count())
-}
-
-/// [`status_line`] with the number of matches given rather than read — under
-/// grouping (point 62) the state counts display positions, and those include
-/// the group headers.
-pub fn status_line_counting(
-    texts: &GridTexts,
-    state: &opengrid_grid::GridState,
-    matches: u64,
-) -> String {
-    let mut text = status_text(texts, state.status(), matches);
-    if state.announce_selection_cleared() {
-        text = format!("{text} · {}", texts.selection_cleared);
-    }
-    // A column operation rides along with the result line, in the one live
-    // region the grid has (points 36 and 41).
-    if let Some(notice) = state.notice() {
-        text = format!("{text} · {notice}");
-    }
-    text
-}
-
-/// The `data-state` token of the status line, for styling (`::part(status)`).
-pub fn status_state(status: &GridStatus) -> &'static str {
-    match status {
-        GridStatus::Loading => "loading",
-        GridStatus::Ready => "ready",
-        GridStatus::Empty => "empty",
-        GridStatus::Error(_) => "error",
-    }
-}
-
 pub use opengrid_grid::view_query::{query_json, tree_query_json, view_query_json};
-
-/// Parses a result in the wire form of point 23 into a [`QueryResult`].
-///
-/// The reading itself lives in [`opengrid_datasource::wire`], because server and
-/// client must read the same bytes the same way. What this adds is the grid's
-/// error type: a malformed result is a message the status line can show, not a
-/// panic.
-///
-/// Since point 23 the values arrive **typed** — a decimal is a decimal, not its
-/// display text — which is what makes typed filters (point 51) possible.
-pub fn parse_result(result_json: &str) -> Result<QueryResult, String> {
-    opengrid_datasource::wire::result_from_json(result_json)
-        .map_err(|error| error.message().to_owned())
-}
-
-/// Reads a result in the binary form (E35) — the answer of the engine's
-/// `execute_columns` or of a server asked with `Accept` — into the same
-/// [`QueryResult`] as [`parse_result`]. No text per cell on the way.
-pub fn parse_result_bytes(bytes: &[u8]) -> Result<QueryResult, String> {
-    crate::shared::result_from_bytes(bytes)
-}
 
 mod virtualization;
 #[cfg(test)]
@@ -1076,57 +638,6 @@ pub use virtualization::{
     panels_before, row_at, row_top, sizer_height, squeezed_px, window_offset,
     window_offset_for_row, window_rows,
 };
-
-/// Builds the empty grid skeleton (point 17): the scrollable viewport, the
-/// `<table role="grid">` with its sticky header and a fixed pool of empty data
-/// rows, all hidden until the first result arrives.
-///
-/// This runs exactly once per data-attribute configuration. [`patch_grid`] then
-/// recycles the returned nodes for every frame.
-/// Everything the skeleton is built from, in one place.
-///
-/// A struct rather than eight parameters, and not only because clippy counts:
-/// the skeleton is what every later feature of phase F adds to — a selection
-/// column (61), group rows (62), a column menu (64) — and each of those would
-/// otherwise be one more positional argument at every call site.
-pub struct GridSkeleton<'a> {
-    pub label: Option<&'a str>,
-    pub schema: &'a Schema,
-    /// Number of recycled DOM rows.
-    pub pool: usize,
-    pub texts: &'a GridTexts,
-    /// Declared columns with their visibility, for the column list.
-    pub declared: &'a [(String, bool)],
-    pub presentation: &'a crate::presentation::ColumnStyles,
-    /// Whether the selection column is shown (point 61).
-    pub selection: bool,
-    /// Whether every header gets a column menu (point 64).
-    pub column_menu: bool,
-    /// Whether the toolbar is built (point 65).
-    pub toolbar: bool,
-    /// Whether the toolbar has the button of the filter builder (issue #324).
-    pub filter_builder: bool,
-    /// Whether the toolbar has the switch for editing (issue #527), and whether
-    /// editing is on now: `Some(pressed)`.
-    pub edit_toggle: Option<bool>,
-    /// Whether the facet sidebar is built (point 66).
-    pub facets: bool,
-    /// Whether the search field is built (point 67).
-    pub search: bool,
-    /// The page's actions, one trailing column each (issue #189).
-    pub actions: &'a [Action],
-    /// The column bands above the schema's columns (issue #319), each with
-    /// its first column and how many it spans; empty for a one-row header.
-    pub bands: &'a [(String, usize, usize)],
-}
-
-/// An action a page offers on every row (issue #189): the label is the accessible
-/// name, `id` is what `opengrid-row-action` names.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Action {
-    pub id: String,
-    pub label: String,
-}
 
 mod css;
 pub use css::grid_css;
