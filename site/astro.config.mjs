@@ -6,6 +6,9 @@ import { defineConfig } from 'astro/config';
 export default defineConfig({
   site: 'https://casoon.github.io/opengrid',
   base: '/opengrid/',
+  // The header's Demos entry is `/demo/`, which the theme can only point inside the site: it leaves
+  // for the demo site. The few elements run in this page are at `/first-look/`.
+  redirects: { '/demo': 'https://og-vanilla.casoon.dev/' },
   integrations: [
     casoonPages({
       name: 'opengrid',
@@ -29,9 +32,9 @@ export default defineConfig({
       // CHANGELOG.md writes `## [x.y.z] — date` (em dash) and has package-prefixed releases;
       // the theme reads `## [x.y.z] - YYYY-MM-DD`. The docs link the file on GitHub instead.
       changelog: false,
-      // The examples need the WASM modules in a browser; the demo page runs them live.
+      // The examples need the WASM modules in a browser; the first-look page runs them live.
       showcase: false,
-      demo: 'Demo',
+      demo: 'Demos',
     }),
   ],
 });
