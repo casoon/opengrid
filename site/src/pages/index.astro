@@ -11,6 +11,7 @@ import {
   Section,
   SectionIntro,
   Tradeoffs,
+  VideoEmbed,
 } from '@casoon/pages-theme/components';
 import Base from '@casoon/pages-theme/layouts/Base.astro';
 import FrameworkDemos from '../components/FrameworkDemos.astro';
@@ -97,6 +98,23 @@ const page = `<opengrid-grid label="Orders"></opengrid-grid>
     lead="The same demos, once per framework, each a small app you can read."
   >
     <FrameworkDemos />
+  </Section>
+
+  <Section
+    title="See it used"
+    lead="Short use-case videos, under a minute each, without sound: one task on the live demo. The first one searches 5,000 orders."
+  >
+    {/* A facade: the poster is local, nothing is requested from YouTube until the link is followed.
+        Poster: first frame of the video, 1920 x 1080. */}
+    <VideoEmbed
+      id="jOkbN8PlYG4"
+      list="PLCGbMhlqIeBw"
+      title="opengrid 01 – Find any order in 5,000"
+      poster={url('videos/opengrid-01-poster.webp')}
+      width={1920}
+      height={1080}
+      caption="Use case 01 of six, on YouTube. The playlist has the others: grouping, 100,000 rows, pivot, looks, keyboard and editing."
+    />
   </Section>
 
   <Features
