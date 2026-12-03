@@ -1036,7 +1036,7 @@ editor of a cell calls it for the row being edited. `row` is the record by field
 `set_validators` gets it — and `key` is the row's `row-key` value, as in the events. It returns a list
 of the same forms (strings, numbers, `{ value, label }`). `null` or `undefined` — or a throw — means
 this row has no choices: it behaves as a column without `set_choices`, so a list column has no editor
-for it. A column given a list is unchanged.
+for it. A list, by contrast, holds for every row.
 
 ```js
 loader.module.set_choices(grid, {
@@ -1047,9 +1047,8 @@ loader.module.set_choices(grid, {
 });
 ```
 
-The function covers both cases with data of the size of the rows, and stays right when rows change
-without the page sending lists again. Where no row is known — whether a list column is editable at all
-— a function counts as having choices.
+Where no row is known — whether a list column is editable at all — a function counts as having
+choices.
 
 - **Editor:** the combobox, its keys and its ARIA are those of [Lists](#lists), over the row's list.
   A text outside it is refused under the editor.

@@ -5,6 +5,8 @@
 //! function per column) is DOM glue in `grid_element::combo`; this stays free of
 //! it, so it compiles and is tested on the host (issue #636).
 
+use std::collections::HashSet;
+
 /// One choice: what is stored, and what is shown.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Choice {
@@ -38,12 +40,14 @@ pub(crate) fn intersection(lists: &[Vec<Choice>]) -> Vec<Choice> {
     let Some((first, rest)) = lists.split_first() else {
         return Vec::new();
     };
+    // A set per list: "select all" over a "parent" column is rows × rows values.
+    let rest: Vec<HashSet<&str>> = rest
+        .iter()
+        .map(|list| list.iter().map(|choice| choice.value.as_str()).collect())
+        .collect();
     first
         .iter()
-        .filter(|choice| {
-            rest.iter()
-                .all(|list| list.iter().any(|other| other.value == choice.value))
-        })
+        .filter(|choice| rest.iter().all(|list| list.contains(choice.value.as_str())))
         .cloned()
         .collect()
 }
