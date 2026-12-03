@@ -32,6 +32,10 @@ Two things belong in every release entry and are easy to leave out:
 - **Pages:** the project site uses the current shared theme (0.22.1).
 - **Pages:** the *Demos* header entry links the demo site directly instead of a `/demo/` page that redirected there.
 
+### Fixed
+
+- **Grid:** `set_cell_state` takes the message of a cell's `error` or `invalid` out of the status line when that cell goes to `saving`, `saved` or any other state; a message another cell or the grid itself said since stays ([#635](https://github.com/casoon/opengrid/issues/635)).
+
 ## [0.23.0] - 2026-12-01
 
 Not yet verified by a screen reader: no pass with assistive technology has been recorded for this

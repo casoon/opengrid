@@ -204,3 +204,21 @@ test("a key column the reader hides still names the record", async ({ page }) =>
   await shadow(page, (root) => root.querySelector('[part="columns-toggle"]').click());
   await editAfterHidingId(page);
 });
+
+test("saved takes the cell's own message out of the status line, and no other", async ({ page }) => {
+  await open(page);
+  await setState(page, 1, "customer", "error", "Value too large");
+  await expect.poll(() => status(page)).toContain("Value too large");
+  await setState(page, 1, "customer", "saving");
+  await setState(page, 1, "customer", "saved");
+  await expect.poll(() => status(page)).not.toContain("Value too large");
+
+  // Another cell's message stays until that cell is saved.
+  await setState(page, 1, "customer", "error", "First");
+  await setState(page, 2, "customer", "error", "Second");
+  await expect.poll(() => status(page)).toContain("Second");
+  await setState(page, 1, "customer", "saved");
+  expect(await status(page)).toContain("Second");
+  await setState(page, 2, "customer", "saved");
+  await expect.poll(() => status(page)).not.toContain("Second");
+});

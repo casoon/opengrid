@@ -327,16 +327,29 @@ pub(crate) fn write_cell_state(
                 .clone()
                 .filter(|_| state == opengrid_grid::CellState::Invalid),
         );
-        borrowed.state.set_cell_state(key, column, state)
+        borrowed
+            .state
+            .set_cell_state(key.clone(), column.clone(), state)
     };
     // One live region (point 41): a failure is said in the status line,
     // politely, and the focus stays where the reader is.
     if matches!(
         state,
         opengrid_grid::CellState::Error | opengrid_grid::CellState::Invalid
-    ) && let Some(message) = message
-    {
-        runtime.borrow_mut().state.set_notice(message);
+    ) {
+        if let Some(message) = message {
+            runtime
+                .borrow_mut()
+                .state
+                .set_cell_notice(key, column, message);
+        }
+    } else {
+        // The cell is no longer failing: its sentence goes, if still the line's
+        // (issue #635).
+        runtime
+            .borrow_mut()
+            .state
+            .withdraw_cell_notice(&key, &column);
     }
     render(host, false);
     if let Some(cell) = cell {
