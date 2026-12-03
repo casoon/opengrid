@@ -27,6 +27,11 @@ Two things belong in every release entry and are easy to leave out:
 
 - **Grid:** the attribute `filter-case-sensitive` (adapters `filterCaseSensitive`) and the column option `caseSensitive` in `set_columns`, which leads over it in either direction, for `utf8` columns; a lookup column and a table refuse it
 
+### Changed
+
+- **Pages:** the project site uses the current shared theme (0.22.1).
+- **Pages:** the *Demos* header entry links the demo site directly instead of a `/demo/` page that redirected there.
+
 ## [0.23.0] - 2026-12-01
 
 Not yet verified by a screen reader: no pass with assistive technology has been recorded for this
