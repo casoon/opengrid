@@ -205,7 +205,7 @@ export function connect(host, options = {}) {
     }
     if ("choices" in changed) {
       const choices = changed.choices ?? {};
-      write("choices", choices, stableKey(choices), (value) => module.set_choices(host, value));
+      write("choices", choices, identityKey(choices), (value) => module.set_choices(host, value));
     }
     if ("actions" in changed) {
       const actions = changed.actions ?? [];

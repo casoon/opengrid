@@ -493,7 +493,10 @@ pub(super) fn begin_edit(host: &HtmlElement, cell: CellRef, typed: Option<&str>)
         }
         // A list is edited in a combobox over the page's choices; with none there
         // is nothing to pick from, and no editor (issue #185).
-        if field.data_type.is_list() && combo::choices_of(host, cell.col).is_none() {
+        if field.data_type.is_list() && {
+            let args = combo::row_args(host, &borrowed.state, cell.row);
+            !combo::has_choices(host, cell.col, Some(&args))
+        } {
             return;
         }
         let current = match borrowed.state.cell(cell) {
@@ -532,8 +535,16 @@ pub(super) fn begin_edit(host: &HtmlElement, cell: CellRef, typed: Option<&str>)
         .get(cell.col)
         .map(|field| field.name.as_str().to_owned())
         .unwrap_or_default();
-    let Some(editor) = build_editor(host, &document, cell.col, &name, data_type, &current, typed)
-    else {
+    let Some(editor) = build_editor(
+        host,
+        &document,
+        cell.col,
+        &name,
+        data_type,
+        &current,
+        typed,
+        &[cell.row],
+    ) else {
         return;
     };
     let _ = td.append_child(&editor);
@@ -562,6 +573,7 @@ pub(super) fn focus_editor(editor: &Element) {
 /// supplied choices, otherwise an input typed after the column — the same
 /// derivation as the filter row (point 51), one place for the cell editor and
 /// the bulk one. `typed` is the character that opened it, if one did.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn build_editor(
     host: &HtmlElement,
     document: &web_sys::Document,
@@ -570,9 +582,11 @@ pub(super) fn build_editor(
     data_type: DataType,
     current: &str,
     typed: Option<&str>,
+    rows: &[u64],
 ) -> Option<Element> {
-    // A column with choices is edited in the type-ahead combobox (issue #185).
-    if let Some(editor) = combo::build(host, document, col, name, data_type, current, typed) {
+    // A column with choices is edited in the type-ahead combobox (issue #185),
+    // over the list of the row — of every one of the rows, for several (#636).
+    if let Some(editor) = combo::build(host, document, col, name, data_type, current, typed, rows) {
         return Some(editor);
     }
     let editor: Element = {

@@ -118,9 +118,16 @@ pub(super) fn open(host: &HtmlElement, cell: CellRef) {
         let name = field.name.as_str();
         let field_cell = CellRef::new(cell.row, col);
         let current = current_text(&runtime.borrow(), field_cell);
-        let Some(editor) =
-            build_editor(host, &document, col, name, field.data_type, &current, None)
-        else {
+        let Some(editor) = build_editor(
+            host,
+            &document,
+            col,
+            name,
+            field.data_type,
+            &current,
+            None,
+            &[cell.row],
+        ) else {
             continue;
         };
         let label = texts.column(name).to_owned();
@@ -140,8 +147,9 @@ pub(super) fn open(host: &HtmlElement, cell: CellRef) {
         let _ = note.set_attribute("hidden", "");
         // A read-only column, or a list with nothing to pick from, is shown and
         // not edited — as its cell is.
+        let args = combo::row_args(host, &runtime.borrow().state, cell.row);
         let readonly = readonly_column(host, field)
-            || (field.data_type.is_list() && combo::choices_of(host, col).is_none());
+            || (field.data_type.is_list() && !combo::has_choices(host, col, Some(&args)));
         if readonly {
             let _ = editor.set_attribute("disabled", "");
             let _ = wrap.set_attribute("data-readonly", "");

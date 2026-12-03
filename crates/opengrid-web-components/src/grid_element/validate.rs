@@ -45,6 +45,21 @@ fn rule_for(host: &HtmlElement, column: &str) -> Option<Rule> {
     Some(Rule { validate, block })
 }
 
+/// The record of `row` as the page's functions get it: field name to value.
+pub(super) fn row_object(state: &GridState, row: u64) -> js_sys::Object {
+    let object = js_sys::Object::new();
+    for (col, field) in state.schema().fields().iter().enumerate() {
+        if let Some(value) = state.cell(CellRef::new(row, col)) {
+            let _ = js_sys::Reflect::set(
+                &object,
+                &JsValue::from_str(field.name.as_str()),
+                &to_js(&opengrid_json::ToJson::to_json(value)),
+            );
+        }
+    }
+    object
+}
+
 /// What the column's validator says about `text` typed into `cell`, and whether
 /// the column blocks on an error. The validator gets the text as it stands in
 /// the editor — as `opengrid-cell-change` gives it — and the record as loaded,
@@ -59,17 +74,7 @@ pub(super) fn run(
         let borrowed = runtime.borrow();
         let fields = borrowed.state.schema().fields();
         let name = fields.get(cell.col)?.name.as_str().to_owned();
-        let row = js_sys::Object::new();
-        for (col, field) in fields.iter().enumerate() {
-            if let Some(value) = borrowed.state.cell(CellRef::new(cell.row, col)) {
-                let _ = js_sys::Reflect::set(
-                    &row,
-                    &JsValue::from_str(field.name.as_str()),
-                    &to_js(&opengrid_json::ToJson::to_json(value)),
-                );
-            }
-        }
-        (name, row)
+        (name, row_object(&borrowed.state, cell.row))
     };
     let rule = rule_for(host, &name)?;
     let answer = rule

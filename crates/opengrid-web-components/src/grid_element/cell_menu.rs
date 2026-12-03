@@ -67,7 +67,12 @@ fn editable(host: &HtmlElement, runtime: &GridRuntime, cell: CellRef) -> bool {
         return false;
     };
     !readonly_column(host, field)
-        && (!field.data_type.is_list() || combo::choices_of(host, cell.col).is_some())
+        && (!field.data_type.is_list()
+            || combo::has_choices(
+                host,
+                cell.col,
+                Some(&combo::row_args(host, &runtime.state, cell.row)),
+            ))
         && (!is_grouped(host) || editable_group_row(host, ActiveCell::Data(cell)))
 }
 
