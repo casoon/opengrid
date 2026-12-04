@@ -19,6 +19,11 @@ Two things belong in every release entry and are easy to leave out:
 
 ## [Unreleased]
 
+### Changed
+
+- **Pages:** the project site uses the current shared theme (0.23.2).
+
+
 ## [0.24.1] - 2026-12-04
 
 Not yet verified by a screen reader: no pass with assistive technology has been recorded for this
