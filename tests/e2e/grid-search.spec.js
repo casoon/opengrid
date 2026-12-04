@@ -327,3 +327,172 @@ test("has no axe violations with the operator and the join list open", async ({ 
   await page.keyboard.press("ArrowDown");
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
+
+// Issue #632, step 2: after the operator, the values of the column — from the
+// facets the grid has already loaded, never asked for per keystroke. The
+// fixture's provider is a "server" that answers after a delay.
+
+async function openValues(page, search = "") {
+  await page.goto(`/tests/e2e/fixtures/grid-search-values.html${search}`);
+  await page.waitForFunction(() => window.__opengridReady && window.__opengridModule);
+  await expect.poll(() => status(page)).toBe("200 matches");
+}
+
+async function facetsLoaded(page) {
+  await page.waitForFunction(
+    () => !!document.querySelector("opengrid-grid").shadowRoot.querySelector('[part="facets"] input[data-key]'),
+  );
+  // The counts of the last facet are the end of the round.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          document.querySelector("opengrid-grid").shadowRoot.querySelector('[part="facet-cost"]')?.textContent ?? "",
+      ),
+    )
+    .toMatch(/\d/);
+}
+
+test("after the operator the list offers the column's values; the arrows and Enter take one", async ({ page }) => {
+  await openValues(page);
+  await facetsLoaded(page);
+  await focusSearch(page);
+  await page.keyboard.type("country = ");
+  let state = await field(page);
+  expect(state.expanded).toBe("true");
+  expect(state.options.map((option) => [option.kind, option.text])).toEqual([
+    ["value", "DE"],
+    ["value", "FR"],
+    ["value", "GB"],
+    ["value", "US"],
+  ]);
+  // What a screen reader announces is the active option's own text.
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  expect(await activeText(page)).toBe("FR");
+  await page.keyboard.press("Enter");
+  state = await field(page);
+  expect(state.value).toBe("country = FR ");
+  expect(state.focused).toBe(true);
+  // The next step is the join, and Enter on none applies the expression.
+  expect(state.options.map((option) => [option.kind, option.text])).toEqual([
+    ["join", "and"],
+    ["join", "or"],
+  ]);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Enter");
+  await expect.poll(() => status(page)).toMatch(/^\d+ matches$/);
+  expect(await status(page)).not.toBe("200 matches");
+});
+
+test("a begun value narrows the list, in any case, and a column without facet offers none", async ({ page }) => {
+  await openValues(page);
+  await facetsLoaded(page);
+  await focusSearch(page);
+  await page.keyboard.type("customer = e");
+  expect((await field(page)).options.map((option) => option.text)).toEqual(["Epsilon", "Eta"]);
+  await page.keyboard.type("T");
+  expect((await field(page)).options.map((option) => option.text)).toEqual(["Eta"]);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  expect((await field(page)).value).toBe("customer = Eta ");
+  // `~` takes the same, and a column with no list facet has no values.
+  await page.locator('[part="search-input"]').fill("customer ~ ga");
+  expect((await field(page)).options.map((option) => option.text)).toEqual(["Gamma"]);
+  await page.locator('[part="search-input"]').fill("id = 1");
+  expect((await field(page)).options).toEqual([]);
+});
+
+test("a bool offers true and false, a date a hint that is no option", async ({ page }) => {
+  await openValues(page);
+  await focusSearch(page);
+  await page.keyboard.type("flag = ");
+  expect((await field(page)).options.map((option) => [option.kind, option.text])).toEqual([
+    ["value", "true"],
+    ["value", "false"],
+  ]);
+
+  await page.locator('[part="search-input"]').fill("ordered_on > ");
+  const read = () =>
+    page.evaluate(() => {
+      const root = document.querySelector("opengrid-grid").shadowRoot;
+      const input = root.querySelector('[part="search-input"]');
+      const hint = root.querySelector('[part="search-hint"]');
+      const description = input.getAttribute("aria-description");
+      return {
+        options: root.querySelectorAll('[part="search-list"] [role="option"]').length,
+        expanded: input.getAttribute("aria-expanded"),
+        hidden: hint.hidden,
+        text: hint.textContent,
+        description,
+      };
+    });
+  expect(await read()).toEqual({
+    options: 0,
+    expanded: "false",
+    hidden: false,
+    text: "Date as YYYY-MM-DD",
+    description: "Date as YYYY-MM-DD",
+  });
+  await page.keyboard.type("2026-01-01 ");
+  const after = await read();
+  expect(after.text).toBe("Query · Enter");
+  expect(after.description).toBeNull();
+  expect(after.options).toBe(2);
+});
+
+test("the hint of a date is the page's text", async ({ page }) => {
+  await openValues(page);
+  await page.evaluate(() =>
+    window.__opengridModule.set_texts(document.querySelector("opengrid-grid"), { queryDateHint: "Datum als JJJJ-MM-TT" }),
+  );
+  await page.waitForFunction(() => !!document.querySelector("opengrid-grid").shadowRoot.querySelector('[part="search-input"]'));
+  await focusSearch(page);
+  await page.keyboard.type("ordered_on = ");
+  const text = await page.evaluate(() =>
+    document.querySelector("opengrid-grid").shadowRoot.querySelector('[part="search-hint"]').textContent,
+  );
+  expect(text).toBe("Datum als JJJJ-MM-TT");
+});
+
+test("no request is made per keystroke: only loaded facets are read, and before they are loaded there are no values", async ({ page }) => {
+  await openValues(page, "?hold");
+  await focusSearch(page);
+  // The facets' group queries are held back: nothing is loaded.
+  await page.keyboard.type("country = ");
+  expect((await field(page)).options).toEqual([]);
+  const held = await page.evaluate(() => window.__queries.length);
+  await page.keyboard.type("D");
+  expect((await field(page)).options).toEqual([]);
+  expect(await page.evaluate(() => window.__queries.length)).toBe(held);
+
+  await page.evaluate(() => window.__release());
+  await facetsLoaded(page);
+  const loaded = await page.evaluate(() => window.__queries.length);
+  // Keystrokes now offer values — and ask for none.
+  await page.locator('[part="search-input"]').fill("");
+  await page.keyboard.type("customer = ");
+  expect((await field(page)).options.length).toBe(8);
+  await page.keyboard.type("Alp");
+  expect((await field(page)).options.map((option) => option.text)).toEqual(["Alpha"]);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(150);
+  expect(await page.evaluate(() => window.__queries.length)).toBe(loaded);
+  // It is a server the grid asked.
+  const source = await page.evaluate(
+    () => document.querySelector("opengrid-grid").shadowRoot.querySelector('[part="source"]')?.textContent,
+  );
+  expect(source).toContain("server");
+});
+
+test("has no axe violations with the values list and the date hint", async ({ page }) => {
+  await openValues(page);
+  await facetsLoaded(page);
+  await focusSearch(page);
+  await page.keyboard.type("country = ");
+  await page.keyboard.press("ArrowDown");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.locator('[part="search-input"]').fill("ordered_on = ");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});

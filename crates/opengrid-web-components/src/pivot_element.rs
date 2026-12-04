@@ -1417,6 +1417,7 @@ fn update_suggestions(host: &HtmlElement) {
             shown: &shown,
             lookups: &[],
             ignore_case: &[],
+            values: &[],
         },
     );
     let look = HostLook::new(host).ok();

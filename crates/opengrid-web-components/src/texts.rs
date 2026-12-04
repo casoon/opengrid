@@ -295,6 +295,7 @@ pub struct GridTexts {
     pub query_operator_lte: String,
     pub query_operator_contains: String,
     pub query_operator_starts_with: String,
+    pub query_date_hint: String,
     pub query_unclosed: String,
     pub query_unopened: String,
     pub query_missing_condition: String,
@@ -675,6 +676,7 @@ pub(crate) const KEYS: &[&str] = &[
     "queryOperatorLte",
     "queryOperatorContains",
     "queryOperatorStartsWith",
+    "queryDateHint",
     "queryUnclosed",
     "queryUnopened",
     "queryMissingCondition",
@@ -973,6 +975,7 @@ impl Default for GridTexts {
             query_operator_lte: "less than or equal".to_owned(),
             query_operator_contains: "contains".to_owned(),
             query_operator_starts_with: "starts with".to_owned(),
+            query_date_hint: "Date as YYYY-MM-DD".to_owned(),
             query_unclosed: "A parenthesis is not closed".to_owned(),
             query_unopened: "A closing parenthesis has no opening one".to_owned(),
             query_missing_condition: "A condition is missing".to_owned(),
@@ -2101,6 +2104,7 @@ mod host {
             &mut texts.query_operator_starts_with,
             string("queryOperatorStartsWith"),
         );
+        overwrite(&mut texts.query_date_hint, string("queryDateHint"));
         overwrite(&mut texts.query_unclosed, string("queryUnclosed"));
         overwrite(&mut texts.query_unopened, string("queryUnopened"));
         overwrite(

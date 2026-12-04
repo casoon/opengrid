@@ -679,9 +679,32 @@ OR         = "or",  or the queryOr word
   |---|---|
   | a bare prefix of a column, where a clause begins | the shown columns it begins (`am` → `amount`) |
   | a column and a space (`country `) | the operators the column's type takes, each with its meaning: `= ≠ > ≥ < ≤ ~ ^` on text, without `~ ^` on numbers and dates, `=` and `≠` on a boolean and on a [lookup column](#lookup-columns) (its key is compared) — the parser's own rule |
+  | an operator and a space, or a value begun (`country = `, `country = d`) | the column's **values** that begin with it, in any case — see below; for a date the hint `Date as YYYY-MM-DD`, which is no option |
   | a complete condition and a space (`country = DE `), or a word begun after it (`country = DE o`) | the page's joining words `queryAnd` / `queryOr` |
 
-  A value being typed gets nothing, and a quoted value is read whole: `and` inside
+  **Where the values come from.** From the facets the grid has already loaded: the values of a column
+  with a `list` or `pills` [facet](#facets) (and the `facets` attribute), as the sidebar lists them —
+  under the page's [`filter`](#the-pages-filter) and the preset, not the reader's filters. A boolean
+  has `true` and `false` without a facet. A keystroke only **reads** them: no request is made for a
+  value, so a remote source offers values once its facets are loaded and none before. A column
+  with no such facet, one whose facet has more than **50** values (not "few" any more: a cut-off list
+  would say less than the column has), a [lookup column](#lookup-columns) (its facet holds keys, not
+  what is read), a [scaled integer column](#scaled-integer-columns) (its facet keys are the stored
+  integers) and a list or time column offer none. `NULL` and the empty text are not offered — the
+  expression cannot write them. `~` and `^` get the same values as `=`, matched by prefix.
+
+  **How a value is written.** Bare where the parser reads it whole, in double quotes where it would not
+  be: a joining word after whitespace (`Rock and Roll`, in the page's words and the English ones), a
+  parenthesis that does not pair up (`Acme (EU`), whitespace at its ends. A quote the reader opened
+  is kept and closed. A value with a `"` in it that would need quotes cannot be written in the
+  language and is not offered.
+
+  **A date** gets a hint, not an option: taking something would have to write a date, and guessing
+  one is no help. The hint (`queryDateHint`) is shown in place of `Query · Enter` while the value
+  is typed, and is the field's `aria-description` for as long. The pivot's field has no facets: it
+  offers `true` and `false` for a boolean and no date hint.
+
+  A quoted value is read whole: `and` inside
   `"Rock and Roll"` is no join. Taking an operator or a joining word writes it and a
   space (`country ≠ `, `country = DE and `); the operators are written as the signs
   above, which the parser reads. `↓`/`↑` move through the list (the focus stays in
@@ -2659,6 +2682,7 @@ boolean reads — that is `set_formats`.
 | `queryAnd` / `queryOr` | `and` / `or` — the joining words of the search expression and of the nested filter's chip | |
 | `queryOperatorEq` / `queryOperatorNe` / `queryOperatorGt` / `queryOperatorGte` / `queryOperatorLt` / `queryOperatorLte` | `equals` / `does not equal` / `greater than` / `greater than or equal` / `less than` / `less than or equal` — the meaning of `=` `≠` `>` `≥` `<` `≤` beside the sign in the suggestions after a column | |
 | `queryOperatorContains` / `queryOperatorStartsWith` | `contains` / `starts with` — the same for `~` and `^` | |
+| `queryDateHint` | `Date as YYYY-MM-DD` — beside the field, where the value of a date column is typed | |
 | `searchHint` / `searchSuggestions` | `Query · Enter` / `Suggestions` — the listbox of columns, operators and joining words | |
 | `typeText` / `typeBool` / `typeInteger` / `typeNumber` / `typeDate` / `typeTime` | `text` / `yes/no` / `integer` / `number` / `date` / `time` — the type beside a suggested column | |
 | `searchChip` | `Text contains “{text}”` | `{text}` |

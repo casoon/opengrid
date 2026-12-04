@@ -23,6 +23,8 @@ Two things belong in every release entry and are easy to leave out:
 
 - **Grid:** the search field offers the next step of an expression, not only column names: after a column the operators its type takes, each with its meaning, and after a condition `and` / `or` in the page's words. New texts `queryOperatorEq`, `…Ne`, `…Gt`, `…Gte`, `…Lt`, `…Lte`, `…Contains` and `…StartsWith`; the default of `searchSuggestions` is now `Suggestions` (German `Vorschläge`), as the list holds more than columns ([#632](https://github.com/casoon/opengrid/issues/632)).
 
+- **Grid:** the search field offers the values of a column after its operator: those its list or pills facet has already loaded (up to 50, matched by prefix in any case, written in quotes where the parser needs them), `true` and `false` for a boolean, and for a date the hint `Date as YYYY-MM-DD` (new text `queryDateHint`, German `Datum als JJJJ-MM-TT`) beside the field instead of an option. Nothing is requested per keystroke, so a remote source offers values once its facets are loaded and none before ([#632](https://github.com/casoon/opengrid/issues/632)).
+
 - **Pivot:** the filter field offers the same next steps as the grid's search field — the fields, the operators their type takes, then `and` after a condition — in the same combobox with the same keys; the list stays closed until the schema is known ([#632](https://github.com/casoon/opengrid/issues/632)).
 
 ### Fixed
