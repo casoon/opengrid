@@ -19,6 +19,21 @@ Two things belong in every release entry and are easy to leave out:
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-04
+
+Not yet verified by a screen reader: no pass with assistive technology has been recorded for this
+release ([#5](https://github.com/casoon/opengrid/issues/5)). The keyboard and `axe-core` checks run on
+every change. Text filters that ignore case, choices that depend on the row and the status line after a
+saved cell were tried in Chromium only: not with a finger, not in WebKit or Firefox by hand, and not with
+assistive technology.
+
+**What breaks:** text filters ignore case by default (`icontains`/`istarts_with` for a new filter, and
+`~`/`^` in the search expression), and the labels of the four text operators change;
+`filter-case-sensitive` or a column's `caseSensitive` brings the exact behaviour back. A paste into a
+column with choices now refuses a value outside them, where it applied it. New: `set_choices` takes a
+function of the row per column, the attribute `filter-case-sensitive` (adapters `filterCaseSensitive`)
+and the column option `caseSensitive`.
+
 ### Breaking
 
 - **Grid:** text filters ignore case by default: a new filter starts with `icontains`/`istarts_with`, and `~` and `^` in the search expression do too (`customer ~ al` finds `Alpha`; they were exact). The labels of the four text operators change: "contains" is the form that ignores case, "contains (match case)" the exact one. Filters already written keep their operator. `filter-case-sensitive` or a column's `caseSensitive` brings the exact behaviour back. See [Case in filters](https://casoon.github.io/opengrid/docs/api/#case-in-filters)
