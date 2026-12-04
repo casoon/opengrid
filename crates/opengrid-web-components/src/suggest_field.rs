@@ -70,8 +70,8 @@ pub(crate) fn fill(
             let _ = list.append_child(&option);
             continue;
         }
-        if suggestion.kind == Kind::Join {
-            // The page's own word.
+        if matches!(suggestion.kind, Kind::Join | Kind::Value) {
+            // The page's own word, or a value as the data has it.
             option.set_text_content(Some(&suggestion.text));
             let _ = list.append_child(&option);
             continue;

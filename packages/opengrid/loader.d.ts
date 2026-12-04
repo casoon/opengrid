@@ -1327,6 +1327,7 @@ export type TextKey =
   | "queryOperatorLte"
   | "queryOperatorContains"
   | "queryOperatorStartsWith"
+  | "queryDateHint"
   | "queryUnclosed"
   | "queryUnopened"
   | "queryMissingCondition"

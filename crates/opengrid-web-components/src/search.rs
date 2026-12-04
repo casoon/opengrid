@@ -494,7 +494,16 @@ enum Next<'a> {
     Operator(&'a str),
     /// A complete condition: the start of a joining word, possibly nothing.
     Join(&'a str),
-    /// A value being typed, or input that is no expression.
+    /// A value being typed: of `column`, from byte `from` of the input (after
+    /// the opening quote of a quoted one). `join` is the word begun after a
+    /// word of it that could also start a joining word, or empty.
+    Value {
+        column: &'a str,
+        from: usize,
+        quoted: bool,
+        join: &'a str,
+    },
+    /// Input that is no expression, or a value not to be continued.
     Nothing,
 }
 
@@ -543,7 +552,14 @@ fn next<'a>(input: &'a str, joins: &[(String, bool)]) -> Next<'a> {
             match quoted.find('"') {
                 Some(length) => from + length + 2,
                 // A quote not yet closed: still the value.
-                None => return Next::Nothing,
+                None => {
+                    return Next::Value {
+                        column,
+                        from: from + 1,
+                        quoted: true,
+                        join: "",
+                    };
+                }
             }
         } else {
             let mut open = 0usize;
@@ -573,14 +589,35 @@ fn next<'a>(input: &'a str, joins: &[(String, bool)]) -> Next<'a> {
                 // inside a parenthesis, nor on a value not yet begun.
                 let tail = value.trim_end();
                 let last = tail.rsplit(char::is_whitespace).next().unwrap_or("");
-                return if open > 0 || tail.is_empty() {
+                return if open > 0 {
                     Next::Nothing
+                } else if tail.is_empty() {
+                    // The value is typed from the whitespace after its
+                    // operator on, not from the operator itself.
+                    if operator[symbol.len()..].len() > value.len() {
+                        Next::Value {
+                            column,
+                            from,
+                            quoted: false,
+                            join: "",
+                        }
+                    } else {
+                        Next::Nothing
+                    }
                 } else if value.len() > tail.len() {
                     Next::Join("")
-                } else if last.len() < tail.len() && last.chars().all(char::is_alphanumeric) {
-                    Next::Join(last)
                 } else {
-                    Next::Nothing
+                    Next::Value {
+                        column,
+                        from,
+                        quoted: false,
+                        join: if last.len() < tail.len() && last.chars().all(char::is_alphanumeric)
+                        {
+                            last
+                        } else {
+                            ""
+                        },
+                    }
                 };
             }
         };
@@ -619,6 +656,8 @@ pub enum Kind {
     Column,
     Operator,
     Join,
+    /// A value of the column, as its facet lists it.
+    Value,
 }
 
 impl Kind {
@@ -628,6 +667,7 @@ impl Kind {
             Kind::Column => "column",
             Kind::Operator => "operator",
             Kind::Join => "join",
+            Kind::Value => "value",
         }
     }
 
@@ -636,6 +676,7 @@ impl Kind {
         match token {
             Some("operator") => Kind::Operator,
             Some("join") => Kind::Join,
+            Some("value") => Kind::Value,
             _ => Kind::Column,
         }
     }
@@ -660,6 +701,83 @@ pub struct Columns<'a> {
     pub lookups: &'a [String],
     /// As for [`Typing::ignore_case`].
     pub ignore_case: &'a [String],
+    /// The values the page already knows of a column, as an expression
+    /// writes them: what its list facet loaded. A column that is not here —
+    /// no facet, not loaded yet — gets no values; nothing is asked for them.
+    pub values: &'a [(String, Vec<String>)],
+}
+
+/// Most distinct values a column can have and still offer them: a list of
+/// more is not "few", and a cut-off one would say less than the column has.
+pub const MAX_VALUES: usize = 50;
+
+/// What is said instead of values where none can be listed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Hint {
+    /// A date is written `YYYY-MM-DD`.
+    Date,
+}
+
+/// The values of a column that can be offered: those its facet loaded, if
+/// there are few of them, for a type whose values are written as they are
+/// stored; a bool has two, always.
+fn values_of<'a>(columns: &'a Columns, column: &str) -> &'a [String] {
+    const NONE: &[String] = &[];
+    let Some(field) = columns.schema.field(column) else {
+        return NONE;
+    };
+    let lookup = columns.lookups.iter().any(|name| name == column);
+    match field.data_type {
+        DataType::Utf8 | DataType::Int64 | DataType::Float64 | DataType::Decimal { .. }
+            if !lookup =>
+        {
+            columns
+                .values
+                .iter()
+                .find(|(name, _)| name == column)
+                .map(|(_, values)| values.as_slice())
+                .filter(|values| values.len() <= MAX_VALUES)
+                .unwrap_or(NONE)
+        }
+        _ => NONE,
+    }
+}
+
+/// Whether `value`, typed unquoted and followed by a space, is read by the
+/// parser as exactly this value: it does not begin with a quote, has no
+/// whitespace at its ends, no parenthesis left open or closed too many, and no
+/// joining word after whitespace inside it.
+fn reads_whole(value: &str, joins: &[(String, bool)]) -> bool {
+    if value.is_empty() || value.starts_with('"') || value.trim() != value {
+        return false;
+    }
+    let text = format!("{value} ");
+    let mut open = 0usize;
+    for (at, c) in text.char_indices() {
+        match c {
+            '(' => open += 1,
+            ')' if open > 0 => open -= 1,
+            ')' => return false,
+            c if c.is_whitespace() && join_at(&text, at + c.len_utf8(), joins).is_some() => {
+                return false;
+            }
+            _ => {}
+        }
+    }
+    open == 0
+}
+
+/// `value` as it is written into an expression: bare where the parser reads it
+/// whole, in double quotes where it does not (or where the reader opened a
+/// quote). A value with a `"` in it cannot be quoted: `None`.
+fn written(value: &str, joins: &[(String, bool)], quoted: bool) -> Option<String> {
+    if value.is_empty() {
+        return None;
+    }
+    if !quoted && reads_whole(value, joins) {
+        return Some(value.to_owned());
+    }
+    (!value.contains('"')).then(|| format!("\"{value}\""))
 }
 
 /// What the input can be continued with.
@@ -670,7 +788,13 @@ pub struct Columns<'a> {
 /// * a complete condition and whitespace, or a word begun after it — the
 ///   joining words of the page: `and`, and `or` when `or_word` is given.
 ///
-/// A value being typed gets nothing: its suggestions are a step of their own.
+/// * a value being typed — after the operator and whitespace, or begun — the
+///   column's values that begin with it, in any case: a bool's two, or those
+///   its facet loaded ([`Columns::values`], at most [`MAX_VALUES`]). `~` and
+///   `^` get the same: a value is a good start for either. A value is offered
+///   as typed in the list and written quoted by [`complete`] where it must be.
+///
+/// A word begun after a word of a value can be a joining word as well.
 pub fn suggestions(
     input: &str,
     and_word: &str,
@@ -700,20 +824,29 @@ pub fn suggestions(
                 );
             }
         }
-        Next::Join(last) => {
-            let last = last.to_lowercase();
+        Next::Join(last) => offered.extend(join_words(and_word, or_word, last)),
+        Next::Value {
+            column, from, join, ..
+        } => {
+            let typed = input[from..].to_lowercase();
+            let joins = joins(and_word, or_word);
+            let bool_values = ["true".to_owned(), "false".to_owned()];
+            let values = match columns.schema.field(column).map(|field| field.data_type) {
+                Some(DataType::Bool) => bool_values.as_slice(),
+                _ => values_of(columns, column),
+            };
             offered.extend(
-                [Some(and_word), or_word]
-                    .into_iter()
-                    .flatten()
-                    .map(str::trim)
-                    .filter(|word| !word.is_empty())
-                    .filter(|word| {
-                        let word = word.to_lowercase();
-                        word.starts_with(&last) && word != last
+                values
+                    .iter()
+                    .filter(|value| {
+                        value.to_lowercase().starts_with(&typed) && value.as_str() != &input[from..]
                     })
-                    .map(|word| (Kind::Join, word.to_owned())),
+                    .filter(|value| written(value, &joins, false).is_some())
+                    .map(|value| (Kind::Value, value.clone())),
             );
+            if !join.is_empty() {
+                offered.extend(join_words(and_word, or_word, join));
+            }
         }
         _ => {}
     }
@@ -721,6 +854,36 @@ pub fn suggestions(
         .into_iter()
         .map(|(kind, text)| Suggestion { kind, text })
         .collect()
+}
+
+/// The joining words of the page that begin with `last` and are not it.
+fn join_words<'a>(
+    and_word: &'a str,
+    or_word: Option<&'a str>,
+    last: &str,
+) -> impl Iterator<Item = (Kind, String)> + 'a {
+    let last = last.to_lowercase();
+    [Some(and_word), or_word]
+        .into_iter()
+        .flatten()
+        .map(str::trim)
+        .filter(|word| !word.is_empty())
+        .filter(move |word| {
+            let word = word.to_lowercase();
+            word.starts_with(&last) && word != last
+        })
+        .map(|word| (Kind::Join, word.to_owned()))
+}
+
+/// What is said where a value is typed that cannot be listed: a date.
+pub fn hint(input: &str, and_word: &str, or_word: Option<&str>, columns: &Columns) -> Option<Hint> {
+    let Next::Value { column, .. } = next(input, &joins(and_word, or_word)) else {
+        return None;
+    };
+    match columns.schema.field(column)?.data_type {
+        DataType::Date => Some(Hint::Date),
+        _ => None,
+    }
 }
 
 /// The input with what was begun of the next word replaced by `suggestion` and
@@ -732,7 +895,15 @@ pub fn complete(
     or_word: Option<&str>,
     suggestion: &Suggestion,
 ) -> String {
-    let (keep, separator) = match next(input, &joins(and_word, or_word)) {
+    let joins = joins(and_word, or_word);
+    let (keep, separator) = match next(input, &joins) {
+        Next::Value { from, quoted, .. } if suggestion.kind == Kind::Value => {
+            // What was begun is replaced, a quote the reader opened with it.
+            let text = written(&suggestion.text, &joins, quoted)
+                .unwrap_or_else(|| suggestion.text.clone());
+            return format!("{}{text} ", &input[..from - usize::from(quoted)]);
+        }
+        Next::Value { join, .. } if !join.is_empty() => (&input[..input.len() - join.len()], ""),
         Next::Column(last) | Next::Join(last) if !last.is_empty() => {
             (&input[..input.len() - last.len()], "")
         }
@@ -1229,6 +1400,7 @@ mod tests {
             shown: &shown,
             lookups,
             ignore_case,
+            values: &[],
         };
         suggestions(input, "und", Some("oder"), &columns)
             .into_iter()
@@ -1237,6 +1409,7 @@ mod tests {
                     Kind::Column => "column",
                     Kind::Operator => "operator",
                     Kind::Join => "join",
+                    Kind::Value => "value",
                 };
                 format!("{kind}:{}", suggestion.text)
             })
@@ -1256,6 +1429,7 @@ mod tests {
             shown: &shown,
             lookups: &[],
             ignore_case: &[],
+            values: &[],
         };
         let first = suggestions(input, "und", Some("oder"), &columns)
             .into_iter()
@@ -1324,9 +1498,9 @@ mod tests {
         );
     }
 
-    /// Once an operator is written the value is typed: nothing is offered.
+    /// Without loaded values nothing is offered for a value, whatever its state.
     #[test]
-    fn a_value_is_not_offered_anything() {
+    fn a_value_is_not_offered_anything_without_loaded_values() {
         for input in [
             "country =",
             "country = ",
@@ -1374,6 +1548,7 @@ mod tests {
             shown: &shown,
             lookups: &[],
             ignore_case: &[],
+            values: &[],
         };
         let only: Vec<String> = suggestions("country = DE ", "und", None, &columns)
             .into_iter()
@@ -1442,7 +1617,7 @@ mod tests {
     /// grid's and the pivot's field both take a suggestion from its option.
     #[test]
     fn a_kind_survives_its_token() {
-        for kind in [Kind::Column, Kind::Operator, Kind::Join] {
+        for kind in [Kind::Column, Kind::Operator, Kind::Join, Kind::Value] {
             assert_eq!(Kind::from_token(Some(kind.token())), kind);
         }
         assert_eq!(Kind::Operator.token(), "operator");
@@ -1461,6 +1636,7 @@ mod tests {
             shown: &shown,
             lookups: &[],
             ignore_case: &[],
+            values: &[],
         };
         let texts = |input: &str| -> Vec<String> {
             suggestions(input, "and", None, &columns)
@@ -1490,6 +1666,7 @@ mod tests {
             shown: &shown,
             lookups: &[],
             ignore_case: &[],
+            values: &[],
         };
         let sign = |input: &str, at: usize| {
             let all = suggestions(input, "und", Some("oder"), &columns);
@@ -1547,6 +1724,310 @@ mod tests {
             tree("customer = İİ or amount > 1"),
             json!({ "or": [is("customer", "eq", "İİ"), is("amount", "gt", 1)] })
         );
+    }
+
+    /// What the facets loaded, as the element hands it over.
+    fn loaded() -> Vec<(String, Vec<String>)> {
+        let list = |values: &[&str]| values.iter().map(|v| (*v).to_owned()).collect();
+        vec![
+            (
+                "customer".to_owned(),
+                list(&[
+                    "Acme",
+                    "Alpha Corp",
+                    "Rock and Roll",
+                    "Rock und Roll",
+                    "Acme (EU",
+                    "Say \"hi\" and go",
+                ]),
+            ),
+            ("country".to_owned(), list(&["DE", "DK", "US"])),
+            ("amount".to_owned(), list(&["1", "20", "25"])),
+            ("ordered_on".to_owned(), list(&["2026-01-01"])),
+        ]
+    }
+
+    fn with_values<T>(
+        values: &[(String, Vec<String>)],
+        lookups: &[String],
+        then: impl FnOnce(&Columns) -> T,
+    ) -> T {
+        let schema = schema();
+        let shown = columns();
+        then(&Columns {
+            schema: &schema,
+            shown: &shown,
+            lookups,
+            ignore_case: &[],
+            values,
+        })
+    }
+
+    /// The values offered for `input`, in order.
+    fn values_offered(input: &str) -> Vec<String> {
+        with_values(&loaded(), &[], |columns| {
+            suggestions(input, "und", Some("oder"), columns)
+                .into_iter()
+                .filter(|suggestion| suggestion.kind == Kind::Value)
+                .map(|suggestion| suggestion.text)
+                .collect()
+        })
+    }
+
+    /// The input after taking the value `text` where `input` ends.
+    fn value_taken(input: &str, text: &str) -> String {
+        complete(
+            input,
+            "und",
+            Some("oder"),
+            &Suggestion {
+                kind: Kind::Value,
+                text: text.to_owned(),
+            },
+        )
+    }
+
+    /// After the operator and whitespace, or once a value is begun: the
+    /// column's values that begin with it, in any case.
+    #[test]
+    fn a_value_gets_the_loaded_values_it_begins() {
+        assert_eq!(
+            values_offered("customer = "),
+            [
+                "Acme",
+                "Alpha Corp",
+                "Rock and Roll",
+                "Rock und Roll",
+                "Acme (EU"
+            ]
+        );
+        assert_eq!(values_offered("country = d"), ["DE", "DK"]);
+        assert_eq!(values_offered("country ~ D"), ["DE", "DK"]);
+        assert_eq!(values_offered("country ^ us"), ["US"]);
+        // A prefix, not a part: `e` is inside `DE` and begins nothing.
+        assert!(values_offered("country = e").is_empty());
+        assert_eq!(values_offered("country \u{2260} "), ["DE", "DK", "US"]);
+        // The operator's own sign is enough to start a value without a space.
+        assert_eq!(values_offered("country=D"), ["DE", "DK"]);
+        // A value several words long, begun with its first words.
+        assert_eq!(values_offered("customer = alpha c"), ["Alpha Corp"]);
+        // What stands there verbatim is not offered again; another case is.
+        assert_eq!(values_offered("country = DE"), Vec::<String>::new());
+        assert_eq!(values_offered("country = de"), ["DE"]);
+        // A number, by its prefix.
+        assert_eq!(values_offered("amount > 2"), ["20", "25"]);
+        // Further on in the expression, and in parentheses.
+        assert_eq!(values_offered("country = DE und amount = 2"), ["20", "25"]);
+        assert_eq!(
+            values_offered("country = DE oder (country = d"),
+            ["DE", "DK"]
+        );
+    }
+
+    /// Where the operator is not yet followed by whitespace or a character, no
+    /// value is begun.
+    #[test]
+    fn a_value_not_begun_gets_nothing() {
+        for input in [
+            "country=",
+            "country =",
+            "country",
+            "country ",
+            "country = DE ",
+        ] {
+            assert!(values_offered(input).is_empty(), "{input:?}");
+        }
+    }
+
+    /// A column is offered values only where the page has them: its facet
+    /// loaded few of them, and the type is written as stored.
+    #[test]
+    fn no_values_unless_loaded_few_and_written_as_stored() {
+        // Not loaded: no facet, or its answer is not there yet.
+        let none = with_values(&[], &[], |columns| {
+            suggestions("country = ", "und", Some("oder"), columns)
+        });
+        assert!(none.is_empty());
+        // More than a few: none, not a cut-off list.
+        let many: Vec<(String, Vec<String>)> = vec![(
+            "country".to_owned(),
+            (0..=MAX_VALUES).map(|n| format!("c{n}")).collect(),
+        )];
+        assert!(
+            with_values(&many, &[], |columns| suggestions(
+                "country = c",
+                "und",
+                Some("oder"),
+                columns
+            ))
+            .is_empty()
+        );
+        let few: Vec<(String, Vec<String>)> = vec![(
+            "country".to_owned(),
+            (0..MAX_VALUES).map(|n| format!("c{n}")).collect(),
+        )];
+        assert_eq!(
+            with_values(&few, &[], |columns| suggestions(
+                "country = c",
+                "und",
+                Some("oder"),
+                columns
+            ))
+            .len(),
+            MAX_VALUES
+        );
+        // A lookup column is compared by its key: the facet's keys are not
+        // what a reader writes.
+        let lookup = with_values(&loaded(), &["country".to_owned()], |columns| {
+            suggestions("country = ", "und", Some("oder"), columns)
+        });
+        assert!(lookup.is_empty());
+        // A column the schema does not have, and a date, get no values.
+        assert!(values_offered("nope = ").is_empty());
+        assert!(values_offered("ordered_on = ").is_empty());
+    }
+
+    /// A bool has two values and needs no facet.
+    #[test]
+    fn a_bool_gets_true_and_false() {
+        assert_eq!(values_offered("active = "), ["true", "false"]);
+        assert_eq!(values_offered("active \u{2260} t"), ["true"]);
+        assert_eq!(value_taken("active = f", "false"), "active = false ");
+        assert_eq!(
+            row("active = false "),
+            Ok(vec![entry("active", "eq", "false")])
+        );
+        assert!(values_offered("active = true").is_empty());
+    }
+
+    /// A date is told how it is written, not offered values; the hint holds
+    /// while the value is typed and ends with it.
+    #[test]
+    fn a_date_gets_a_hint_and_no_option() {
+        let hint_of = |input: &str| {
+            with_values(&loaded(), &[], |columns| {
+                (
+                    hint(input, "und", Some("oder"), columns),
+                    suggestions(input, "und", Some("oder"), columns),
+                )
+            })
+        };
+        assert_eq!(hint_of("ordered_on > ").0, Some(Hint::Date));
+        assert_eq!(hint_of("ordered_on > 2026-0").0, Some(Hint::Date));
+        assert_eq!(
+            hint_of("country = DE und (ordered_on = ").0,
+            Some(Hint::Date)
+        );
+        // No option to take: the hint is not a suggestion.
+        assert!(hint_of("ordered_on > ").1.is_empty());
+        // Not begun, ended, or another column.
+        assert_eq!(hint_of("ordered_on >").0, None);
+        assert_eq!(hint_of("ordered_on ").0, None);
+        assert_eq!(hint_of("ordered_on > 2026-01-01 ").0, None);
+        assert_eq!(hint_of("country = ").0, None);
+        assert_eq!(hint_of("amount > ").0, None);
+    }
+
+    /// A value is written so the parser reads it as the value: bare where it
+    /// can be, quoted where a joining word, a parenthesis or a quote of it would
+    /// be read otherwise.
+    #[test]
+    fn a_value_is_written_quoted_where_it_must_be() {
+        assert_eq!(
+            value_taken("customer = al", "Alpha Corp"),
+            "customer = Alpha Corp "
+        );
+        // The joining words of the page and the English ones.
+        assert_eq!(
+            value_taken("customer = ro", "Rock und Roll"),
+            "customer = \"Rock und Roll\" "
+        );
+        assert_eq!(
+            value_taken("customer = ro", "Rock and Roll"),
+            "customer = \"Rock and Roll\" "
+        );
+        // A parenthesis that does not pair up.
+        assert_eq!(
+            value_taken("customer = ", "Acme (EU"),
+            "customer = \"Acme (EU\" "
+        );
+        // A value that pairs up its own parentheses stays bare.
+        assert_eq!(
+            value_taken("customer = ", "Acme (EU)"),
+            "customer = Acme (EU) "
+        );
+        // One that is quoted already by the reader stays quoted.
+        assert_eq!(
+            value_taken("customer = \"al", "Alpha Corp"),
+            "customer = \"Alpha Corp\" "
+        );
+        // A value with a quote in it that would need quotes cannot be written.
+        assert_eq!(
+            values_offered("customer = say"),
+            Vec::<String>::new(),
+            "never offered"
+        );
+        // And every value offered reads back as exactly that value.
+        let all = values_offered("customer = ");
+        assert!(!all.is_empty());
+        for value in all {
+            let input = value_taken("customer = ", &value);
+            assert_eq!(
+                row(&format!("{input}and amount > 1")),
+                Ok(vec![
+                    entry("customer", "eq", &value),
+                    entry("amount", "gt", "1")
+                ]),
+                "{input:?}"
+            );
+        }
+    }
+
+    /// A quote the reader opened takes everything to its end as the value, so
+    /// joining words and parentheses in it do not end it; taking a value closes
+    /// the quote.
+    #[test]
+    fn a_quoted_value_begun_is_matched_whole() {
+        assert_eq!(
+            values_offered("customer = \"rock "),
+            ["Rock and Roll", "Rock und Roll"]
+        );
+        assert_eq!(values_offered("customer = \"rock und"), ["Rock und Roll"]);
+        assert_eq!(values_offered("customer = \"acme ("), ["Acme (EU"]);
+        assert_eq!(
+            value_taken("customer = \"rock und", "Rock und Roll"),
+            "customer = \"Rock und Roll\" "
+        );
+        // Inside nested parentheses, after joins.
+        assert_eq!(
+            value_taken("(country = DE oder (customer = \"rock a", "Rock and Roll"),
+            "(country = DE oder (customer = \"Rock and Roll\" "
+        );
+        // Closed, it is a complete condition again.
+        assert!(values_offered("customer = \"Alpha Corp\"").is_empty());
+        assert_eq!(offered("customer = \"Alpha Corp\" "), joins_offered());
+    }
+
+    /// A word begun after a word of a value stays a joining word too, and
+    /// taking either replaces what was begun.
+    #[test]
+    fn a_word_after_a_value_is_a_value_or_a_join() {
+        let both = with_values(&loaded(), &[], |columns| {
+            suggestions("customer = Acme o", "und", Some("oder"), columns)
+                .into_iter()
+                .map(|suggestion| format!("{}:{}", suggestion.kind.token(), suggestion.text))
+                .collect::<Vec<_>>()
+        });
+        assert_eq!(both, ["join:oder"]);
+        assert_eq!(taken("customer = Acme o"), "customer = Acme oder ");
+        assert_eq!(
+            value_taken("customer = alpha c", "Alpha Corp"),
+            "customer = Alpha Corp "
+        );
+        // Nested parentheses and the next clause after a taken value.
+        let done = value_taken("(country = d", "DK");
+        assert_eq!(done, "(country = DK ");
+        assert_eq!(offered(&done), joins_offered());
     }
 
     #[test]

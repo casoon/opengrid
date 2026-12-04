@@ -156,6 +156,7 @@ export default {
   "queryOperatorLte": "kleiner oder gleich",
   "queryOperatorContains": "enthält",
   "queryOperatorStartsWith": "beginnt mit",
+  "queryDateHint": "Datum als JJJJ-MM-TT",
   "queryUnclosed": "Eine Klammer ist nicht geschlossen",
   "queryUnopened": "Eine schließende Klammer hat keine öffnende",
   "queryMissingCondition": "Eine Bedingung fehlt",
