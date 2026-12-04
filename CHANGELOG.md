@@ -40,9 +40,8 @@ the default sees the new label.
 
 ### Changed
 
-- **Pages:** the project site uses the current shared theme (0.23.1).
-
 - **Grid:** the element module is about 5 kB smaller (brotli, 415.5 to 410.3 kB) because the comments of the grid's stylesheet are no longer embedded in it; the look does not change ([#646](https://github.com/casoon/opengrid/issues/646)).
+- **Pages:** the project site uses the current shared theme (0.23.1).
 
 ### Fixed
 
