@@ -27,6 +27,10 @@ Two things belong in every release entry and are easy to leave out:
 
 - **Pivot:** the filter field offers the same next steps as the grid's search field — the fields, the operators their type takes, then `and` after a condition — in the same combobox with the same keys; the list stays closed until the schema is known ([#632](https://github.com/casoon/opengrid/issues/632)).
 
+### Changed
+
+- **Pages:** the project site uses the current shared theme (0.23.1).
+
 ### Fixed
 
 - **Types:** `FilterOperator` includes `icontains` and `istarts_with`, so `texts.operators` can label the operators a new text filter starts with, and a filter or view condition can carry them as `op`, and the MCP server's `set_view` accepts them ([#640](https://github.com/casoon/opengrid/issues/640)).
