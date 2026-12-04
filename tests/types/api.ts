@@ -22,6 +22,7 @@ import {
   type CodedError,
   type Engine,
   type ErrorCode,
+  type FilterEntry,
   type OpengridGridAttributes,
   type OpengridPivotAttributes,
   type PivotView,
@@ -29,6 +30,7 @@ import {
   type Provider,
   type SelectionChangeDetail,
   type View,
+  type ViewFilter,
   type ViewInput,
 } from "@casoon/opengrid";
 import de from "@casoon/opengrid/texts/de";
@@ -92,6 +94,12 @@ export async function page(): Promise<void> {
   module.set_texts(grid, { ...de, searchPlaceholder: "Suchen oder filtern: kunde = Krause" });
   // @ts-expect-error — not a text key
   module.set_texts(grid, { loadnig: "typo" });
+  // The case-insensitive text operators a new filter starts with, as labels and as `op` (#640).
+  module.set_texts(grid, { operators: { icontains: "enthält", istarts_with: "beginnt mit" } });
+  const icaseFilter: FilterEntry = { column: "name", op: "icontains", value: "al" };
+  const icaseWhere: ViewFilter = { field: "name", op: "istarts_with", value: "al" };
+  void icaseFilter;
+  void icaseWhere;
   // @ts-expect-error — not an operator
   module.set_texts(grid, { operators: { between: "zwischen" } });
 

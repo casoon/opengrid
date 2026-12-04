@@ -831,6 +831,9 @@ export type FilterOperator =
   | "lte"
   | "contains"
   | "starts_with"
+  /** The same two, ignoring case (rule S5a); what a new text filter starts with. */
+  | "icontains"
+  | "istarts_with"
   | "is_null"
   | "is_not_null"
   /** A list column holds the value / every value / nothing (issue #185). */

@@ -85,6 +85,16 @@ test("set_view answers with the new count; a view with an unknown column is refu
   assert.match(typed.message, /qty.*many/);
 });
 
+test("set_view accepts the case-insensitive text operators (#640)", async () => {
+  const { call } = await connect();
+  const { sessionId } = (await call("opengrid_open", { source: "orders" })).structuredContent;
+  for (const op of ["icontains", "istarts_with"]) {
+    const set = (await call("opengrid_set_view", { sessionId, view: { filters: [{ column: "country", op, value: "de" }] } }))
+      .structuredContent;
+    assert.equal(set.total, 52, `${op} ignores case: the 52 orders from DE`);
+  }
+});
+
 test("describe says what the reader sees, without rows", async () => {
   const { call } = await connect();
   const { sessionId } = (await call("opengrid_open", { source: "orders" })).structuredContent;

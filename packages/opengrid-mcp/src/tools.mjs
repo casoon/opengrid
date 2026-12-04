@@ -30,6 +30,7 @@ const View = z
           column: z.string(),
           op: z.enum([
             "eq", "ne", "gt", "gte", "lt", "lte", "contains", "starts_with",
+            "icontains", "istarts_with",
             "is_null", "is_not_null", "has", "has_all", "is_empty",
           ]),
           value: z.string(),
