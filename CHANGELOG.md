@@ -19,6 +19,17 @@ Two things belong in every release entry and are easy to leave out:
 
 ## [Unreleased]
 
+## [0.24.1] - 2026-12-04
+
+Not yet verified by a screen reader: no pass with assistive technology has been recorded for this
+release ([#5](https://github.com/casoon/opengrid/issues/5)). The keyboard and `axe-core` checks run on
+every change. The suggestions of the search and filter fields were tried with a keyboard in Chromium
+only: not with a finger, not in WebKit or Firefox by hand, and not with assistive technology.
+
+**What breaks:** nothing is renamed or removed. New texts are added (`queryOperator…`, `queryDateHint`);
+the default of `searchSuggestions` reads `Suggestions` instead of `Columns`, so a page that relies on
+the default sees the new label.
+
 ### Added
 
 - **Grid:** the search field offers the next step of an expression, not only column names: after a column the operators its type takes, each with its meaning, and after a condition `and` / `or` in the page's words. New texts `queryOperatorEq`, `…Ne`, `…Gt`, `…Gte`, `…Lt`, `…Lte`, `…Contains` and `…StartsWith`; the default of `searchSuggestions` is now `Suggestions` (German `Vorschläge`), as the list holds more than columns ([#632](https://github.com/casoon/opengrid/issues/632)).
@@ -29,9 +40,8 @@ Two things belong in every release entry and are easy to leave out:
 
 ### Changed
 
-- **Pages:** the project site uses the current shared theme (0.23.1).
-
 - **Grid:** the element module is about 5 kB smaller (brotli, 415.5 to 410.3 kB) because the comments of the grid's stylesheet are no longer embedded in it; the look does not change ([#646](https://github.com/casoon/opengrid/issues/646)).
+- **Pages:** the project site uses the current shared theme (0.23.1).
 
 ### Fixed
 
