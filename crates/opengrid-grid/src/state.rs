@@ -105,6 +105,9 @@ pub struct GridState {
     notice: Option<String>,
     /// The same sentence, kept for the **one** result that follows.
     pending_notice: Option<String>,
+    /// The cell whose `error`/`invalid` put `notice` there, and the sentence
+    /// it said (issue #635), so that cell can take it back.
+    cell_notice: Option<(Value, FieldName, String)>,
     /// The cell currently being edited (plan point 37).
     editing: Option<CellRef>,
     /// Cells the reader changed since the last result, so the renderer can mark
@@ -157,6 +160,7 @@ impl GridState {
             announce_selection_cleared: false,
             notice: None,
             pending_notice: None,
+            cell_notice: None,
             editing: None,
             changed: Vec::new(),
             saves: Saves::default(),
@@ -671,9 +675,46 @@ impl GridState {
     /// Two moments, because the announcement happens before the query and the
     /// query's own result line would otherwise wipe it out before it was read.
     pub fn set_notice(&mut self, text: String) -> Vec<Patch> {
+        self.cell_notice = None;
         self.notice = Some(text.clone());
         self.pending_notice = Some(text);
         vec![Patch::Status(self.status.clone())]
+    }
+
+    /// [`set_notice`](Self::set_notice) for a sentence one cell's `error` or
+    /// `invalid` state says; the cell can take it back with
+    /// [`withdraw_cell_notice`](Self::withdraw_cell_notice) (issue #635).
+    pub fn set_cell_notice(&mut self, key: Value, column: FieldName, text: String) -> Vec<Patch> {
+        let patches = self.set_notice(text.clone());
+        self.cell_notice = Some((key, column, text));
+        patches
+    }
+
+    /// Takes back the sentence this cell's `error`/`invalid` put in the line —
+    /// only if it is still the one the line carries (or waits to carry): a
+    /// sentence another cell or anything else said since stays (issue #635).
+    pub fn withdraw_cell_notice(&mut self, key: &Value, column: &FieldName) -> Vec<Patch> {
+        let Some((owner, field, text)) = self.cell_notice.take() else {
+            return Vec::new();
+        };
+        if owner != *key || field != *column {
+            self.cell_notice = Some((owner, field, text));
+            return Vec::new();
+        }
+        let mut changed = false;
+        if self.notice.as_deref() == Some(text.as_str()) {
+            self.notice = None;
+            changed = true;
+        }
+        if self.pending_notice.as_deref() == Some(text.as_str()) {
+            self.pending_notice = None;
+            changed = true;
+        }
+        if changed {
+            vec![Patch::Status(self.status.clone())]
+        } else {
+            Vec::new()
+        }
     }
 
     /// Says this too — now, and with the result that follows — after the
@@ -1996,6 +2037,74 @@ mod edit_tests {
             state.finding(cell).map(|finding| finding.message),
             Some("Taken.".to_owned())
         );
+    }
+
+    fn notice_cell(state: &mut GridState, key: i64, text: &str) {
+        state.set_cell_notice(Value::Int64(key), name("country"), text.to_owned());
+    }
+
+    fn withdraw(state: &mut GridState, key: i64) {
+        state.withdraw_cell_notice(&Value::Int64(key), &name("country"));
+    }
+
+    /// A cell takes back its own sentence, and only while it is the line's.
+    #[test]
+    fn a_cell_takes_back_its_own_notice() {
+        let mut state = keyed();
+        notice_cell(&mut state, 1, "X");
+        assert_eq!(state.notice(), Some("X"));
+        withdraw(&mut state, 1);
+        assert_eq!(state.notice(), None);
+
+        // The one that waits for the next result goes too.
+        notice_cell(&mut state, 1, "X");
+        state.apply_result(result(&[], 0));
+        withdraw(&mut state, 1);
+        state.apply_result(result(&[], 0));
+        assert_eq!(state.notice(), None);
+    }
+
+    #[test]
+    fn another_cells_notice_stays() {
+        let mut state = keyed();
+        notice_cell(&mut state, 1, "X");
+        notice_cell(&mut state, 2, "Y");
+        withdraw(&mut state, 1);
+        assert_eq!(state.notice(), Some("Y"));
+        withdraw(&mut state, 2);
+        assert_eq!(state.notice(), None);
+    }
+
+    #[test]
+    fn a_notice_something_else_replaced_stays() {
+        let mut state = keyed();
+        notice_cell(&mut state, 1, "X");
+        state.set_notice("Filter".to_owned());
+        withdraw(&mut state, 1);
+        assert_eq!(state.notice(), Some("Filter"));
+
+        // Even the same words, said by something else, are not the cell's.
+        notice_cell(&mut state, 1, "X");
+        state.set_notice("X".to_owned());
+        withdraw(&mut state, 1);
+        assert_eq!(state.notice(), Some("X"));
+
+        // Joined to by another sentence, the line is no longer the cell's.
+        notice_cell(&mut state, 1, "X");
+        state.append_notice("more".to_owned());
+        withdraw(&mut state, 1);
+        assert_eq!(state.notice(), Some("X · more"));
+    }
+
+    #[test]
+    fn the_same_words_from_two_cells_belong_to_the_last() {
+        let mut state = keyed();
+        notice_cell(&mut state, 1, "Same");
+        notice_cell(&mut state, 2, "Same");
+        withdraw(&mut state, 1);
+        assert_eq!(state.notice(), Some("Same"));
+        withdraw(&mut state, 2);
+        assert_eq!(state.notice(), None);
     }
 
     /// `saved` takes the unsaved mark off; `error` keeps value and mark.

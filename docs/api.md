@@ -2302,7 +2302,7 @@ the same. A `row-key` that is no field of the source fails the query, said in th
 |---|---|
 | `saving` | The cell is `part="cell cell-saving"` (the muted ink by default). |
 | `saved` | The unsaved mark goes; the cell is `part="cell cell-saved"`. |
-| `error` | The value and the unsaved mark stay; the cell is `part="cell cell-error"` with `aria-invalid="true"`, and `message` is said in the grid's one live region (polite). |
+| `error` | The value and the unsaved mark stay; the cell is `part="cell cell-error"` with `aria-invalid="true"`, and `message` is said in the grid's one live region (polite), and goes from the status line when this cell leaves `error` — unless something else has been said there since. |
 
 A page styles the states through those parts — `opengrid-grid::part(cell-error) { … }`.
 Inside the shadow root the cell also carries `data-state`.
