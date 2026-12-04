@@ -23,6 +23,8 @@ async function field(page) {
       options: [...list.querySelectorAll('[role="option"]')].map((option) => ({
         id: option.id,
         column: option.dataset.column,
+        kind: option.dataset.kind,
+        text: option.textContent,
         selected: option.getAttribute("aria-selected"),
       })),
       hint: !root.querySelector('[part="search-hint"]').hidden,
@@ -84,7 +86,10 @@ test("Enter takes a suggestion, and the next word is the operator", async ({ pag
   await page.keyboard.press("Enter");
   const state = await field(page);
   expect(state.value).toBe("country ");
-  expect(state.expanded).toBe("false");
+  // The operator is the next step, and the list offers it.
+  expect(state.expanded).toBe("true");
+  expect(state.options.map((option) => option.kind)).toEqual(Array(8).fill("operator"));
+  expect(state.active).toBeNull();
   expect(state.focused).toBe(true);
 });
 
@@ -212,6 +217,113 @@ test("has no axe violations, list open and closed", async ({ page }) => {
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await focusSearch(page);
   await page.keyboard.type("c");
+  await page.keyboard.press("ArrowDown");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+async function activeText(page) {
+  return page.evaluate(() => {
+    const root = document.querySelector("opengrid-grid").shadowRoot;
+    const input = root.querySelector('[part="search-input"]');
+    return root.getElementById(input.getAttribute("aria-activedescendant")).textContent;
+  });
+}
+
+test("after a column the list offers the operators its type takes, each with its meaning", async ({ page }) => {
+  await focusSearch(page);
+  await page.keyboard.type("country ");
+  let state = await field(page);
+  expect(state.expanded).toBe("true");
+  expect(state.options.map((option) => option.kind)).toEqual(Array(8).fill("operator"));
+  expect(state.options.map((option) => option.text)).toEqual([
+    "= equals",
+    "≠ does not equal",
+    "> greater than",
+    "≥ greater than or equal",
+    "< less than",
+    "≤ less than or equal",
+    "~ contains",
+    "^ starts with",
+  ]);
+  // A number takes no `~` or `^`, as the parser says.
+  await page.locator('[part="search-input"]').fill("amount ");
+  state = await field(page);
+  expect(state.options.map((option) => option.text.split(" ")[0])).toEqual(["=", "≠", ">", "≥", "<", "≤"]);
+});
+
+test("the arrows and Enter take an operator, then the join, and Enter applies the expression", async ({ page }) => {
+  await focusSearch(page);
+  await page.keyboard.type("country ");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  let state = await field(page);
+  // What a screen reader announces is the active option's own text.
+  expect(await activeText(page)).toBe("≠ does not equal");
+  expect(state.active).toBe(state.options[1].id);
+  expect(state.options[1].selected).toBe("true");
+  await page.keyboard.press("Enter");
+  state = await field(page);
+  expect(state.value).toBe("country ≠ ");
+  expect(state.expanded).toBe("false");
+  expect(state.focused).toBe(true);
+
+  // The value is typed; after it, and a space, the joining words of the page.
+  await page.keyboard.type("DE ");
+  state = await field(page);
+  expect(state.expanded).toBe("true");
+  expect(state.options.map((option) => [option.kind, option.text])).toEqual([
+    ["join", "and"],
+    ["join", "or"],
+  ]);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  expect(await activeText(page)).toBe("or");
+  await page.keyboard.press("Enter");
+  expect((await field(page)).value).toBe("country ≠ DE or ");
+
+  // On: the next column, its operator, a value — and Enter applies it.
+  await page.keyboard.type("amount ");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  expect((await field(page)).value).toBe("country ≠ DE or amount ≥ ");
+  await page.keyboard.type("0");
+  await page.keyboard.press("Enter");
+  await expect.poll(() => status(page)).toContain("country is not DE or amount greater or equal 0");
+  expect((await field(page)).value).toBe("");
+});
+
+test("a joining word inside quotes is part of the value, and a word begun narrows the join", async ({ page }) => {
+  await focusSearch(page);
+  await page.keyboard.type('customer = "Rock and ');
+  expect((await field(page)).options).toEqual([]);
+  await page.keyboard.type('Roll" ');
+  expect((await field(page)).options.map((option) => option.text)).toEqual(["and", "or"]);
+  await page.keyboard.type("o");
+  expect((await field(page)).options.map((option) => option.text)).toEqual(["or"]);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  expect((await field(page)).value).toBe('customer = "Rock and Roll" or ');
+});
+
+test("the page's own joining words are the ones offered", async ({ page }) => {
+  await page.evaluate(() =>
+    window.__opengridModule.set_texts(document.querySelector("opengrid-grid"), { queryAnd: "und", queryOr: "oder" }),
+  );
+  await page.waitForFunction(() => !!document.querySelector("opengrid-grid").shadowRoot.querySelector('[part="search-input"]'));
+  await focusSearch(page);
+  await page.keyboard.type("country = DE ");
+  expect((await field(page)).options.map((option) => option.text)).toEqual(["und", "oder"]);
+});
+
+test("has no axe violations with the operator and the join list open", async ({ page }) => {
+  await focusSearch(page);
+  await page.keyboard.type("country ");
+  await page.keyboard.press("ArrowDown");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.locator('[part="search-input"]').fill("country = DE ");
   await page.keyboard.press("ArrowDown");
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });

@@ -672,10 +672,22 @@ OR         = "or",  or the queryOr word
 - Free text searches **values**, not what a format prints: `30.00` does not find
   an amount, and `31.12.` does not find a date. It ignores case (`icontains`, rule S5a): `de`
   finds `DE` — unless the grid or the column is case sensitive (see [Case](#case-in-filters)).
-- The field is an ARIA **combobox**: while the last word is a bare prefix of a
-  column, a listbox offers the columns. `↓`/`↑` move through it (the focus stays
-  in the field), `Enter` takes one, `Escape` closes it — and, closed, empties the
-  field and the search.
+- The field is an ARIA **combobox**. It reads what is typed as a state — column,
+  operator, value, joining word — and a listbox offers the next step:
+
+  | After | Offered |
+  |---|---|
+  | a bare prefix of a column, where a clause begins | the shown columns it begins (`am` → `amount`) |
+  | a column and a space (`country `) | the operators the column's type takes, each with its meaning: `= ≠ > ≥ < ≤ ~ ^` on text, without `~ ^` on numbers and dates, `=` and `≠` on a boolean and on a [lookup column](#lookup-columns) (its key is compared) — the parser's own rule |
+  | a complete condition and a space (`country = DE `), or a word begun after it (`country = DE o`) | the page's joining words `queryAnd` / `queryOr` |
+
+  A value being typed gets nothing, and a quoted value is read whole: `and` inside
+  `"Rock and Roll"` is no join. Taking an operator or a joining word writes it and a
+  space (`country ≠ `, `country = DE and `); the operators are written as the signs
+  above, which the parser reads. `↓`/`↑` move through the list (the focus stays in
+  the field), `Enter` takes one, `Escape` closes it — and, closed, empties the field
+  and the search. An option's name is its text: the sign and the meaning
+  (`≥ greater than or equal`), or the word.
 - A free-text search shows as a chip. It is not part of the view, and restoring
   a view empties it.
 
@@ -2639,7 +2651,9 @@ boolean reads — that is `set_formats`.
 | `queriesOne` / `queriesOther` | `{count} query` / `{count} queries` — the footer's count | `{count}` |
 | `searchLabel` / `searchPlaceholder` | `Search or filter` / `Search, or filter: country = DE and amount ≥ 10` | |
 | `queryAnd` / `queryOr` | `and` / `or` — the joining words of the search expression and of the nested filter's chip | |
-| `searchHint` / `searchSuggestions` | `Query · Enter` / `Columns` | |
+| `queryOperatorEq` / `queryOperatorNe` / `queryOperatorGt` / `queryOperatorGte` / `queryOperatorLt` / `queryOperatorLte` | `equals` / `does not equal` / `greater than` / `greater than or equal` / `less than` / `less than or equal` — the meaning of `=` `≠` `>` `≥` `<` `≤` beside the sign in the suggestions after a column | |
+| `queryOperatorContains` / `queryOperatorStartsWith` | `contains` / `starts with` — the same for `~` and `^` | |
+| `searchHint` / `searchSuggestions` | `Query · Enter` / `Suggestions` — the listbox of columns, operators and joining words | |
 | `typeText` / `typeBool` / `typeInteger` / `typeNumber` / `typeDate` / `typeTime` | `text` / `yes/no` / `integer` / `number` / `date` / `time` — the type beside a suggested column | |
 | `searchChip` | `Text contains “{text}”` | `{text}` |
 | `queryUnknownColumn` / `queryMissingValue` | `{column} is not a column of this grid` / `{column}: the value is missing` | `{column}` |

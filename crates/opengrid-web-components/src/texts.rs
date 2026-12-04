@@ -265,7 +265,7 @@ pub struct GridTexts {
     pub query_and: String,
     /// The hint shown when the input reads as a filter.
     pub search_hint: String,
-    /// The list of column suggestions.
+    /// The list of suggestions: columns, operators, joining words.
     pub search_suggestions: String,
     /// The type shown beside a suggested column (F8, decided 2026-09-24): one
     /// word per kind of column, so a German page does not show "integer".
@@ -285,6 +285,16 @@ pub struct GridTexts {
     /// parenthesis can be wrong about. `query_missing_join` may use `{and}`,
     /// `{or}` and `{text}`.
     pub query_or: String,
+    /// What each operator of the expression means, beside its sign in the
+    /// suggestions that follow a column.
+    pub query_operator_eq: String,
+    pub query_operator_ne: String,
+    pub query_operator_gt: String,
+    pub query_operator_gte: String,
+    pub query_operator_lt: String,
+    pub query_operator_lte: String,
+    pub query_operator_contains: String,
+    pub query_operator_starts_with: String,
     pub query_unclosed: String,
     pub query_unopened: String,
     pub query_missing_condition: String,
@@ -657,6 +667,14 @@ pub(crate) const KEYS: &[&str] = &[
     "queryMissingValue",
     "queryWrongOperator",
     "queryOr",
+    "queryOperatorEq",
+    "queryOperatorNe",
+    "queryOperatorGt",
+    "queryOperatorGte",
+    "queryOperatorLt",
+    "queryOperatorLte",
+    "queryOperatorContains",
+    "queryOperatorStartsWith",
     "queryUnclosed",
     "queryUnopened",
     "queryMissingCondition",
@@ -935,7 +953,7 @@ impl Default for GridTexts {
             search_placeholder: "Search, or filter: country = DE and amount \u{2265} 10".to_owned(),
             query_and: "and".to_owned(),
             search_hint: "Query \u{00B7} Enter".to_owned(),
-            search_suggestions: "Columns".to_owned(),
+            search_suggestions: "Suggestions".to_owned(),
             type_text: "text".to_owned(),
             type_bool: "yes/no".to_owned(),
             type_integer: "integer".to_owned(),
@@ -947,6 +965,14 @@ impl Default for GridTexts {
             query_missing_value: "{column}: the value is missing".to_owned(),
             query_wrong_operator: "{column} does not take {operator}".to_owned(),
             query_or: "or".to_owned(),
+            query_operator_eq: "equals".to_owned(),
+            query_operator_ne: "does not equal".to_owned(),
+            query_operator_gt: "greater than".to_owned(),
+            query_operator_gte: "greater than or equal".to_owned(),
+            query_operator_lt: "less than".to_owned(),
+            query_operator_lte: "less than or equal".to_owned(),
+            query_operator_contains: "contains".to_owned(),
+            query_operator_starts_with: "starts with".to_owned(),
             query_unclosed: "A parenthesis is not closed".to_owned(),
             query_unopened: "A closing parenthesis has no opening one".to_owned(),
             query_missing_condition: "A condition is missing".to_owned(),
@@ -1406,6 +1432,21 @@ impl GridTexts {
     /// What is said when a chip was removed (point 65).
     pub fn filter_removed(&self, filter: &str) -> String {
         fill(&self.filter_removed, "filter", filter)
+    }
+
+    /// What an operator of the expression means, by its sign.
+    #[cfg(feature = "grid")]
+    pub fn query_operator(&self, symbol: &str) -> &str {
+        match symbol {
+            "\u{2260}" => &self.query_operator_ne,
+            ">" => &self.query_operator_gt,
+            "\u{2265}" => &self.query_operator_gte,
+            "<" => &self.query_operator_lt,
+            "\u{2264}" => &self.query_operator_lte,
+            "~" => &self.query_operator_contains,
+            "^" => &self.query_operator_starts_with,
+            _ => &self.query_operator_eq,
+        }
     }
 
     /// Why an expression in the search field did not parse (point 67).
@@ -2046,6 +2087,20 @@ mod host {
             string("queryWrongOperator"),
         );
         overwrite(&mut texts.query_or, string("queryOr"));
+        overwrite(&mut texts.query_operator_eq, string("queryOperatorEq"));
+        overwrite(&mut texts.query_operator_ne, string("queryOperatorNe"));
+        overwrite(&mut texts.query_operator_gt, string("queryOperatorGt"));
+        overwrite(&mut texts.query_operator_gte, string("queryOperatorGte"));
+        overwrite(&mut texts.query_operator_lt, string("queryOperatorLt"));
+        overwrite(&mut texts.query_operator_lte, string("queryOperatorLte"));
+        overwrite(
+            &mut texts.query_operator_contains,
+            string("queryOperatorContains"),
+        );
+        overwrite(
+            &mut texts.query_operator_starts_with,
+            string("queryOperatorStartsWith"),
+        );
         overwrite(&mut texts.query_unclosed, string("queryUnclosed"));
         overwrite(&mut texts.query_unopened, string("queryUnopened"));
         overwrite(
