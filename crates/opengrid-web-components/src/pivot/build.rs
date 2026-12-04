@@ -183,6 +183,10 @@ pub fn build_toolbar(
         attribute(buffer, input, "part", "search-input");
         attribute(buffer, input, "type", "text");
         attribute(buffer, input, "data-filter-input", "");
+        // The grid's combobox: the suggestions are filled by the element.
+        for (name, value) in crate::grid::combobox_attributes(FILTER_LIST) {
+            attribute(buffer, input, name, value);
+        }
         // Named in our words with our `lang`, not by `aria-label` (F9).
         crate::grid::label_by(
             buffer,
@@ -194,8 +198,14 @@ pub fn build_toolbar(
             texts,
         );
         attribute(buffer, input, "placeholder", &texts.pivot_filter_hint);
-        attribute(buffer, input, "autocomplete", "off");
-        attribute(buffer, input, "spellcheck", "false");
+        crate::grid::build_suggestion_list(
+            buffer,
+            nodes,
+            group,
+            FILTER_LIST,
+            "og-label-pivot-suggestions",
+            texts,
+        );
     }
     if !parts.is_empty() {
         let clear = element(buffer, nodes, Some(group), "button");
@@ -208,6 +218,10 @@ pub fn build_toolbar(
         });
     }
 }
+
+/// The id of the expression field's list of suggestions.
+#[cfg(feature = "grid")]
+pub(crate) const FILTER_LIST: &str = "og-pivot-filter-list";
 
 /// A chip's small button: its name in `aria-label`, its sign for the eye.
 pub(super) fn chip_button(

@@ -97,6 +97,8 @@ pub const OBSERVED: &[&str] = &[
 
 mod build;
 mod model;
+#[cfg(feature = "grid")]
+pub(crate) use build::FILTER_LIST;
 #[cfg(test)]
 pub use build::build_pivot;
 #[cfg(test)]

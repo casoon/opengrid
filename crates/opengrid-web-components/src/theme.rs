@@ -198,7 +198,12 @@ const PIVOT_TOOLBAR_CSS: &str = "\
 [part~=\"toolbar\"] { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; align-items: center; margin-block-end: 0.5rem; }
 /* Paper takes the table, not the controls that arrange it (issue #334). */
 @media print { [part~=\"toolbar\"] { display: none !important; } }
-[part~=\"field-group\"] { display: flex; flex-wrap: wrap; gap: 0.25rem; align-items: center; }
+[part~=\"field-group\"] { display: flex; flex-wrap: wrap; gap: 0.25rem; align-items: center; position: relative; }
+/* The expression field's suggestions, as the grid's search field lists them. */
+[part~=\"search-list\"] { position: absolute; inset-block-start: 100%; inset-inline-start: 0; z-index: 5; margin: 0; padding: 0.25rem; list-style: none; min-inline-size: 12rem; border: 1px solid var(--og-line-strong); border-radius: var(--og-radius); background: var(--og-surface); color: var(--og-ink); box-shadow: 0 8px 24px rgb(0 0 0 / 0.12); }
+[part~=\"search-list\"][hidden] { display: none; }
+[part~=\"search-list\"] [role=\"option\"] { display: flex; justify-content: space-between; gap: 1rem; padding: 0.375rem 0.625rem; border-radius: 4px; cursor: pointer; font-family: var(--og-font-mono); }
+[part~=\"search-list\"] [role=\"option\"][aria-selected=\"true\"] { background: var(--og-surface-2); outline: 2px solid var(--og-accent); outline-offset: -2px; }
 [part~=\"menu-label\"] { color: var(--og-ink-muted); margin-inline-end: 0.25rem; }
 [part~=\"chip\"] { display: inline-flex; align-items: center; gap: 0.125rem; padding-inline: 0.5rem 0.125rem; border: 1px solid var(--og-line-strong); border-radius: 999px; }
 [part~=\"chip-move\"], [part~=\"chip-remove\"] { min-inline-size: 24px; min-block-size: 24px; border: 0; border-radius: 999px; background: none; color: inherit; font: inherit; cursor: pointer; }

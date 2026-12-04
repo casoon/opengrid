@@ -81,6 +81,8 @@ mod export;
 mod grid_element;
 #[cfg(all(target_arch = "wasm32", feature = "pivot"))]
 mod pivot_element;
+#[cfg(all(target_arch = "wasm32", feature = "grid"))]
+mod suggest_field;
 
 /// The event names, readable on the host so the API freeze can check them.
 ///

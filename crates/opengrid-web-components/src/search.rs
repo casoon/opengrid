@@ -621,6 +621,26 @@ pub enum Kind {
     Join,
 }
 
+impl Kind {
+    /// The word an option carries as `data-kind`.
+    pub fn token(self) -> &'static str {
+        match self {
+            Kind::Column => "column",
+            Kind::Operator => "operator",
+            Kind::Join => "join",
+        }
+    }
+
+    /// [`Kind::token`] read back; anything unknown is a column.
+    pub fn from_token(token: Option<&str>) -> Self {
+        match token {
+            Some("operator") => Kind::Operator,
+            Some("join") => Kind::Join,
+            _ => Kind::Column,
+        }
+    }
+}
+
 /// One suggestion: the text that taking it puts into the input.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Suggestion {
@@ -1416,6 +1436,41 @@ mod tests {
         // A word where only a join can stand, and a word that begins one.
         assert!(offered("(country = DE) x").is_empty());
         assert_eq!(offered("(country = DE) o"), ["join:oder"]);
+    }
+
+    /// The kind an option carries in the DOM comes back as the same kind: the
+    /// grid's and the pivot's field both take a suggestion from its option.
+    #[test]
+    fn a_kind_survives_its_token() {
+        for kind in [Kind::Column, Kind::Operator, Kind::Join] {
+            assert_eq!(Kind::from_token(Some(kind.token())), kind);
+        }
+        assert_eq!(Kind::Operator.token(), "operator");
+        assert_eq!(Kind::from_token(None), Kind::Column);
+        assert_eq!(Kind::from_token(Some("other")), Kind::Column);
+    }
+
+    /// Without an `or` — the pivot's expression has none — only `and` follows
+    /// a condition.
+    #[test]
+    fn without_an_or_only_and_follows_a_condition() {
+        let schema = schema();
+        let shown = columns();
+        let columns = Columns {
+            schema: &schema,
+            shown: &shown,
+            lookups: &[],
+            ignore_case: &[],
+        };
+        let texts = |input: &str| -> Vec<String> {
+            suggestions(input, "and", None, &columns)
+                .into_iter()
+                .map(|s| format!("{}:{}", s.kind.token(), s.text))
+                .collect()
+        };
+        assert_eq!(texts("country = DE "), ["join:and"]);
+        assert!(texts("country = DE o").is_empty());
+        assert_eq!(texts("country = DE a"), ["join:and"]);
     }
 
     /// What taking a suggestion writes is input the parser accepts as far as

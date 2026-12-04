@@ -1722,8 +1722,14 @@ it — and a chip per clause of the filter ("country is DE"), each removable, an
 "Remove all". Enter adds the clauses — one view, one query — and empties the
 field. The pivot has no schema of its own, so it asks for one (a query with
 `limit` 0) over the fields it knows: `fields`, its rows and columns, and the
-measures' fields. What does not parse, and free text without an operator, is
-said in the status line with the grid's sentences, and nothing changes. The
+measures' fields — once, when the reader first types in the field. The field is
+the grid's [search combobox](#search): it offers those fields, then the
+operators their type takes, then `and` after a condition (the pivot's expression
+has no `or`), with the same keys — `↓` `↑`, `Enter` takes the option arrowed to
+and otherwise applies the field, `Escape` closes the list — and the same ARIA.
+Until the schema has come, the list stays closed. What does not parse, and free
+text without an operator, is said in the status line with the grid's sentences,
+and nothing changes. The
 field needs the grid's parser, so it is in the default module; a pivot-only
 build keeps the attribute.
 

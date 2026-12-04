@@ -58,11 +58,6 @@ fn update_search(host: &HtmlElement, root: &ShadowRoot) {
             .and(input.remove_attribute("data-query"))
     };
 
-    list.set_inner_html("");
-    let _ = input.remove_attribute("aria-activedescendant");
-    let Some(document) = web_sys::window().and_then(|window| window.document()) else {
-        return;
-    };
     let schema = runtime(host).map(|runtime| runtime.borrow().state.schema().clone());
     let offered = schema.as_ref().map_or_else(Vec::new, |schema| {
         let (lookups, ignore_case) = typing_columns(host, schema);
@@ -78,88 +73,9 @@ fn update_search(host: &HtmlElement, root: &ShadowRoot) {
             },
         )
     });
-    for (index, suggestion) in offered.iter().enumerate() {
-        let Ok(option) = document.create_element("li") else {
-            continue;
-        };
-        let _ = option.set_attribute("role", "option");
-        let _ = option.set_attribute("id", &format!("og-search-option-{index}"));
-        let _ = option.set_attribute("aria-selected", "false");
-        let _ = option.set_attribute("data-suggestion", &suggestion.text);
-        let column = &suggestion.text;
-        let kind = match suggestion.kind {
-            crate::search::Kind::Column => "column",
-            crate::search::Kind::Operator => "operator",
-            crate::search::Kind::Join => "join",
-        };
-        let _ = option.set_attribute("data-kind", kind);
-        if suggestion.kind == crate::search::Kind::Operator {
-            // The sign and what it means: the sign is what is typed, the words
-            // are ours, so they carry our language (F8).
-            option.set_text_content(Some(&suggestion.text));
-            if let Ok(meaning) = document.create_element("span") {
-                if !texts.lang.trim().is_empty() {
-                    let _ = meaning.set_attribute("lang", &texts.lang);
-                }
-                meaning.set_text_content(Some(&format!(
-                    " {}",
-                    texts.query_operator(&suggestion.text)
-                )));
-                let _ = option.append_child(&meaning);
-            }
-            let _ = list.append_child(&option);
-            continue;
-        }
-        if suggestion.kind == crate::search::Kind::Join {
-            // The page's own word.
-            option.set_text_content(Some(&suggestion.text));
-            let _ = list.append_child(&option);
-            continue;
-        }
-        let _ = option.set_attribute("data-column", column);
-        // The title reads; the field name is what the expression takes, so a
-        // titled column shows both (issue #66).
-        let title = texts.column(column);
-        if title == column {
-            option.set_text_content(Some(column));
-        } else {
-            option.set_text_content(Some(&format!("{title} \u{b7} {column}")));
-        }
-        // The type beside the name, as the prototype shows it. The option is
-        // the page's column name and claims no language; the type is our word
-        // (F8), so it carries ours.
-        if let Some(field) = schema.as_ref().and_then(|schema| {
-            schema
-                .fields()
-                .iter()
-                .find(|field| field.name.as_str() == column)
-        }) && let Ok(kind) = document.create_element("span")
-        {
-            let _ = kind.set_attribute("aria-hidden", "true");
-            if !texts.lang.trim().is_empty() {
-                let _ = kind.set_attribute("lang", &texts.lang);
-            }
-            let name = match field.data_type {
-                DataType::Utf8 => &texts.type_text,
-                DataType::Bool => &texts.type_bool,
-                DataType::Int64 => &texts.type_integer,
-                DataType::Float64 | DataType::Decimal { .. } => &texts.type_number,
-                DataType::Date => &texts.type_date,
-                DataType::Timestamp => &texts.type_time,
-                DataType::ListUtf8 | DataType::ListInt64 => &texts.type_list,
-            };
-            kind.set_text_content(Some(name));
-            let _ = option.append_child(&kind);
-        }
-        let _ = list.append_child(&option);
-    }
-    let open = !offered.is_empty();
-    let _ = if open {
-        list.remove_attribute("hidden")
-    } else {
-        list.set_attribute("hidden", "")
-    };
-    let _ = input.set_attribute("aria-expanded", &open.to_string());
+    crate::suggest_field::fill(&list, &input, &offered, schema.as_ref(), &texts, &|name| {
+        texts.column(name).to_owned()
+    });
 }
 
 /// The combobox keys: `↓`/`↑` through the suggestions, `Enter` takes one or
@@ -175,68 +91,24 @@ pub(super) fn on_search_key(host: &HtmlElement, event: &KeyboardEvent, target: &
     let Some((input, _, list)) = search_parts(&root) else {
         return;
     };
-    let options: Vec<Element> = list
-        .query_selector_all("[role=\"option\"]")
-        .ok()
-        .map(|all| {
-            (0..all.length())
-                .filter_map(|index| all.item(index))
-                .filter_map(|node| node.dyn_into::<Element>().ok())
-                .collect()
-        })
-        .unwrap_or_default();
-    let open = !list.has_attribute("hidden") && !options.is_empty();
-    let active = input
-        .get_attribute("aria-activedescendant")
-        .and_then(|id| options.iter().position(|option| option.id() == id));
-    let point = |at: usize| {
-        for (index, option) in options.iter().enumerate() {
-            let _ = option.set_attribute("aria-selected", &(index == at).to_string());
-        }
-        let _ = input.set_attribute("aria-activedescendant", &options[at].id());
-    };
-    match event.key().as_str() {
-        "ArrowDown" if open => {
+    use crate::suggest_field::Keyed;
+    match crate::suggest_field::on_key(event, &input, &list) {
+        Keyed::Take(option) => take_suggestion(host, &option),
+        Keyed::Submit => apply_search(host),
+        Keyed::Escape => {
             event.prevent_default();
-            point(active.map_or(0, |at| (at + 1) % options.len()));
-        }
-        "ArrowUp" if open => {
-            event.prevent_default();
-            point(active.map_or(options.len() - 1, |at| {
-                (at + options.len() - 1) % options.len()
-            }));
-        }
-        "Enter" => {
-            event.prevent_default();
-            match active.filter(|_| open) {
-                Some(at) => take_suggestion(host, &options[at]),
-                None => apply_search(host),
-            }
-        }
-        "Escape" => {
-            event.prevent_default();
-            if open {
-                let _ = list.set_attribute("hidden", "");
-                let _ = input.set_attribute("aria-expanded", "false");
-                let _ = input.remove_attribute("aria-activedescendant");
-            } else {
-                input.set_value("");
-                update_search(host, &root);
-                let had = runtime(host)
-                    .is_some_and(|runtime| !runtime.borrow().query.search_text.is_empty());
-                if had {
-                    if let Some(runtime) = runtime(host) {
-                        runtime.borrow_mut().query.search_text.clear();
-                    }
-                    apply_facets(host);
+            input.set_value("");
+            update_search(host, &root);
+            let had =
+                runtime(host).is_some_and(|runtime| !runtime.borrow().query.search_text.is_empty());
+            if had {
+                if let Some(runtime) = runtime(host) {
+                    runtime.borrow_mut().query.search_text.clear();
                 }
+                apply_facets(host);
             }
         }
-        "Tab" => {
-            let _ = list.set_attribute("hidden", "");
-            let _ = input.set_attribute("aria-expanded", "false");
-        }
-        _ => {}
+        Keyed::Handled | Keyed::Ignored => {}
     }
 }
 
@@ -263,24 +135,13 @@ pub(super) fn take_suggestion(host: &HtmlElement, option: &Element) {
     let Some(root) = host.shadow_root() else {
         return;
     };
-    let Some(text) = option.get_attribute("data-suggestion") else {
-        return;
-    };
-    let kind = match option.get_attribute("data-kind").as_deref() {
-        Some("operator") => crate::search::Kind::Operator,
-        Some("join") => crate::search::Kind::Join,
-        _ => crate::search::Kind::Column,
-    };
     let Some((input, _, _)) = search_parts(&root) else {
         return;
     };
     let texts = texts(host);
-    input.set_value(&crate::search::complete(
-        &input.value(),
-        &texts.query_and,
-        Some(&texts.query_or),
-        &crate::search::Suggestion { kind, text },
-    ));
+    if !crate::suggest_field::take(&input, option, &texts.query_and, Some(&texts.query_or)) {
+        return;
+    }
     update_search(host, &root);
     let _ = input.focus();
 }
