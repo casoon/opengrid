@@ -22,7 +22,7 @@ opengrid-json = { workspace = true }
 # XLSX (issue #72, decided by the owner): off by default, so the element and
 # engine modules never carry it. The writer in the tab (#332) is a module of its
 # own, loaded when a page asks for a workbook.
-rust_xlsxwriter = { version = "0.102", default-features = false, optional = true }
+rust_xlsxwriter = { version = "0.105", default-features = false, optional = true }
 
 [features]
 # A workbook built in memory: what the tab can do, which has no temporary file.
