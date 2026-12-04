@@ -657,6 +657,7 @@ pub use css::grid_css;
 
 mod build;
 pub use build::build_grid;
+pub(crate) use build::{build_suggestion_list, combobox_attributes};
 
 mod patch;
 mod patch_rows;

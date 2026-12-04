@@ -23,6 +23,8 @@ Two things belong in every release entry and are easy to leave out:
 
 - **Grid:** the search field offers the next step of an expression, not only column names: after a column the operators its type takes, each with its meaning, and after a condition `and` / `or` in the page's words. New texts `queryOperatorEq`, `…Ne`, `…Gt`, `…Gte`, `…Lt`, `…Lte`, `…Contains` and `…StartsWith`; the default of `searchSuggestions` is now `Suggestions` (German `Vorschläge`), as the list holds more than columns ([#632](https://github.com/casoon/opengrid/issues/632)).
 
+- **Pivot:** the filter field offers the same next steps as the grid's search field — the fields, the operators their type takes, then `and` after a condition — in the same combobox with the same keys; the list stays closed until the schema is known ([#632](https://github.com/casoon/opengrid/issues/632)).
+
 ### Fixed
 
 - **Types:** `FilterOperator` includes `icontains` and `istarts_with`, so `texts.operators` can label the operators a new text filter starts with, and a filter or view condition can carry them as `op`, and the MCP server's `set_view` accepts them ([#640](https://github.com/casoon/opengrid/issues/640)).

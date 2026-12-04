@@ -951,6 +951,106 @@ test.describe("pivot filter", () => {
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   });
 
+  // Issue #632: the expression field offers what can come next, as the grid's
+  // search field does — the same combobox, the same keys.
+  const suggestions = (page) =>
+    inside(page, (root) => {
+      const input = root.querySelector("[data-filter-input]");
+      const list = root.getElementById(input.getAttribute("aria-controls"));
+      return {
+        value: input.value,
+        expanded: input.getAttribute("aria-expanded"),
+        active: input.getAttribute("aria-activedescendant"),
+        focused: root.activeElement === input,
+        hidden: list.hidden,
+        options: [...list.querySelectorAll('[role="option"]')].map((option) => ({
+          id: option.id,
+          kind: option.dataset.kind,
+          suggestion: option.dataset.suggestion,
+          selected: option.getAttribute("aria-selected"),
+        })),
+      };
+    });
+
+  test("the expression field is a combobox that controls a listbox", async ({ page }) => {
+    await withToolbar(page);
+    const roles = await inside(page, (root) => {
+      const input = root.querySelector("[data-filter-input]");
+      const list = root.getElementById(input.getAttribute("aria-controls"));
+      return {
+        role: input.getAttribute("role"),
+        autocomplete: input.getAttribute("aria-autocomplete"),
+        expanded: input.getAttribute("aria-expanded"),
+        listRole: list?.getAttribute("role"),
+        listHidden: list?.hidden,
+        listNamed: !!root.getElementById(list?.getAttribute("aria-labelledby"))?.textContent,
+      };
+    });
+    expect(roles).toEqual({
+      role: "combobox",
+      autocomplete: "list",
+      expanded: "false",
+      listRole: "listbox",
+      listHidden: true,
+      listNamed: true,
+    });
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  });
+
+  test("the keys take a column, then an operator, then offer a join", async ({ page }) => {
+    await withToolbar(page);
+    await inside(page, (root) => root.querySelector("[data-filter-input]").focus());
+    // The schema is asked for when the reader first types: the list follows.
+    await page.keyboard.type("c");
+    await expect
+      .poll(async () => (await suggestions(page)).options.map((option) => option.suggestion))
+      .toEqual(["country", "customer"]);
+    let state = await suggestions(page);
+    expect(state).toMatchObject({ expanded: "true", hidden: false, active: null });
+    expect(state.options.every((option) => option.kind === "column")).toBe(true);
+
+    await page.keyboard.press("ArrowDown");
+    state = await suggestions(page);
+    expect(state.active).toBe(state.options[0].id);
+    expect(state.options[0].selected).toBe("true");
+    await page.keyboard.press("ArrowDown");
+    expect((await suggestions(page)).active).toBe(state.options[1].id);
+    await page.keyboard.press("ArrowDown");
+    expect((await suggestions(page)).active).toBe(state.options[0].id);
+    expect((await suggestions(page)).focused).toBe(true);
+
+    // Enter takes the option arrowed to: nothing is applied.
+    await page.keyboard.press("Enter");
+    state = await suggestions(page);
+    expect(state).toMatchObject({ value: "country ", expanded: "true", active: null, focused: true });
+    expect(state.options.map((option) => option.kind)).toEqual(Array(8).fill("operator"));
+    expect(await attribute(page)).toBeNull();
+
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    expect((await suggestions(page)).value).toBe("country = ");
+
+    // A value is not suggested; after a condition the join is: `and` only.
+    await page.keyboard.type("DE ");
+    state = await suggestions(page);
+    expect(state.options.map((option) => [option.kind, option.suggestion])).toEqual([["join", "and"]]);
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    expect((await suggestions(page)).value).toBe("country = DE and ");
+  });
+
+  test("Escape closes the list, and Enter without an option applies the field", async ({ page }) => {
+    await withToolbar(page);
+    await inside(page, (root) => root.querySelector("[data-filter-input]").focus());
+    await page.keyboard.type("coun");
+    await expect.poll(async () => (await suggestions(page)).expanded).toBe("true");
+    await page.keyboard.press("Escape");
+    expect(await suggestions(page)).toMatchObject({ expanded: "false", value: "coun", hidden: true });
+    await page.keyboard.type("try = DE");
+    await page.keyboard.press("Enter");
+    await expect.poll(() => filterChips(page)).toEqual(["country is DE"]);
+  });
+
   test("what does not parse is said, and nothing changes", async ({ page }) => {
     await withToolbar(page);
     await enter(page, "colour = red");

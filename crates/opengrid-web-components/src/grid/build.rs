@@ -746,16 +746,10 @@ fn build_search(
     attribute(buffer, row, "part", "search");
 
     let input = element(buffer, nodes, Some(row), "input");
-    for (name, value) in [
-        ("type", "text"),
-        ("part", "search-input"),
-        ("role", "combobox"),
-        ("aria-autocomplete", "list"),
-        ("aria-expanded", "false"),
-        ("aria-controls", "og-search-list"),
-        ("autocomplete", "off"),
-        ("spellcheck", "false"),
-    ] {
+    for (name, value) in [("type", "text"), ("part", "search-input")] {
+        attribute(buffer, input, name, value);
+    }
+    for (name, value) in combobox_attributes("og-search-list") {
         attribute(buffer, input, name, value);
     }
     label_by(
@@ -778,21 +772,59 @@ fn build_search(
         text: texts.search_hint.clone(),
     });
 
-    let list = element(buffer, nodes, Some(row), "ul");
+    build_suggestion_list(
+        buffer,
+        nodes,
+        row,
+        "og-search-list",
+        "og-label-suggestions",
+        texts,
+    );
+}
+
+/// What makes an `<input>` the combobox of a search or expression field: the
+/// role, the list it controls, and no help from the browser. Shared by the
+/// grid's search field and the pivot's expression field.
+pub(crate) fn combobox_attributes(list_id: &str) -> [(&str, &str); 6] {
+    [
+        ("role", "combobox"),
+        ("aria-autocomplete", "list"),
+        ("aria-expanded", "false"),
+        ("aria-controls", list_id),
+        ("autocomplete", "off"),
+        ("spellcheck", "false"),
+    ]
+}
+
+/// The (closed, empty) listbox a combobox controls, with its label; the
+/// element fills it as the reader types.
+pub(crate) fn build_suggestion_list(
+    buffer: &mut PatchBuffer,
+    nodes: &mut NodeAllocator,
+    parent: NodeId,
+    list_id: &str,
+    label_id: &str,
+    texts: &GridTexts,
+) {
+    let list = element(buffer, nodes, Some(parent), "ul");
     for (name, value) in [
         ("part", "search-list"),
         ("role", "listbox"),
-        ("id", "og-search-list"),
+        ("id", list_id),
         ("hidden", ""),
     ] {
-        attribute(buffer, list, name, value);
+        buffer.push(Patch::SetAttribute {
+            node: list,
+            name: name.to_owned(),
+            value: value.to_owned(),
+        });
     }
     label_by(
         buffer,
         nodes,
-        row,
+        parent,
         list,
-        "og-label-suggestions",
+        label_id,
         &texts.search_suggestions,
         texts,
     );

@@ -64,6 +64,12 @@ fn on_connected(host: HtmlElement) {
         let _ = root.add_event_listener_with_callback("click", callback.unchecked_ref());
         let keys = Closure::<dyn FnMut(Event)>::new(on_menu_key).into_js_value();
         let _ = root.add_event_listener_with_callback("keydown", keys.unchecked_ref());
+        // The expression field offers what can come next while it is typed.
+        #[cfg(feature = "grid")]
+        {
+            let typing = Closure::<dyn FnMut(Event)>::new(on_filter_input).into_js_value();
+            let _ = root.add_event_listener_with_callback("input", typing.unchecked_ref());
+        }
         // A provider that replaced the source this pivot shows (issue #226).
         let replaced = Closure::<dyn FnMut(Event)>::new(on_source_replaced).into_js_value();
         let _ = host.add_event_listener_with_callback(
@@ -82,6 +88,10 @@ fn on_source_replaced(event: Event) {
         .current_target()
         .and_then(|target| target.dyn_into::<HtmlElement>().ok())
     {
+        #[cfg(feature = "grid")]
+        if let Some(id) = existing_id(&host) {
+            forget_schema(id);
+        }
         run(&host);
     }
 }
@@ -643,6 +653,17 @@ fn on_header_click(event: Event) {
     {
         return;
     }
+    // A suggestion of the expression field, as in the grid's search field.
+    #[cfg(feature = "grid")]
+    if let Some(option) = target.as_ref().and_then(|target| {
+        target
+            .closest(r#"[part="search-list"] [role="option"]"#)
+            .ok()
+            .flatten()
+    }) {
+        take_suggestion(&host, &option);
+        return;
+    }
     if let Some(toggle) = target.as_ref().and_then(|target| {
         target
             .closest(r#"button[part="group-toggle"]"#)
@@ -1078,18 +1099,24 @@ fn on_menu_key(event: Event) {
         return;
     };
     #[cfg(feature = "grid")]
-    if event.key() == "Enter"
-        && let Some(input) = event
-            .target()
-            .and_then(|target| target.dyn_into::<web_sys::HtmlInputElement>().ok())
-            .filter(|input| input.has_attribute("data-filter-input"))
-        && let Some(host) = event
+    if let Some(input) = event
+        .target()
+        .and_then(|target| target.dyn_into::<web_sys::HtmlInputElement>().ok())
+        .filter(|input| input.has_attribute("data-filter-input"))
+        && let Some(root) = event
             .current_target()
             .and_then(|target| target.dyn_into::<web_sys::ShadowRoot>().ok())
-            .and_then(|root| root.host().dyn_into::<HtmlElement>().ok())
+        && let Ok(host) = root.host().dyn_into::<HtmlElement>()
+        && let Some(list) = root.get_element_by_id(pivot::FILTER_LIST)
     {
-        event.prevent_default();
-        submit_filter(&host, input.value());
+        use crate::suggest_field::Keyed;
+        match crate::suggest_field::on_key(&event, &input, &list) {
+            Keyed::Take(option) => take_suggestion(&host, &option),
+            Keyed::Submit => submit_filter(&host, input.value()),
+            Keyed::Handled => {}
+            // Nothing the field does; the menu code below ignores it too.
+            Keyed::Escape | Keyed::Ignored => {}
+        }
         return;
     }
     let Some(item) = event
@@ -1200,25 +1227,10 @@ fn set_filter(
     apply_view(host, &next);
 }
 
-/// Enter in the expression field: the clauses join the filter.
-///
-/// The pivot has no schema of its own, and an expression needs the types of
-/// the fields it names. They are asked of the provider the pivot has — every
-/// one answers a pivot, not every one a query: a pivot over the fields the
-/// pivot knows, as rows, under a filter nothing passes. Its answer is the
-/// grand total alone, and its columns carry the types. What does not parse is
-/// said, and nothing changes.
+/// The fields the pivot knows, in the order the probe asks for them: the
+/// offered ones, those in use, and the measures'.
 #[cfg(feature = "grid")]
-fn submit_filter(host: &HtmlElement, text: String) {
-    if text.trim().is_empty() {
-        return;
-    }
-    let Some(provider) = provider(host) else {
-        return;
-    };
-    let Some(source) = host.get_attribute(DATASOURCE_ATTRIBUTE) else {
-        return;
-    };
+fn probe_fields(host: &HtmlElement) -> Vec<String> {
     let view = view_of(host);
     let offer = offer(host).unwrap_or_default();
     let mut fields: Vec<String> = Vec::new();
@@ -1239,18 +1251,66 @@ fn submit_filter(host: &HtmlElement, text: String) {
             fields.push(field);
         }
     }
-    let Some(first) = fields.first().cloned() else {
-        say(
-            host,
-            &texts::texts(host).query_problem(&crate::search::Problem::UnknownColumn(
-                text.split_whitespace()
-                    .next()
-                    .unwrap_or_default()
-                    .to_owned(),
-            )),
-        );
-        return;
+    fields
+}
+
+#[cfg(feature = "grid")]
+thread_local! {
+    /// The schema the expression field reads, by host id, with the source and
+    /// fields it was asked for.
+    static SCHEMAS: RefCell<HashMap<u32, (String, Rc<opengrid_types::Schema>)>> =
+        RefCell::new(HashMap::new());
+    /// The probes in flight, so typing does not ask again.
+    static ASKING: RefCell<std::collections::HashSet<(u32, String)>> =
+        RefCell::new(std::collections::HashSet::new());
+}
+
+#[cfg(feature = "grid")]
+fn forget_schema(id: u32) {
+    SCHEMAS.with(|map| map.borrow_mut().remove(&id));
+}
+
+/// What a schema is asked of: the source and the fields.
+#[cfg(feature = "grid")]
+fn schema_key(host: &HtmlElement, fields: &[String]) -> Option<String> {
+    let source = host.get_attribute(DATASOURCE_ATTRIBUTE)?;
+    (!fields.is_empty()).then(|| format!("{source}\u{0}{}", fields.join("\u{0}")))
+}
+
+#[cfg(feature = "grid")]
+fn cached_schema(host: &HtmlElement, key: &str) -> Option<Rc<opengrid_types::Schema>> {
+    let id = existing_id(host)?;
+    SCHEMAS.with(|map| {
+        map.borrow()
+            .get(&id)
+            .filter(|(known, _)| known == key)
+            .map(|(_, schema)| schema.clone())
+    })
+}
+
+/// The types of `fields`, from the cache or asked of the provider.
+///
+/// The pivot has no schema of its own, and an expression needs the types of
+/// the fields it names. They are asked of the provider the pivot has — every
+/// one answers a pivot, not every one a query: a pivot over the fields the
+/// pivot knows, as rows, under a filter nothing passes. Its answer is the
+/// grand total alone, and its columns carry the types.
+#[cfg(feature = "grid")]
+async fn schema_for(
+    host: &HtmlElement,
+    fields: &[String],
+) -> Result<Rc<opengrid_types::Schema>, String> {
+    let (Some(provider), Some(source), Some(first), Some(key)) = (
+        provider(host),
+        host.get_attribute(DATASOURCE_ATTRIBUTE),
+        fields.first(),
+        schema_key(host, fields),
+    ) else {
+        return Err(String::from("no source to ask"));
     };
+    if let Some(schema) = cached_schema(host, &key) {
+        return Ok(schema);
+    }
     let probe = opengrid_json::json!({
         "source": source,
         "rows": fields,
@@ -1261,19 +1321,157 @@ fn submit_filter(host: &HtmlElement, text: String) {
             { "field": first, "op": "is_not_null" },
         ] },
     });
-    let promise = provider.pivot(&probe.to_string(), "");
+    let schema = match JsFuture::from(provider.pivot(&probe.to_string(), "")).await {
+        Ok(value) => pivot_json(&value).and_then(|json| {
+            let body: opengrid_json::Json =
+                opengrid_json::from_str(&json).map_err(|error| error.to_string())?;
+            crate::table::parse_result(&body["result"].to_string()).map(|result| result.schema)
+        }),
+        Err(value) => Err(describe(&value)),
+    }?;
+    let schema = Rc::new(schema);
+    let id = host_id(host);
+    on_release(forget_schema);
+    SCHEMAS.with(|map| map.borrow_mut().insert(id, (key, schema.clone())));
+    Ok(schema)
+}
+
+/// The expression field and the list of suggestions it controls.
+#[cfg(feature = "grid")]
+fn filter_parts(root: &web_sys::ShadowRoot) -> Option<(web_sys::HtmlInputElement, Element)> {
+    let input = root
+        .query_selector("[data-filter-input]")
+        .ok()
+        .flatten()?
+        .dyn_into::<web_sys::HtmlInputElement>()
+        .ok()?;
+    Some((input, root.get_element_by_id(pivot::FILTER_LIST)?))
+}
+
+/// Typing in the expression field: the list offers what can come next.
+#[cfg(feature = "grid")]
+fn on_filter_input(event: Event) {
+    let Some(root) = event
+        .current_target()
+        .and_then(|target| target.dyn_into::<web_sys::ShadowRoot>().ok())
+    else {
+        return;
+    };
+    let typed_in_filter = event
+        .target()
+        .and_then(|target| target.dyn_into::<Element>().ok())
+        .is_some_and(|target| target.has_attribute("data-filter-input"));
+    if let (true, Ok(host)) = (typed_in_filter, root.host().dyn_into::<HtmlElement>()) {
+        update_suggestions(&host);
+    }
+}
+
+/// Fills the list from the input and the schema. The schema comes from an
+/// asynchronous probe, asked once the reader first types: until it is known
+/// the list stays closed.
+#[cfg(feature = "grid")]
+fn update_suggestions(host: &HtmlElement) {
+    let Some(root) = host.shadow_root() else {
+        return;
+    };
+    let Some((input, list)) = filter_parts(&root) else {
+        return;
+    };
+    // A list opens under the field the reader is in, not under one they left
+    // while the schema was on its way.
+    if root.active_element().as_ref() != Some(input.as_ref()) {
+        return;
+    }
+    let texts = texts::texts(host);
+    let fields = probe_fields(host);
+    let key = schema_key(host, &fields);
+    let Some(schema) = key.as_deref().and_then(|key| cached_schema(host, key)) else {
+        crate::suggest_field::fill(&list, &input, &[], None, &texts, &|name| name.to_owned());
+        if let Some(key) = key
+            && provider(host).is_some()
+            && ASKING.with(|asking| asking.borrow_mut().insert((host_id(host), key.clone())))
+        {
+            let host = host.clone();
+            spawn_local(async move {
+                let asked = schema_for(&host, &fields).await;
+                ASKING.with(|asking| asking.borrow_mut().remove(&(host_id(&host), key)));
+                // A failed probe is said where an expression is applied.
+                if asked.is_ok() {
+                    update_suggestions(&host);
+                }
+            });
+        }
+        return;
+    };
+    let shown: Vec<String> = fields
+        .into_iter()
+        .filter(|name| schema.field(name).is_some())
+        .collect();
+    // The pivot's expression has no `or`.
+    let offered = crate::search::suggestions(
+        &input.value(),
+        &texts.query_and,
+        None,
+        &crate::search::Columns {
+            schema: &schema,
+            shown: &shown,
+            lookups: &[],
+            ignore_case: &[],
+        },
+    );
+    let look = HostLook::new(host).ok();
+    crate::suggest_field::fill(&list, &input, &offered, Some(&schema), &texts, &|name| {
+        look.as_ref()
+            .map_or_else(|| name.to_owned(), |look| look.title(name))
+    });
+}
+
+/// Puts the suggested column, operator or joining word into the field,
+/// followed by a space, and keeps the focus there.
+#[cfg(feature = "grid")]
+fn take_suggestion(host: &HtmlElement, option: &Element) {
+    let Some((input, _)) = host.shadow_root().and_then(|root| filter_parts(&root)) else {
+        return;
+    };
+    if crate::suggest_field::take(&input, option, &texts::texts(host).query_and, None) {
+        let _ = input.focus();
+        update_suggestions(host);
+    }
+}
+
+/// Enter in the expression field: the clauses join the filter.
+///
+/// The pivot has no schema of its own, and an expression needs the types of
+/// the fields it names. They are asked of the provider the pivot has — every
+/// one answers a pivot, not every one a query: a pivot over the fields the
+/// pivot knows, as rows, under a filter nothing passes. Its answer is the
+/// grand total alone, and its columns carry the types. What does not parse is
+/// said, and nothing changes.
+#[cfg(feature = "grid")]
+fn submit_filter(host: &HtmlElement, text: String) {
+    if text.trim().is_empty() {
+        return;
+    }
+    if provider(host).is_none() || host.get_attribute(DATASOURCE_ATTRIBUTE).is_none() {
+        return;
+    }
+    let fields = probe_fields(host);
+    if fields.is_empty() {
+        say(
+            host,
+            &texts::texts(host).query_problem(&crate::search::Problem::UnknownColumn(
+                text.split_whitespace()
+                    .next()
+                    .unwrap_or_default()
+                    .to_owned(),
+            )),
+        );
+        return;
+    }
     let host = host.clone();
     spawn_local(async move {
         let texts = texts::texts(&host);
-        let schema = match JsFuture::from(promise).await {
-            Ok(value) => pivot_json(&value).and_then(|json| {
-                let body: opengrid_json::Json =
-                    opengrid_json::from_str(&json).map_err(|error| error.to_string())?;
-                crate::table::parse_result(&body["result"].to_string()).map(|result| result.schema)
-            }),
-            Err(value) => Err(describe(&value)),
-        };
-        let schema = match schema {
+        let schema = match schema_for(&host, &fields).await {
             Ok(schema) => schema,
             Err(message) => {
                 say(&host, &texts.error(&message));
