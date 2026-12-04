@@ -123,3 +123,30 @@ fn a_focused_group_label_stays_on_one_line() {
         .expect("the group label rule");
     assert!(rule.contains("white-space: nowrap"), "{rule}");
 }
+
+/// The comments of `grid.css` are not embedded (#646): they are a fifth of the
+/// file and would be carried in the module. Every rule is still there.
+#[test]
+fn the_embedded_stylesheet_has_no_comments_but_every_rule() {
+    let source = include_str!("../grid.css");
+    let styles = grid_css();
+
+    assert!(!styles.contains("/*"), "a comment is embedded");
+    assert!(
+        styles.len() * 4 < source.len() * 3,
+        "the comments and indentation are stripped"
+    );
+
+    let mut checked = 0;
+    for line in source.lines().map(str::trim) {
+        let is_selector = line.ends_with('{')
+            && !line.contains("${")
+            && !line.contains("/*")
+            && !line.contains("*/");
+        if is_selector {
+            checked += 1;
+            assert!(styles.contains(line), "the rule `{line}` is not embedded");
+        }
+    }
+    assert!(checked >= 40, "the check found the rules ({checked})");
+}
