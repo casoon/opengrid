@@ -31,6 +31,8 @@ Two things belong in every release entry and are easy to leave out:
 
 - **Pages:** the project site uses the current shared theme (0.23.1).
 
+- **Grid:** the element module is about 5 kB smaller (brotli, 415.5 to 410.3 kB) because the comments of the grid's stylesheet are no longer embedded in it; the look does not change ([#646](https://github.com/casoon/opengrid/issues/646)).
+
 ### Fixed
 
 - **Types:** `FilterOperator` includes `icontains` and `istarts_with`, so `texts.operators` can label the operators a new text filter starts with, and a filter or view condition can carry them as `op`, and the MCP server's `set_view` accepts them ([#640](https://github.com/casoon/opengrid/issues/640)).

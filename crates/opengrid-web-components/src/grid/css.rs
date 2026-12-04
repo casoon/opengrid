@@ -1,5 +1,6 @@
-//! The grid's stylesheet. The text is `grid.css`; this file fills in the
-//! `${name}` placeholders (constants and the three densities) and nothing else.
+//! The grid's stylesheet. The text is `grid.css`, embedded without its comments
+//! (`build.rs`, #646); this file fills in the `${name}` placeholders (constants
+//! and the three densities) and nothing else.
 
 use super::{
     ACCENT_INK_PROPERTY, ACCENT_PROPERTY, ACCENT_SOFT_PROPERTY, BANDS_ATTRIBUTE, COARSE_ROW_HEIGHT,
@@ -72,7 +73,7 @@ pub fn grid_css() -> String {
             other => unreachable!("grid.css names an unknown placeholder `${{{other}}}`"),
         }
     };
-    let template = include_str!("grid.css").trim_end_matches('\n');
+    let template = include_str!(concat!(env!("OUT_DIR"), "/grid.css")).trim_end_matches('\n');
     let mut styles = String::with_capacity(template.len() * 2);
     let mut rest = template;
     while let Some(start) = rest.find("${") {

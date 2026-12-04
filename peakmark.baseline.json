@@ -2,18 +2,18 @@
   "version": 2,
   "modules": {
     "collation": {
-      "accepted": "2026-11-13",
-      "reason": "Collation of a locale for sorting (#391): the attribute in the elements (+1.4 KiB), the sort by keys and the collator's hook in the engine (+4.2 KiB), and the collation module, new, 333152 B.",
+      "accepted": "2026-12-04",
+      "reason": "Budgets and baseline set on purpose after the 0.21.0 to 0.24.1 growth (#646): grid interaction and search suggestions in the elements, grid crates linked into the engine; the stylesheet's comments are no longer embedded (-5.2 KiB elements). Collation and xlsx unchanged in content.",
       "values": {
-        "raw": 1190663,
-        "gzip": 441265,
-        "brotli": 333152
+        "raw": 1190951,
+        "gzip": 441437,
+        "brotli": 334921
       },
       "contract": {
         "runner_schema": 1,
         "warmup_runs": 1,
         "compression": "gzip-9 brotli-11-w22",
-        "artifact_sha256": "a7b372c4f8b4f2f76c651e8f3d95cfce84148c9fac7e4920e0ce6d66fb048ff1"
+        "artifact_sha256": "422f4d0989f0ac61bbbdecaca1eb18f32a68251f71998baedca0ee0c3df670d9"
       },
       "inventory": {
         "imports": [
@@ -96,21 +96,21 @@
           "sign_extension"
         ],
         "sections": {
-          "code": 114101,
-          "data": 1075263,
+          "code": 114316,
+          "data": 1075335,
           "names": 0,
           "debug": 0,
-          "custom": 260,
+          "custom": 261,
           "structure": 997,
           "overhead": 42
         },
         "functions": {
           "count": 399,
-          "body_bytes": 113537,
+          "body_bytes": 113753,
           "largest": [
             {
               "id": 13,
-              "size": 19790
+              "size": 19803
             },
             {
               "id": 2,
@@ -129,8 +129,8 @@
               "size": 2179
             },
             {
-              "id": 20,
-              "size": 2131
+              "id": 30,
+              "size": 2107
             },
             {
               "id": 5,
@@ -145,7 +145,7 @@
               "size": 1265
             },
             {
-              "id": 348,
+              "id": 350,
               "size": 1136
             },
             {
@@ -161,12 +161,12 @@
               "size": 995
             },
             {
-              "id": 23,
-              "size": 923
+              "id": 22,
+              "size": 921
             },
             {
-              "id": 30,
-              "size": 920
+              "id": 29,
+              "size": 918
             },
             {
               "id": 7,
@@ -193,18 +193,18 @@
       }
     },
     "elements": {
-      "accepted": "2026-11-13",
-      "reason": "Collation of a locale for sorting (#391): the attribute in the elements (+1.4 KiB), the sort by keys and the collator's hook in the engine (+4.2 KiB), and the collation module, new, 333152 B.",
+      "accepted": "2026-12-04",
+      "reason": "Budgets and baseline set on purpose after the 0.21.0 to 0.24.1 growth (#646): grid interaction and search suggestions in the elements, grid crates linked into the engine; the stylesheet's comments are no longer embedded (-5.2 KiB elements). Collation and xlsx unchanged in content.",
       "values": {
-        "raw": 1078414,
-        "gzip": 450556,
-        "brotli": 355811
+        "raw": 1250145,
+        "gzip": 524281,
+        "brotli": 410311
       },
       "contract": {
         "runner_schema": 1,
         "warmup_runs": 1,
         "compression": "gzip-9 brotli-11-w22",
-        "artifact_sha256": "1891634424c3d14cc0c2e306e80df0978bb4dd94115f473622c331635b8e2e12"
+        "artifact_sha256": "c14b5fae786cf85eacda9e7e326262f197f4a22958d8dc50b6194c397a9e1b68"
       },
       "inventory": {
         "imports": [
@@ -216,31 +216,31 @@
           },
           {
             "module": "./m_bg.js",
-            "name": "__wbg___opengrid_apply_frame_5f2ac2be6ba3e8b2",
+            "name": "__wbg___opengrid_apply_frame_5d0b0a5951cb186b",
             "kind": "func",
             "type": "(externref, externref, i32, i32, i32, i32) -> ()"
           },
           {
             "module": "./m_bg.js",
-            "name": "__wbg___opengrid_define_element_ebb46b217d03dd15",
+            "name": "__wbg___opengrid_define_element_db873bb8c79ecb9c",
             "kind": "func",
             "type": "(i32, i32, externref, externref, externref, externref) -> ()"
           },
           {
             "module": "./m_bg.js",
-            "name": "__wbg___opengrid_intl_formatter_88843d244c885ace",
+            "name": "__wbg___opengrid_intl_formatter_5eddf1aca8789920",
             "kind": "func",
             "type": "(i32, i32, i32, i32, externref) -> externref"
           },
           {
             "module": "./m_bg.js",
-            "name": "__wbg___opengrid_numbers_c883c82cb1b54a7e",
+            "name": "__wbg___opengrid_numbers_d212ee7006766e5c",
             "kind": "func",
             "type": "(i32, i32) -> externref"
           },
           {
             "module": "./m_bg.js",
-            "name": "__wbg___opengrid_page_lang_57301dc357997aac",
+            "name": "__wbg___opengrid_page_lang_5656f74935748b79",
             "kind": "func",
             "type": "(i32, externref) -> ()"
           },
@@ -342,6 +342,12 @@
           },
           {
             "module": "./m_bg.js",
+            "name": "__wbg_altKey_f3e24c4c9cfcf271",
+            "kind": "func",
+            "type": "(externref) -> i32"
+          },
+          {
+            "module": "./m_bg.js",
             "name": "__wbg_appendChild_f553e8704c4f14a6",
             "kind": "func",
             "type": "(externref, externref) -> externref"
@@ -414,6 +420,18 @@
           },
           {
             "module": "./m_bg.js",
+            "name": "__wbg_childNodes_c4fcb612cf4b6de1",
+            "kind": "func",
+            "type": "(externref) -> externref"
+          },
+          {
+            "module": "./m_bg.js",
+            "name": "__wbg_clearTimeout_8f80437be2324e09",
+            "kind": "func",
+            "type": "(externref, i32) -> ()"
+          },
+          {
+            "module": "./m_bg.js",
             "name": "__wbg_clientHeight_994541cde34d3ca0",
             "kind": "func",
             "type": "(externref) -> i32"
@@ -426,7 +444,25 @@
           },
           {
             "module": "./m_bg.js",
+            "name": "__wbg_clientTop_e520b4852e059784",
+            "kind": "func",
+            "type": "(externref) -> i32"
+          },
+          {
+            "module": "./m_bg.js",
             "name": "__wbg_clientWidth_6852617da948be39",
+            "kind": "func",
+            "type": "(externref) -> i32"
+          },
+          {
+            "module": "./m_bg.js",
+            "name": "__wbg_clientX_a7dcb4081126cd4b",
+            "kind": "func",
+            "type": "(externref) -> i32"
+          },
+          {
+            "module": "./m_bg.js",
+            "name": "__wbg_clientY_c0560910b20ee192",
             "kind": "func",
             "type": "(externref) -> i32"
           },
@@ -468,7 +504,19 @@
           },
           {
             "module": "./m_bg.js",
+            "name": "__wbg_createRange_daa814ab29b2fdd8",
+            "kind": "func",
+            "type": "(externref) -> externref"
+          },
+          {
+            "module": "./m_bg.js",
             "name": "__wbg_ctrlKey_2e52816fa7160097",
+            "kind": "func",
+            "type": "(externref) -> i32"
+          },
+          {
+            "module": "./m_bg.js",
+            "name": "__wbg_ctrlKey_50bd8324959ca786",
             "kind": "func",
             "type": "(externref) -> i32"
           },
@@ -513,6 +561,12 @@
             "name": "__wbg_document_179650d6cb13c263",
             "kind": "func",
             "type": "(externref) -> i32"
+          },
+          {
+            "module": "./m_bg.js",
+            "name": "__wbg_elementFromPoint_49d780c87b3d05b7",
+            "kind": "func",
+            "type": "(externref, f32, f32) -> i32"
           },
           {
             "module": "./m_bg.js",
@@ -564,6 +618,12 @@
           },
           {
             "module": "./m_bg.js",
+            "name": "__wbg_getBoundingClientRect_aa7e3a277046f563",
+            "kind": "func",
+            "type": "(externref) -> externref"
+          },
+          {
+            "module": "./m_bg.js",
             "name": "__wbg_getBoundingClientRect_e828e6c31c66dea6",
             "kind": "func",
             "type": "(externref) -> externref"
@@ -579,6 +639,12 @@
             "name": "__wbg_getData_fcb88fae21d94f1e",
             "kind": "func",
             "type": "(i32, externref, i32, i32) -> ()"
+          },
+          {
+            "module": "./m_bg.js",
+            "name": "__wbg_getElementById_2a128b75ba20d90c",
+            "kind": "func",
+            "type": "(externref, i32, i32) -> i32"
           },
           {
             "module": "./m_bg.js",
@@ -663,6 +729,12 @@
             "name": "__wbg_innerWidth_dec7d2ac73df3e63",
             "kind": "func",
             "type": "(externref) -> externref"
+          },
+          {
+            "module": "./m_bg.js",
+            "name": "__wbg_insertAdjacentElement_e7e2cb2b228464d3",
+            "kind": "func",
+            "type": "(externref, i32, i32, externref) -> i32"
           },
           {
             "module": "./m_bg.js",
@@ -756,6 +828,12 @@
           },
           {
             "module": "./m_bg.js",
+            "name": "__wbg_instanceof_PointerEvent_8ef1feb51407c0ed",
+            "kind": "func",
+            "type": "(externref) -> i32"
+          },
+          {
+            "module": "./m_bg.js",
             "name": "__wbg_instanceof_Promise_4cb210c0b8f8c959",
             "kind": "func",
             "type": "(externref) -> i32"
@@ -799,6 +877,12 @@
           {
             "module": "./m_bg.js",
             "name": "__wbg_isConnected_c24b5a7bb035eae0",
+            "kind": "func",
+            "type": "(externref) -> i32"
+          },
+          {
+            "module": "./m_bg.js",
+            "name": "__wbg_isPrimary_e59b27f91017e844",
             "kind": "func",
             "type": "(externref) -> i32"
           },
@@ -877,6 +961,12 @@
           {
             "module": "./m_bg.js",
             "name": "__wbg_metaKey_d961c7572a9f84f5",
+            "kind": "func",
+            "type": "(externref) -> i32"
+          },
+          {
+            "module": "./m_bg.js",
+            "name": "__wbg_metaKey_f934f09e37889d70",
             "kind": "func",
             "type": "(externref) -> i32"
           },
@@ -966,6 +1056,30 @@
           },
           {
             "module": "./m_bg.js",
+            "name": "__wbg_offsetHeight_242135c11b7fdaec",
+            "kind": "func",
+            "type": "(externref) -> i32"
+          },
+          {
+            "module": "./m_bg.js",
+            "name": "__wbg_offsetLeft_57573e1411874d68",
+            "kind": "func",
+            "type": "(externref) -> i32"
+          },
+          {
+            "module": "./m_bg.js",
+            "name": "__wbg_offsetTop_eb7a93213506ba96",
+            "kind": "func",
+            "type": "(externref) -> i32"
+          },
+          {
+            "module": "./m_bg.js",
+            "name": "__wbg_offsetWidth_f7d4d93df1ead153",
+            "kind": "func",
+            "type": "(externref) -> i32"
+          },
+          {
+            "module": "./m_bg.js",
             "name": "__wbg_ownerDocument_5a7a5473f8709b3e",
             "kind": "func",
             "type": "(externref) -> i32"
@@ -987,6 +1101,18 @@
             "name": "__wbg_parse_1c0d8a8656d7e016",
             "kind": "func",
             "type": "(i32, i32) -> externref"
+          },
+          {
+            "module": "./m_bg.js",
+            "name": "__wbg_pointerId_ea33d2695be12e7f",
+            "kind": "func",
+            "type": "(externref) -> i32"
+          },
+          {
+            "module": "./m_bg.js",
+            "name": "__wbg_pointerType_d5e932608aa61bb6",
+            "kind": "func",
+            "type": "(i32, externref) -> ()"
           },
           {
             "module": "./m_bg.js",
@@ -1122,6 +1248,12 @@
           },
           {
             "module": "./m_bg.js",
+            "name": "__wbg_scrollHeight_ceb87081966d8961",
+            "kind": "func",
+            "type": "(externref) -> i32"
+          },
+          {
+            "module": "./m_bg.js",
             "name": "__wbg_scrollIntoView_5262843155744b69",
             "kind": "func",
             "type": "(externref) -> ()"
@@ -1146,6 +1278,24 @@
           },
           {
             "module": "./m_bg.js",
+            "name": "__wbg_scrollTop_dc5ff575e4a53628",
+            "kind": "func",
+            "type": "(externref) -> i32"
+          },
+          {
+            "module": "./m_bg.js",
+            "name": "__wbg_scrollWidth_38006a7134cdfeff",
+            "kind": "func",
+            "type": "(externref) -> i32"
+          },
+          {
+            "module": "./m_bg.js",
+            "name": "__wbg_selectNodeContents_4e02697cff398a19",
+            "kind": "func",
+            "type": "(externref, externref) -> ()"
+          },
+          {
+            "module": "./m_bg.js",
             "name": "__wbg_select_439dea2335b9e472",
             "kind": "func",
             "type": "(externref) -> ()"
@@ -1167,6 +1317,12 @@
             "name": "__wbg_setData_19a2f9f5b313cbd6",
             "kind": "func",
             "type": "(externref, i32, i32, i32, i32) -> ()"
+          },
+          {
+            "module": "./m_bg.js",
+            "name": "__wbg_setPointerCapture_70025ca3fb7f26b9",
+            "kind": "func",
+            "type": "(externref, i32) -> ()"
           },
           {
             "module": "./m_bg.js",
@@ -1279,6 +1435,12 @@
           {
             "module": "./m_bg.js",
             "name": "__wbg_set_once_51a9fb6b8af8a72b",
+            "kind": "func",
+            "type": "(externref, i32) -> ()"
+          },
+          {
+            "module": "./m_bg.js",
+            "name": "__wbg_set_passive_86a651d25740d760",
             "kind": "func",
             "type": "(externref, i32) -> ()"
           },
@@ -1565,25 +1727,25 @@
             "type": "() -> ()"
           },
           {
-            "module": "./snippets/opengrid-web-components-35ed06b453a9b215/inline1.js",
+            "module": "./snippets/opengrid-web-components-5d8f471fa7c684ee/inline1.js",
             "name": "__opengrid_follow_lang",
             "kind": "func",
             "type": "(externref, externref) -> ()"
           },
           {
-            "module": "./snippets/opengrid-web-core-b41714d4e7311909/inline0.js",
+            "module": "./snippets/opengrid-web-core-f4a760ea0f3480d5/inline0.js",
             "name": "__opengrid_host_id",
             "kind": "func",
             "type": "(externref) -> i32"
           },
           {
-            "module": "./snippets/opengrid-web-core-b41714d4e7311909/inline0.js",
+            "module": "./snippets/opengrid-web-core-f4a760ea0f3480d5/inline0.js",
             "name": "__opengrid_known_id",
             "kind": "func",
             "type": "(externref) -> i32"
           },
           {
-            "module": "./snippets/opengrid-web-core-b41714d4e7311909/inline0.js",
+            "module": "./snippets/opengrid-web-core-f4a760ea0f3480d5/inline0.js",
             "name": "__opengrid_watch_with",
             "kind": "func",
             "type": "(externref) -> ()"
@@ -1711,6 +1873,11 @@
             "type": "(externref, externref) -> ()"
           },
           {
+            "name": "set_cell_actions",
+            "kind": "func",
+            "type": "(externref, externref) -> ()"
+          },
+          {
             "name": "set_cell_state",
             "kind": "func",
             "type": "(externref, externref, i32, i32, i32, i32, i32, i32) -> ()"
@@ -1741,6 +1908,11 @@
             "type": "(externref, externref) -> ()"
           },
           {
+            "name": "set_presets",
+            "kind": "func",
+            "type": "(externref, externref, externref) -> ()"
+          },
+          {
             "name": "set_provider",
             "kind": "func",
             "type": "(externref, externref) -> ()"
@@ -1752,6 +1924,11 @@
           },
           {
             "name": "set_texts",
+            "kind": "func",
+            "type": "(externref, externref) -> ()"
+          },
+          {
+            "name": "set_toolbar",
             "kind": "func",
             "type": "(externref, externref) -> ()"
           },
@@ -1771,52 +1948,52 @@
             "type": "(externref, externref, externref) -> ()"
           },
           {
-            "name": "wasm_bindgen_3ef97a1e5b6108e7___convert__closures_____invoke_______true_",
+            "name": "wasm_bindgen_f4d57aecd250103b___convert__closures_____invoke_______true_",
             "kind": "func",
             "type": "(i32, i32) -> ()"
           },
           {
-            "name": "wasm_bindgen_3ef97a1e5b6108e7___convert__closures_____invoke___js_sys_bd6184612c3cc0f7___Function_fn_wasm_bindgen_3ef97a1e5b6108e7___JsValue_____wasm_bindgen_3ef97a1e5b6108e7___sys__Undefined___js_sys_bd6184612c3cc0f7___Function_fn_wasm_bindgen_3ef97a1e5b6108e7___JsValue_____wasm_bindgen_3ef97a1e5b6108e7___sys__Undefined_______true_",
+            "name": "wasm_bindgen_f4d57aecd250103b___convert__closures_____invoke___js_sys_250e25bf506e11e1___Function_fn_wasm_bindgen_f4d57aecd250103b___JsValue_____wasm_bindgen_f4d57aecd250103b___sys__Undefined___js_sys_250e25bf506e11e1___Function_fn_wasm_bindgen_f4d57aecd250103b___JsValue_____wasm_bindgen_f4d57aecd250103b___sys__Undefined_______true_",
             "kind": "func",
             "type": "(i32, i32, externref, externref) -> ()"
           },
           {
-            "name": "wasm_bindgen_3ef97a1e5b6108e7___convert__closures_____invoke___u32______true_",
+            "name": "wasm_bindgen_f4d57aecd250103b___convert__closures_____invoke___u32______true_",
             "kind": "func",
             "type": "(i32, i32, i32) -> ()"
           },
           {
-            "name": "wasm_bindgen_3ef97a1e5b6108e7___convert__closures_____invoke___wasm_bindgen_3ef97a1e5b6108e7___JsValue______true_",
+            "name": "wasm_bindgen_f4d57aecd250103b___convert__closures_____invoke___wasm_bindgen_f4d57aecd250103b___JsValue______true_",
             "kind": "func",
             "type": "(i32, i32, externref) -> ()"
           },
           {
-            "name": "wasm_bindgen_3ef97a1e5b6108e7___convert__closures_____invoke___wasm_bindgen_3ef97a1e5b6108e7___JsValue______true__2",
+            "name": "wasm_bindgen_f4d57aecd250103b___convert__closures_____invoke___wasm_bindgen_f4d57aecd250103b___JsValue______true__2",
             "kind": "func",
             "type": "(i32, i32, externref) -> ()"
           },
           {
-            "name": "wasm_bindgen_3ef97a1e5b6108e7___convert__closures_____invoke___wasm_bindgen_3ef97a1e5b6108e7___JsValue______true__3",
+            "name": "wasm_bindgen_f4d57aecd250103b___convert__closures_____invoke___wasm_bindgen_f4d57aecd250103b___JsValue______true__3",
             "kind": "func",
             "type": "(i32, i32, externref) -> ()"
           },
           {
-            "name": "wasm_bindgen_3ef97a1e5b6108e7___convert__closures_____invoke___wasm_bindgen_3ef97a1e5b6108e7___JsValue______true__5",
+            "name": "wasm_bindgen_f4d57aecd250103b___convert__closures_____invoke___wasm_bindgen_f4d57aecd250103b___JsValue______true__5",
             "kind": "func",
             "type": "(i32, i32, externref) -> ()"
           },
           {
-            "name": "wasm_bindgen_3ef97a1e5b6108e7___convert__closures_____invoke___wasm_bindgen_3ef97a1e5b6108e7___JsValue______true__6",
+            "name": "wasm_bindgen_f4d57aecd250103b___convert__closures_____invoke___wasm_bindgen_f4d57aecd250103b___JsValue______true__6",
             "kind": "func",
             "type": "(i32, i32, externref) -> ()"
           },
           {
-            "name": "wasm_bindgen_3ef97a1e5b6108e7___convert__closures_____invoke___wasm_bindgen_3ef97a1e5b6108e7___JsValue__core_37ee0ce0c4cd57d5___result__Result_____wasm_bindgen_3ef97a1e5b6108e7___JsError___true_",
+            "name": "wasm_bindgen_f4d57aecd250103b___convert__closures_____invoke___wasm_bindgen_f4d57aecd250103b___JsValue__core_d941ad8722425d2e___result__Result_____wasm_bindgen_f4d57aecd250103b___JsError___true_",
             "kind": "func",
             "type": "(i32, i32, externref) -> (i32, i32)"
           },
           {
-            "name": "wasm_bindgen_3ef97a1e5b6108e7___convert__closures_____invoke___web_sys_282d863a4d61d515___features__gen_HtmlElement__HtmlElement__alloc_42d2b33bd937efdb___string__String__core_37ee0ce0c4cd57d5___option__Option_alloc_42d2b33bd937efdb___string__String___core_37ee0ce0c4cd57d5___option__Option_alloc_42d2b33bd937efdb___string__String_______true_",
+            "name": "wasm_bindgen_f4d57aecd250103b___convert__closures_____invoke___web_sys_a658bd44e63fbd8d___features__gen_HtmlElement__HtmlElement__alloc_98d089680bbbc9df___string__String__core_d941ad8722425d2e___option__Option_alloc_98d089680bbbc9df___string__String___core_d941ad8722425d2e___option__Option_alloc_98d089680bbbc9df___string__String_______true_",
             "kind": "func",
             "type": "(i32, i32, externref, i32, i32, i32, i32, i32, i32) -> ()"
           }
@@ -1825,7 +2002,7 @@
           {
             "name": "#0",
             "kind": "table",
-            "type": "funcref 411..411"
+            "type": "funcref 483..483"
           }
         ],
         "features": [
@@ -1836,110 +2013,110 @@
           "saturating_float_to_int"
         ],
         "sections": {
-          "code": 925699,
-          "data": 134825,
+          "code": 1088568,
+          "data": 141696,
           "names": 0,
           "debug": 0,
-          "custom": 260,
-          "structure": 17586,
+          "custom": 261,
+          "structure": 19576,
           "overhead": 44
         },
         "functions": {
-          "count": 2466,
-          "body_bytes": 922191,
+          "count": 2907,
+          "body_bytes": 1084416,
           "largest": [
             {
-              "id": 230,
-              "size": 30092
+              "id": 257,
+              "size": 32108
             },
             {
-              "id": 2627,
-              "size": 28238
+              "id": 3096,
+              "size": 23579
             },
             {
-              "id": 277,
-              "size": 16476
+              "id": 3083,
+              "size": 18312
             },
             {
-              "id": 2640,
-              "size": 16441
+              "id": 314,
+              "size": 17548
             },
             {
-              "size": 13865,
+              "size": 16283,
               "export": "set_texts"
             },
             {
-              "id": 251,
-              "size": 13173
+              "id": 266,
+              "size": 13350
             },
             {
-              "id": 2635,
-              "size": 11962
+              "id": 287,
+              "size": 13308
             },
             {
-              "size": 11942,
+              "size": 12955,
               "export": "set_view"
             },
             {
-              "id": 245,
-              "size": 11836
+              "id": 3078,
+              "size": 12012
             },
             {
-              "id": 231,
+              "id": 260,
+              "size": 10554
+            },
+            {
+              "id": 259,
               "size": 10406
             },
             {
-              "id": 233,
-              "size": 8912
+              "id": 258,
+              "size": 10069
             },
             {
-              "id": 232,
-              "size": 8469
+              "id": 264,
+              "size": 9751
             },
             {
-              "id": 237,
-              "size": 8277
+              "id": 282,
+              "size": 8563
             },
             {
-              "id": 252,
-              "size": 8175
+              "size": 7117,
+              "export": "export_csv"
             },
             {
-              "id": 236,
-              "size": 7224
+              "id": 263,
+              "size": 6898
             },
             {
-              "id": 235,
-              "size": 7204
+              "id": 262,
+              "size": 6886
             },
             {
               "size": 6787,
               "export": "get_pivot"
             },
             {
-              "id": 239,
-              "size": 6412
+              "id": 267,
+              "size": 6487
             },
             {
-              "id": 461,
-              "size": 6300
-            },
-            {
-              "id": 243,
-              "size": 5882
+              "id": 285,
+              "size": 6367
             }
           ]
         }
       }
     },
     "engine": {
-      "accepted": "2026-11-16",
-      "reason": "JSON fast path (#426: one pass over the text into the column builders, the general reader kept as the fallback; a JSON array loads 1.7 to 3 times faster) and the CSV reader (#429: timestamps and short decimals read by position, rows without a vector each, text cells straight into their column; about 18 % faster), and reading a CSV file in pieces (#427), and a page of a big table taken without sorting the table (#428), and rows that arrive as packs of typed columns (#445), and integers stored as wide as they need (#447), and text with few distinct texts as a dictionary (#451), and decimals of up to 18 digits in eight bytes (#450), and grouping by a dictionary's codes (#465), and a locale's sort keys once per distinct text (#467), together +17.9 KiB brotli.",
+      "accepted": "2026-12-04",
+      "reason": "Budgets and baseline set on purpose after the 0.21.0 to 0.24.1 growth (#646): grid interaction and search suggestions in the elements, grid crates linked into the engine; the stylesheet's comments are no longer embedded (-5.2 KiB elements). Collation and xlsx unchanged in content.",
       "values": {
-        "raw": 555693,
-        "gzip": 225107,
-        "brotli": 181383,
-        "peak_memory": 24772608,
+        "raw": 566297,
+        "gzip": 228814,
+        "brotli": 184526,
+        "peak_memory": 13697024,
         "growth_per_run": 0
       },
       "contract": {
@@ -1947,21 +2124,21 @@
         "warmup_runs": 1,
         "compression": "gzip-9 brotli-11-w22",
         "node": "v24.22.1",
-        "artifact_sha256": "e23d171a5de614b4cc3136229ea26d45204651f99c3f9d0d5c447451c1b45d8c"
+        "artifact_sha256": "24d611da03c95e4e2738675980ed6a61e8094db7568156e58a957987fd89c4e7"
       },
       "scenarios": {
         "scripts/peakmark/engine.mjs": {
           "sha256": "d459f2ba2817920e7d8d797b8dd9c0f64d8efc4fdb81148604f022fd676b94c1",
           "repeat": 5,
-          "peak_memory": 24772608,
+          "peak_memory": 13697024,
           "growth_per_run": 0,
           "after_instantiate": 1114112,
           "after_run": [
-            24772608,
-            24772608,
-            24772608,
-            24772608,
-            24772608
+            13697024,
+            13697024,
+            13697024,
+            13697024,
+            13697024
           ]
         }
       },
@@ -1993,13 +2170,13 @@
           },
           {
             "module": "./m_bg.js",
-            "name": "__wbg_call_3db6b8e8d3f3686d",
+            "name": "__wbg_call_4ab8e545b41c4048",
             "kind": "func",
             "type": "(i32, externref, externref, i32, i32, i32, i32, i32, i32) -> ()"
           },
           {
             "module": "./m_bg.js",
-            "name": "__wbg_message_55bbca7265c2b1fa",
+            "name": "__wbg_message_5b13fff451bd36c1",
             "kind": "func",
             "type": "(externref) -> externref"
           },
@@ -2083,6 +2260,41 @@
             "type": "() -> ()"
           },
           {
+            "name": "engine_abort_columns",
+            "kind": "func",
+            "type": "(i32) -> ()"
+          },
+          {
+            "name": "engine_abort_csv",
+            "kind": "func",
+            "type": "(i32) -> ()"
+          },
+          {
+            "name": "engine_begin_columns",
+            "kind": "func",
+            "type": "(i32, i32, i32, i32, i32, f64) -> (i32, i32)"
+          },
+          {
+            "name": "engine_begin_csv",
+            "kind": "func",
+            "type": "(i32, i32, i32, i32, i32, f64) -> (i32, i32)"
+          },
+          {
+            "name": "engine_describe",
+            "kind": "func",
+            "type": "(i32, i32, i32) -> (i32, i32, i32, i32)"
+          },
+          {
+            "name": "engine_end_columns",
+            "kind": "func",
+            "type": "(i32) -> (i32, i32)"
+          },
+          {
+            "name": "engine_end_csv",
+            "kind": "func",
+            "type": "(i32) -> (i32, i32)"
+          },
+          {
             "name": "engine_execute",
             "kind": "func",
             "type": "(i32, i32, i32) -> (i32, i32, i32, i32)"
@@ -2118,6 +2330,16 @@
             "type": "(i32, i32, i32) -> (i32, i32, i32, i32)"
           },
           {
+            "name": "engine_push_columns",
+            "kind": "func",
+            "type": "(i32, i32, i32) -> (i32, i32)"
+          },
+          {
+            "name": "engine_push_csv",
+            "kind": "func",
+            "type": "(i32, i32, i32) -> (i32, i32)"
+          },
+          {
             "name": "engine_set_collator",
             "kind": "func",
             "type": "(i32, externref) -> ()"
@@ -2131,6 +2353,11 @@
             "name": "engine_stats",
             "kind": "func",
             "type": "(i32) -> (i32, i32)"
+          },
+          {
+            "name": "engine_unload",
+            "kind": "func",
+            "type": "(i32, i32, i32) -> i32"
           },
           {
             "name": "engine_view_query",
@@ -2172,121 +2399,442 @@
           {
             "name": "#0",
             "kind": "table",
-            "type": "funcref 210..210"
+            "type": "funcref 223..223"
           }
         ],
         "features": [
           "bulk_memory",
           "reference_types",
           "multi_value",
-          "sign_extension"
+          "sign_extension",
+          "saturating_float_to_int"
         ],
         "sections": {
-          "code": 427552,
-          "data": 50572,
+          "code": 507092,
+          "data": 55360,
           "names": 0,
           "debug": 0,
-          "custom": 260,
-          "structure": 3012,
+          "custom": 261,
+          "structure": 3540,
           "overhead": 44
         },
         "functions": {
-          "count": 1133,
-          "body_bytes": 425970,
+          "count": 1349,
+          "body_bytes": 505190,
           "largest": [
             {
               "id": 19,
-              "size": 24419
+              "size": 24252
             },
             {
-              "size": 19649,
-              "export": "engine_view_query"
+              "id": 185,
+              "size": 23015
             },
             {
               "id": 8,
-              "size": 18324
-            },
-            {
-              "id": 18,
-              "size": 17955
-            },
-            {
-              "id": 16,
-              "size": 13798
-            },
-            {
-              "size": 7424,
-              "export": "planner_finish"
-            },
-            {
-              "size": 7415,
-              "export": "planner_plan"
-            },
-            {
-              "id": 10,
-              "size": 6895
-            },
-            {
-              "size": 5724,
-              "export": "engine_load_csv"
-            },
-            {
-              "id": 14,
-              "size": 5453
-            },
-            {
-              "size": 5391,
-              "export": "planner_finish_columns"
-            },
-            {
-              "id": 9,
-              "size": 5157
-            },
-            {
-              "id": 12,
-              "size": 4919
-            },
-            {
-              "id": 13,
-              "size": 4882
-            },
-            {
-              "id": 58,
-              "size": 4733
-            },
-            {
-              "id": 11,
-              "size": 4460
-            },
-            {
-              "id": 21,
-              "size": 4355
-            },
-            {
-              "id": 15,
-              "size": 4184
+              "size": 19961
             },
             {
               "id": 17,
-              "size": 4136
+              "size": 19356
             },
             {
-              "id": 27,
-              "size": 4044
+              "id": 9,
+              "size": 17023
+            },
+            {
+              "id": 11,
+              "size": 8335
+            },
+            {
+              "size": 7432,
+              "export": "planner_finish"
+            },
+            {
+              "size": 7420,
+              "export": "planner_plan"
+            },
+            {
+              "size": 6177,
+              "export": "engine_load_rows"
+            },
+            {
+              "id": 15,
+              "size": 5453
+            },
+            {
+              "size": 5392,
+              "export": "planner_finish_columns"
+            },
+            {
+              "id": 10,
+              "size": 5250
+            },
+            {
+              "id": 13,
+              "size": 4920
+            },
+            {
+              "id": 14,
+              "size": 4882
+            },
+            {
+              "id": 63,
+              "size": 4786
+            },
+            {
+              "size": 4579,
+              "export": "engine_push_columns"
+            },
+            {
+              "id": 12,
+              "size": 4439
+            },
+            {
+              "id": 21,
+              "size": 4358
+            },
+            {
+              "id": 18,
+              "size": 4290
+            },
+            {
+              "id": 16,
+              "size": 4184
             }
           ]
         }
       }
     },
     "xlsx": {
-      "accepted": "2026-11-12",
-      "reason": "First memory scenario (50k rows in five pieces): 56.9 MiB peak, no growth per run; budget 64 MiB.",
+      "accepted": "2026-12-04",
+      "reason": "Budgets and baseline set on purpose after the 0.21.0 to 0.24.1 growth (#646): grid interaction and search suggestions in the elements, grid crates linked into the engine; the stylesheet's comments are no longer embedded (-5.2 KiB elements). Collation and xlsx unchanged in content.",
       "values": {
-        "raw": 672696,
-        "gzip": 299142,
-        "brotli": 246618,
+        "raw": 678830,
+        "gzip": 302009,
+        "brotli": 249252,
         "peak_memory": 59703296,
         "growth_per_run": 0
+      },
+      "contract": {
+        "runner_schema": 1,
+        "warmup_runs": 1,
+        "compression": "gzip-9 brotli-11-w22",
+        "node": "v24.22.1",
+        "artifact_sha256": "de728ec816863f44548d8b7666dd983a7ae46dd2de0278c4551c71432a672ef8"
+      },
+      "scenarios": {
+        "scripts/peakmark/xlsx.mjs": {
+          "sha256": "be7e71d0f595ebe729bb094e7dc41239d3d9d2c6f0b46fe424cdc0126b233935",
+          "repeat": 5,
+          "peak_memory": 59703296,
+          "growth_per_run": 0,
+          "after_instantiate": 1245184,
+          "after_run": [
+            59703296,
+            59703296,
+            59703296,
+            59703296,
+            59703296
+          ]
+        }
+      },
+      "inventory": {
+        "imports": [
+          {
+            "module": "./m_bg.js",
+            "name": "__wbg_Error_92b29b0548f8b746",
+            "kind": "func",
+            "type": "(i32, i32) -> externref"
+          },
+          {
+            "module": "./m_bg.js",
+            "name": "__wbg___wbindgen_is_object_a27215656b807791",
+            "kind": "func",
+            "type": "(externref) -> i32"
+          },
+          {
+            "module": "./m_bg.js",
+            "name": "__wbg___wbindgen_string_get_b0ca35b86a603356",
+            "kind": "func",
+            "type": "(i32, externref) -> ()"
+          },
+          {
+            "module": "./m_bg.js",
+            "name": "__wbg___wbindgen_throw_344f42d3211c4765",
+            "kind": "func",
+            "type": "(i32, i32) -> ()"
+          },
+          {
+            "module": "./m_bg.js",
+            "name": "__wbg_entries_015dc610cd81ede0",
+            "kind": "func",
+            "type": "(externref) -> externref"
+          },
+          {
+            "module": "./m_bg.js",
+            "name": "__wbg_from_13e323c65fc8f464",
+            "kind": "func",
+            "type": "(externref) -> externref"
+          },
+          {
+            "module": "./m_bg.js",
+            "name": "__wbg_getRandomValues_cc7f052a444bb2ce",
+            "kind": "func",
+            "type": "(i32, i32) -> ()"
+          },
+          {
+            "module": "./m_bg.js",
+            "name": "__wbg_get_507a50627bffa49b",
+            "kind": "func",
+            "type": "(externref, i32) -> externref"
+          },
+          {
+            "module": "./m_bg.js",
+            "name": "__wbg_get_unchecked_6e0ad6d2a41b06f6",
+            "kind": "func",
+            "type": "(externref, i32) -> externref"
+          },
+          {
+            "module": "./m_bg.js",
+            "name": "__wbg_instanceof_ArrayBuffer_4480b9e0068a8adb",
+            "kind": "func",
+            "type": "(externref) -> i32"
+          },
+          {
+            "module": "./m_bg.js",
+            "name": "__wbg_instanceof_Uint8Array_309b927aaf7a3fc7",
+            "kind": "func",
+            "type": "(externref) -> i32"
+          },
+          {
+            "module": "./m_bg.js",
+            "name": "__wbg_length_1f0964f4a5e2c6d8",
+            "kind": "func",
+            "type": "(externref) -> i32"
+          },
+          {
+            "module": "./m_bg.js",
+            "name": "__wbg_length_370319915dc99107",
+            "kind": "func",
+            "type": "(externref) -> i32"
+          },
+          {
+            "module": "./m_bg.js",
+            "name": "__wbg_new_cd45aabdf6073e84",
+            "kind": "func",
+            "type": "(externref) -> externref"
+          },
+          {
+            "module": "./m_bg.js",
+            "name": "__wbg_now_86c0d4ba3fa605b8",
+            "kind": "func",
+            "type": "() -> f64"
+          },
+          {
+            "module": "./m_bg.js",
+            "name": "__wbg_prototypesetcall_4770620bbe4688a0",
+            "kind": "func",
+            "type": "(i32, i32, externref) -> ()"
+          },
+          {
+            "module": "./m_bg.js",
+            "name": "__wbindgen_init_externref_table",
+            "kind": "func",
+            "type": "() -> ()"
+          }
+        ],
+        "exports": [
+          {
+            "name": "__abort_handler",
+            "kind": "global",
+            "type": "i32"
+          },
+          {
+            "name": "__externref_table_alloc",
+            "kind": "func",
+            "type": "() -> i32"
+          },
+          {
+            "name": "__externref_table_dealloc",
+            "kind": "func",
+            "type": "(i32) -> ()"
+          },
+          {
+            "name": "__instance_terminated",
+            "kind": "global",
+            "type": "i32"
+          },
+          {
+            "name": "__wbg_xlsxbook_free",
+            "kind": "func",
+            "type": "(i32, i32) -> ()"
+          },
+          {
+            "name": "__wbindgen_exn_store",
+            "kind": "func",
+            "type": "(i32) -> ()"
+          },
+          {
+            "name": "__wbindgen_externrefs",
+            "kind": "table",
+            "type": "externref 1024.."
+          },
+          {
+            "name": "__wbindgen_free",
+            "kind": "func",
+            "type": "(i32, i32, i32) -> ()"
+          },
+          {
+            "name": "__wbindgen_malloc",
+            "kind": "func",
+            "type": "(i32, i32) -> i32"
+          },
+          {
+            "name": "__wbindgen_realloc",
+            "kind": "func",
+            "type": "(i32, i32, i32, i32) -> i32"
+          },
+          {
+            "name": "__wbindgen_start",
+            "kind": "func",
+            "type": "() -> ()"
+          },
+          {
+            "name": "memory",
+            "kind": "memory",
+            "type": "19.."
+          },
+          {
+            "name": "xlsxbook_add",
+            "kind": "func",
+            "type": "(i32, externref) -> (i32, i32)"
+          },
+          {
+            "name": "xlsxbook_finish",
+            "kind": "func",
+            "type": "(i32) -> (i32, i32, i32, i32)"
+          },
+          {
+            "name": "xlsxbook_headers",
+            "kind": "func",
+            "type": "(i32, externref) -> ()"
+          },
+          {
+            "name": "xlsxbook_new",
+            "kind": "func",
+            "type": "(i32, i32) -> (i32, i32, i32)"
+          }
+        ],
+        "tables": [
+          {
+            "name": "#0",
+            "kind": "table",
+            "type": "funcref 333..333"
+          }
+        ],
+        "features": [
+          "bulk_memory",
+          "reference_types",
+          "multi_value",
+          "sign_extension",
+          "saturating_float_to_int"
+        ],
+        "sections": {
+          "code": 544598,
+          "data": 129955,
+          "names": 0,
+          "debug": 0,
+          "custom": 261,
+          "structure": 3972,
+          "overhead": 44
+        },
+        "functions": {
+          "count": 1617,
+          "body_bytes": 542375,
+          "largest": [
+            {
+              "size": 84836,
+              "export": "xlsxbook_finish"
+            },
+            {
+              "id": 17,
+              "size": 11405
+            },
+            {
+              "size": 10611,
+              "export": "xlsxbook_add"
+            },
+            {
+              "id": 20,
+              "size": 10286
+            },
+            {
+              "id": 185,
+              "size": 8983
+            },
+            {
+              "id": 130,
+              "size": 7379
+            },
+            {
+              "id": 19,
+              "size": 5480
+            },
+            {
+              "id": 550,
+              "size": 5367
+            },
+            {
+              "id": 252,
+              "size": 5300
+            },
+            {
+              "id": 355,
+              "size": 5284
+            },
+            {
+              "id": 23,
+              "size": 5253
+            },
+            {
+              "id": 18,
+              "size": 5250
+            },
+            {
+              "id": 22,
+              "size": 4920
+            },
+            {
+              "id": 57,
+              "size": 4888
+            },
+            {
+              "id": 21,
+              "size": 4439
+            },
+            {
+              "id": 44,
+              "size": 4309
+            },
+            {
+              "id": 24,
+              "size": 4184
+            },
+            {
+              "id": 40,
+              "size": 4046
+            },
+            {
+              "id": 231,
+              "size": 3856
+            },
+            {
+              "id": 25,
+              "size": 3825
+            }
+          ]
+        }
       }
     }
   }
