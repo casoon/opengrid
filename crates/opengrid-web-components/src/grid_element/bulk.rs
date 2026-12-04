@@ -77,6 +77,8 @@ pub(super) fn open(host: &HtmlElement, col: usize) {
     }
     caption.set_text_content(Some(&sentence));
     let _ = panel.append_child(&caption);
+    // What every selected row's own list holds (issue #636).
+    let rows: Vec<u64> = runtime.borrow().state.selection().to_vec();
     let Some(editor) = build_editor(
         host,
         &document,
@@ -85,6 +87,7 @@ pub(super) fn open(host: &HtmlElement, col: usize) {
         field.data_type,
         "",
         None,
+        &rows,
     ) else {
         return;
     };

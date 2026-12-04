@@ -36,7 +36,7 @@ instead.
 | `set_provider(host, provider)` | Attaches the data source. `provider.execute(queryJson, mode, { signal })` answers the result as JSON or in the [binary form](#the-binary-result-form) (`Uint8Array`, `ArrayBuffer`), or a Promise of either; the third argument is optional, and so is everything else. |
 | `set_texts(host, texts)` | Overrides any subset of the [texts](#texts); a second call adds to the first, a key left out keeps what it was, and `null` takes them all back to the English defaults. Call it **before** `set_provider` and the component renders the right words from its first paint. |
 | `set_formats(host, formats)` | Per-column display formatting — see [`<opengrid-grid>`](#opengrid-grid). |
-| `set_choices(host, choices)` | Per-column editor choices: `{ customer: ["Alpha", "Beta"] }` turns that column's editor into a type-ahead combobox; an entry may be `{ value, label }`. A list column is edited only with choices — see [Lists](#lists). |
+| `set_choices(host, choices)` | Per-column editor choices: `{ customer: ["Alpha", "Beta"] }` turns that column's editor into a type-ahead combobox; an entry may be `{ value, label }`, or a function `(row, key) => choices` for choices that depend on the row. A list column is edited only with choices — see [Lists](#lists) and [Choices that depend on the row](#choices-that-depend-on-the-row). |
 | `get_view(host)` / `set_view(host, view, options?)` | Reads and applies the whole [view](#the-view) in one step; `options.notice` is said with the result. |
 | `set_columns(host, columns)` | Per-column presentation — see [`<opengrid-grid>`](#opengrid-grid). |
 | `get_query(host)` | The query of the current view, without a window — what an [export](#exporting-the-view) sends. In a [tree](#tree), every node flat (`tree.flat`), with its level and path. |
@@ -193,7 +193,7 @@ connection.disconnect();              // the listeners go; the element keeps its
 
 | Option | Module function |
 |---|---|
-| `provider`, `texts`, `formats`, `choices`, `view` | `set_provider`, `set_texts`, `set_formats`, `set_choices`, `set_view` |
+| `provider`, `texts`, `formats`, `choices`, `view` | `set_provider`, `set_texts`, `set_formats`, `set_choices`, `set_view` — `choices` may hold [row functions](#choices-that-depend-on-the-row); they compare by identity |
 | `defaultView` | `set_view`, once — the uncontrolled form: after that the grid leads |
 | `presentation` | `set_columns` — named apart from the `columns` attribute, which is the projection |
 | `onViewChange`, `onSelectionChange`, `onCellChange` | the [events](#events) of the same names; each callback receives the `detail` (for the view: the view itself) |
@@ -1028,6 +1028,36 @@ Filtering a list column: **contains** (`has`), **contains all** (`has_all`, valu
 commas) and **is empty** (`is_empty`), besides the null checks. It is not sorted, grouped or
 faceted; its only aggregate is `count`. In CSV a list is the JSON array in the cell; see
 [Query semantics](../guides/query-semantics/) for what a list is.
+
+### Choices that depend on the row
+
+An entry of `set_choices` may be a **function** instead of a list: `(row, key) => choices`. The
+editor of a cell calls it for the row being edited. `row` is the record by field name — as
+`set_validators` gets it — and `key` is the row's `row-key` value, as in the events. It returns a list
+of the same forms (strings, numbers, `{ value, label }`). `null` or `undefined` — or a throw — means
+this row has no choices: it behaves as a column without `set_choices`, so a list column has no editor
+for it. A list, by contrast, holds for every row.
+
+```js
+loader.module.set_choices(grid, {
+  // Every class but the row's own.
+  parent: (row) => classes.filter((name) => name !== row.name),
+  // The rooms of the row's building.
+  room: (row) => roomsByBuilding[row.building],
+});
+```
+
+Where no row is known — whether a list column is editable at all — a function counts as having
+choices.
+
+- **Editor:** the combobox, its keys and its ARIA are those of [Lists](#lists), over the row's list.
+  A text outside it is refused under the editor.
+- **Paste:** a value outside the list the page gave the column for its row marks the cell invalid in
+  the preview (`aria-invalid`, with the reason), and the paste is not applied until it is fixed. A
+  column without a list from the page — a lookup alone included — accepts what it can read.
+- **Set for selected rows:** the panel offers the values that are in the list of **every** selected
+  row; with none in common it offers none and refuses a typed value. A selected row without choices
+  asks nothing of the value.
 
 ### Lookup columns
 

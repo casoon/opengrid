@@ -106,6 +106,13 @@ export async function page(): Promise<void> {
 
   module.set_choices(grid, { customer: ["Alpha", "Beta"] });
   module.set_choices(grid, { subjects: [{ value: "m", label: "Maths" }], rooms: [101, 102] });
+  // A function of the row: the record by field name and the `row-key` value.
+  module.set_choices(grid, {
+    parent: (row, key) => (row.id === key ? null : ["5a", { value: "5b", label: "Class 5b" }, 6]),
+    room: (row) => (row.building === "A" ? ["A1", "A2"] : undefined),
+  });
+  // @ts-expect-error — a row function answers a list, not a text
+  module.set_choices(grid, { parent: (row: Record<string, unknown>) => String(row.id) });
 
   // Presentation.
   module.set_columns(grid, {

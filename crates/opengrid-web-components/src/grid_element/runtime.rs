@@ -364,7 +364,7 @@ pub(super) fn column_edits(
         .iter()
         .enumerate()
         .map(|(col, field)| {
-            let pickless = field.data_type.is_list() && combo::choices_of(host, col).is_none();
+            let pickless = field.data_type.is_list() && !combo::has_choices(host, col, None);
             ColumnEdit::of(
                 readonly_column(host, field),
                 styles.editable(field.name.as_str()) && !pickless,

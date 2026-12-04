@@ -951,8 +951,21 @@ export type Formats = Record<string, Format>;
 /** One choice: a value, or a `{ value, label }` pair — the label is shown, the value is stored. */
 export type Choice = string | number | { value: string | number; label?: string };
 
-/** The choices of each column; a list column is edited only with them (issue #185). */
-export type Choices = Record<string, Choice[]>;
+/**
+ * The choices of a column that depend on the row: called with the record being
+ * edited (field name to value) and its `row-key` value. `null` or `undefined`
+ * (or a throw) means this row has no choices (issue #636).
+ */
+export type RowChoices = (
+  row: Record<string, unknown>,
+  key: unknown,
+) => Choice[] | null | undefined;
+
+/**
+ * The choices of each column — one list, or a function of the row; a list column
+ * is edited only with them (issues #185, #636).
+ */
+export type Choices = Record<string, Choice[] | RowChoices>;
 
 // ---------------------------------------------------------------------------
 // The view

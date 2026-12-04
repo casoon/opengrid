@@ -13,27 +13,50 @@
 
 use super::*;
 
+use crate::choices::{self, Choice};
 use crate::texts::GridTexts;
 use opengrid_grid::{Finding, Level};
 
-/// One choice: what is stored, and what is shown.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) struct Choice {
-    pub value: String,
-    pub label: String,
-}
-
 const LISTBOX_ID: &str = "og-listbox";
 
-/// The choices of column `col`: what the page gave `set_choices`, or — for a
-/// lookup column without any — the keys of its map under their labels
-/// (issue #326). A choice of a lookup column that has no label of its own is
-/// named by the map's.
-pub(super) fn choices_of(host: &HtmlElement, col: usize) -> Option<Vec<Choice>> {
+/// What a function of `set_choices` is called with: the row as the validators
+/// get it — a record by field name — and its `row-key` value (issue #636).
+pub(super) struct RowArgs {
+    pub(super) row: JsValue,
+    pub(super) key: JsValue,
+}
+
+/// The arguments for the function of the row `row`.
+pub(super) fn row_args(host: &HtmlElement, state: &GridState, row: u64) -> RowArgs {
+    RowArgs {
+        row: validate::row_object(state, row).into(),
+        key: row_key_js(host, state, row).unwrap_or(JsValue::UNDEFINED),
+    }
+}
+
+/// What the page gave a column with `set_choices`.
+enum Entry {
+    /// One list for every row.
+    Fixed(Vec<Choice>),
+    /// A function of the row.
+    PerRow(js_sys::Function),
+}
+
+/// The choices of column `col` in the row `row` — the same list for every row
+/// when the page gave a list, what its function says of the row when it gave
+/// one (none without `row`: that is [`has_choices`]'s question) — or, for a
+/// lookup column without any, the keys of its map under their labels (issue
+/// #326). A choice of a lookup column that has no label of its own is named by
+/// the map's.
+pub(super) fn choices_of(
+    host: &HtmlElement,
+    col: usize,
+    row: Option<&RowArgs>,
+) -> Option<Vec<Choice>> {
     let name = columns_of(host).get(col)?.clone();
     let styles = presentation::styles(host);
     let lookup = styles.lookup(&name);
-    match (page_choices(host, &name), lookup) {
+    match (page_choices(host, &name, row), lookup) {
         (Some(mut choices), Some(lookup)) => {
             for choice in &mut choices {
                 if choice.label == choice.value
@@ -58,12 +81,93 @@ pub(super) fn choices_of(host: &HtmlElement, col: usize) -> Option<Vec<Choice>> 
     }
 }
 
-/// The choices the page gave column `name` with `set_choices`: strings,
-/// numbers or `{ value, label }` pairs.
-fn page_choices(host: &HtmlElement, name: &str) -> Option<Vec<Choice>> {
+/// The list the page gave column `name` for the row: its list, or its function's
+/// answer.
+fn page_choices(host: &HtmlElement, name: &str, row: Option<&RowArgs>) -> Option<Vec<Choice>> {
+    match page_entry(host, name)? {
+        Entry::Fixed(choices) => Some(choices),
+        Entry::PerRow(function) => call_for_row(&function, row?),
+    }
+}
+
+/// The first text of `value` that the list the page gave column `col` does not
+/// hold for the row — what a paste refuses (issue #636). A column the page gave
+/// no list, and a NULL, refuse nothing; a list column is asked of each pick.
+pub(super) fn refused_by_page(
+    host: &HtmlElement,
+    col: usize,
+    row: &RowArgs,
+    value: &Value,
+) -> Option<String> {
+    let name = columns_of(host).get(col)?.clone();
+    let choices = page_choices(host, &name, Some(row))?;
+    let texts: Vec<String> = match value {
+        Value::Null => return None,
+        Value::List(items) => items.iter().map(crate::formats::plain_text).collect(),
+        other => vec![crate::formats::plain_text(other)],
+    };
+    choices::first_outside(&choices, texts.iter().map(String::as_str)).map(str::to_owned)
+}
+
+/// Whether column `col` has choices: where no row is known, a function counts
+/// as having them — it is asked once a row is.
+pub(super) fn has_choices(host: &HtmlElement, col: usize, row: Option<&RowArgs>) -> bool {
+    if row.is_none()
+        && let Some(name) = columns_of(host).get(col)
+        && matches!(page_entry(host, name), Some(Entry::PerRow(_)))
+    {
+        return true;
+    }
+    choices_of(host, col, row).is_some()
+}
+
+/// What the editor of column `col` offers for `rows`: the row's own list, and
+/// for several rows what every one of their lists holds (issue #636). A row
+/// without choices asks nothing of the value; none at all means no combobox.
+pub(super) fn choices_for_rows(
+    host: &HtmlElement,
+    runtime: &Rc<RefCell<GridRuntime>>,
+    col: usize,
+    rows: &[u64],
+) -> Option<Vec<Choice>> {
+    if rows.is_empty() {
+        return choices_of(host, col, None);
+    }
+    let lists: Vec<Vec<Choice>> = rows
+        .iter()
+        .filter_map(|row| {
+            let args = row_args(host, &runtime.borrow().state, *row);
+            choices_of(host, col, Some(&args))
+        })
+        .collect();
+    match lists.len() {
+        0 => None,
+        1 => lists.into_iter().next(),
+        _ => Some(choices::intersection(&lists)),
+    }
+}
+
+/// The page's entry for column `name`; an empty list is none.
+fn page_entry(host: &HtmlElement, name: &str) -> Option<Entry> {
     let all = js_sys::Reflect::get(host.as_ref(), &JsValue::from_str(CHOICES_KEY)).ok()?;
-    let list = js_sys::Reflect::get(&all, &JsValue::from_str(name)).ok()?;
-    let array = list.dyn_into::<js_sys::Array>().ok()?;
+    let entry = js_sys::Reflect::get(&all, &JsValue::from_str(name)).ok()?;
+    if let Some(function) = entry.dyn_ref::<js_sys::Function>() {
+        return Some(Entry::PerRow(function.clone()));
+    }
+    page_list(&entry).map(Entry::Fixed)
+}
+
+/// What the page's function says of one row. `null`, `undefined`, a throw or
+/// anything but a list is no choices.
+fn call_for_row(function: &js_sys::Function, row: &RowArgs) -> Option<Vec<Choice>> {
+    let answer = function.call2(&JsValue::NULL, &row.row, &row.key).ok()?;
+    page_list(&answer)
+}
+
+/// A list of strings, numbers or `{ value, label }` pairs; none when it is not
+/// one or holds no choice.
+fn page_list(list: &JsValue) -> Option<Vec<Choice>> {
+    let array = list.dyn_ref::<js_sys::Array>()?;
     let text = |item: &JsValue| {
         item.as_string()
             .or_else(|| item.as_f64().map(|number| number.to_string()))
@@ -72,18 +176,13 @@ fn page_choices(host: &HtmlElement, name: &str) -> Option<Vec<Choice>> {
         .iter()
         .filter_map(|item| {
             if let Some(value) = text(&item) {
-                return Some(Choice {
-                    label: value.clone(),
-                    value,
-                });
+                return Some(Choice::new(value, None));
             }
             let value = text(&js_sys::Reflect::get(&item, &JsValue::from_str("value")).ok()?)?;
             let label = js_sys::Reflect::get(&item, &JsValue::from_str("label"))
                 .ok()
-                .and_then(|label| label.as_string())
-                .filter(|label| !label.is_empty())
-                .unwrap_or_else(|| value.clone());
-            Some(Choice { value, label })
+                .and_then(|label| label.as_string());
+            Some(Choice::new(value, label))
         })
         .collect();
     (!options.is_empty()).then_some(options)
@@ -131,6 +230,7 @@ fn picks_of(current: &str) -> Vec<String> {
 
 /// Builds the editor of column `col`. `current` is the value as text: the
 /// choice's value for one pick, the JSON array for a list (empty for NULL).
+#[allow(clippy::too_many_arguments)]
 pub(super) fn build(
     host: &HtmlElement,
     document: &web_sys::Document,
@@ -139,8 +239,9 @@ pub(super) fn build(
     data_type: DataType,
     current: &str,
     typed: Option<&str>,
+    rows: &[u64],
 ) -> Option<Element> {
-    let choices = choices_of(host, col)?;
+    let choices = choices_for_rows(host, &runtime(host)?, col, rows)?;
     let list = data_type.is_list();
     let texts = texts(host);
     let make = |tag: &str| document.create_element(tag).ok();
@@ -737,7 +838,8 @@ pub(super) fn draw_cell(host: &HtmlElement, cell: &Element, at: CellRef) {
     let Some(document) = host.owner_document() else {
         return;
     };
-    let choices = choices_of(host, at.col).unwrap_or_default();
+    let args = row_args(host, &runtime.borrow().state, at.row);
+    let choices = choices_of(host, at.col, Some(&args)).unwrap_or_default();
     let Ok(list) = document.create_element("span") else {
         return;
     };

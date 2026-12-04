@@ -6,7 +6,7 @@
   too; everything else goes to one `connect` from `@casoon/opengrid`:
 
   - One effect reads every option — objects through `$state.snapshot`, so a
-    change inside a `$state` object counts (for `formats` and `validators`,
+    change inside a `$state` object counts (for `formats`, `choices` and `validators`,
     the functions in them keep their identity) — and passes on what is set now or was set last time:
     a prop taken away is reset, one never given is left alone (the same rule
     as the React adapter).
@@ -72,7 +72,7 @@
       texts: $state.snapshot(texts),
       formats: formats && snapshotKeepingFunctions(formats),
       presentation: $state.snapshot(presentation),
-      choices: $state.snapshot(choices),
+      choices: choices && snapshotKeepingFunctions(choices),
       actions: $state.snapshot(actions),
       cellActions: $state.snapshot(cellActions),
       toolbarItems: $state.snapshot(toolbarItems),

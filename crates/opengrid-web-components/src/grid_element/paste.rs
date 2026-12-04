@@ -228,6 +228,8 @@ async fn prepare(host: &HtmlElement, anchor: CellRef, rows: Vec<Vec<String>>) {
         let mut line: Vec<(String, Option<Problem>)> = Vec::new();
         let mut values: Vec<Value> = vec![Value::Null; width];
         let mut cut = 0;
+        // The cells that were read: their place in `line`, their column, value.
+        let mut parsed: Vec<(usize, usize, Value)> = Vec::new();
         if is_new && !add_row {
             pending.cut_off += cells.len();
             continue;
@@ -270,6 +272,7 @@ async fn prepare(host: &HtmlElement, anchor: CellRef, rows: Vec<Vec<String>>) {
             let scale = number::scale_of(host, field.name.as_str());
             match parse_cell_scaled(read, field.data_type, field.nullable, scale, &notation) {
                 Some(value) => {
+                    parsed.push((line.len(), col, value.clone()));
                     if is_new {
                         values[col] = value;
                     } else {
@@ -311,6 +314,60 @@ async fn prepare(host: &HtmlElement, anchor: CellRef, rows: Vec<Vec<String>>) {
             }
         }
         pending.cut_off += cut;
+        // A value outside the list the page gave the column for this row is
+        // invalid, as a typed one is refused (issue #636). The row the function
+        // is asked of is the record as it stands; a new row, as it is pasted.
+        if !parsed.is_empty() {
+            let at = (row - first) as usize;
+            let (names, held): (Vec<&str>, Vec<Value>) = match (&existing, is_new) {
+                (Some(result), false) => (
+                    result
+                        .schema
+                        .fields()
+                        .iter()
+                        .map(|field| field.name.as_str())
+                        .collect(),
+                    result
+                        .columns
+                        .iter()
+                        .map(|column| column.get(at).cloned().unwrap_or(Value::Null))
+                        .collect(),
+                ),
+                _ => (
+                    schema
+                        .fields()
+                        .iter()
+                        .map(|field| field.name.as_str())
+                        .collect(),
+                    values.clone(),
+                ),
+            };
+            let record = js_sys::Object::new();
+            for (name, value) in names.iter().zip(&held) {
+                let _ = js_sys::Reflect::set(
+                    &record,
+                    &JsValue::from_str(name),
+                    &to_js(&opengrid_json::ToJson::to_json(value)),
+                );
+            }
+            let key = (!is_new)
+                .then(|| {
+                    let held_key = key_column.and_then(|key_col| held.get(key_col))?;
+                    Some(to_js(&opengrid_json::ToJson::to_json(held_key)))
+                })
+                .flatten()
+                .unwrap_or(JsValue::UNDEFINED);
+            let args = combo::RowArgs {
+                row: record.into(),
+                key,
+            };
+            for (place, col, value) in &parsed {
+                if let Some(text) = combo::refused_by_page(host, *col, &args, value) {
+                    pending.unreadable += 1;
+                    line[*place].1 = Some((texts.choice_refused(&text), true));
+                }
+            }
+        }
         if is_new {
             // A required column the block did not reach is missing too.
             for (col, field) in schema.fields().iter().enumerate() {

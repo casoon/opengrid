@@ -25,10 +25,12 @@ Two things belong in every release entry and are easy to leave out:
 
 ### Added
 
+- **Grid:** `set_choices` takes a function `(row, key) => choices` per column for choices that depend on the row; the editor, a paste and *Set for selected rows* use the row's own list. See [Choices that depend on the row](https://casoon.github.io/opengrid/docs/api/#choices-that-depend-on-the-row) ([#636](https://github.com/casoon/opengrid/issues/636)).
 - **Grid:** the attribute `filter-case-sensitive` (adapters `filterCaseSensitive`) and the column option `caseSensitive` in `set_columns`, which leads over it in either direction, for `utf8` columns; a lookup column and a table refuse it
 
 ### Changed
 
+- **Grid:** a paste into a column the page gave choices marks a value outside them invalid, as typing it is refused; it was applied ([#636](https://github.com/casoon/opengrid/issues/636)).
 - **Pages:** the project site uses the current shared theme (0.22.1).
 - **Pages:** the *Demos* header entry links the demo site directly instead of a `/demo/` page that redirected there.
 

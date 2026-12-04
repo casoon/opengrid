@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>opengrid row choices fixture</title>
+    <style>
+      opengrid-grid {
+        display: block;
+        height: 320px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>opengrid row choices fixture</h1>
+      <opengrid-grid
+        label="Classes"
+        datasource="classes"
+        columns="id,name,parent,building,room,tags"
+        window-size="12"
+        row-key="id"
+        selection
+        column-menu
+      ></opengrid-grid>
+    </main>
+    <script type="module">
+      // Issue #636: choices that depend on the row. `parent` offers every class
+      // but the row's own; `room` the rooms of the row's building (building B
+      // names its rooms with labels); `tags` only for building A — a row of B
+      // has no choices at all. The events and the arguments are recorded.
+      import { loadOpengrid, createLocalProvider } from "/packages/opengrid/loader.js";
+      import init, { Engine } from "/examples/engine-demo/pkg/opengrid_wasm.js";
+
+      window.__changes = [];
+      window.__pasted = [];
+      window.__bulk = [];
+      window.__asked = [];
+      document.addEventListener("opengrid-cell-change", (event) => window.__changes.push(event.detail));
+      document.addEventListener("opengrid-paste", (event) => window.__pasted.push(event.detail));
+      document.addEventListener("opengrid-bulk-change", (event) => window.__bulk.push(event.detail));
+
+      await init();
+      const schema = JSON.stringify({
+        fields: [
+          { name: "id", type: "int64", nullable: false },
+          { name: "name", type: "utf8", nullable: false },
+          { name: "parent", type: "utf8", nullable: true },
+          { name: "building", type: "utf8", nullable: false },
+          { name: "room", type: "utf8", nullable: true },
+          { name: "tags", type: "list<utf8>", nullable: true },
+        ],
+      });
+      const rows = [
+        { id: 1, name: "5a", parent: null, building: "A", room: null, tags: null },
+        { id: 2, name: "5b", parent: null, building: "A", room: null, tags: null },
+        { id: 3, name: "6a", parent: null, building: "B", room: null, tags: null },
+        { id: 4, name: "6b", parent: null, building: "B", room: null, tags: null },
+      ];
+      const names = rows.map((row) => row.name);
+      const provider = createLocalProvider(new Engine());
+      await provider.loadRows("classes", rows, schema);
+      const loader = await loadOpengrid();
+      const host = document.querySelector("opengrid-grid");
+      loader.module.set_choices(host, {
+        parent: (row, key) => {
+          window.__asked.push({ key, name: row.name });
+          return names.filter((name) => name !== row.name);
+        },
+        room: (row) =>
+          row.building === "A"
+            ? ["A1", "A2"]
+            : [{ value: "B1", label: "Room B1" }, "B2"],
+        tags: (row) => (row.building === "A" ? ["x", "y", "z"] : null),
+      });
+      window.__module = loader.module;
+      window.__host = host;
+      loader.module.set_provider(host, provider);
+      window.__ready = true;
+    </script>
+  </body>
+</html>

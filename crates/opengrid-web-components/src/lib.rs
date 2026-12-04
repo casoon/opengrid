@@ -41,6 +41,8 @@
 #[cfg(test)]
 mod api;
 #[cfg(feature = "grid")]
+pub(crate) mod choices;
+#[cfg(feature = "grid")]
 pub(crate) mod column_menu;
 #[cfg(feature = "grid")]
 pub(crate) mod columns;
