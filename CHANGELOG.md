@@ -19,6 +19,10 @@ Two things belong in every release entry and are easy to leave out:
 
 ## [Unreleased]
 
+### Fixed
+
+- **Types:** `FilterOperator` includes `icontains` and `istarts_with`, so `texts.operators` can label the operators a new text filter starts with, and a filter or view condition can carry them as `op` ([#640](https://github.com/casoon/opengrid/issues/640)).
+
 ## [0.24.0] - 2026-12-04
 
 Not yet verified by a screen reader: no pass with assistive technology has been recorded for this
