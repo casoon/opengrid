@@ -60,18 +60,62 @@ fn update_search(host: &HtmlElement, root: &ShadowRoot) {
 
     list.set_inner_html("");
     let _ = input.remove_attribute("aria-activedescendant");
-    let offered = crate::search::suggestions(&value, &texts.query_and, &texts.query_or, &columns);
     let Some(document) = web_sys::window().and_then(|window| window.document()) else {
         return;
     };
     let schema = runtime(host).map(|runtime| runtime.borrow().state.schema().clone());
-    for (index, column) in offered.iter().enumerate() {
+    let offered = schema.as_ref().map_or_else(Vec::new, |schema| {
+        let (lookups, ignore_case) = typing_columns(host, schema);
+        crate::search::suggestions(
+            &value,
+            &texts.query_and,
+            Some(&texts.query_or),
+            &crate::search::Columns {
+                schema,
+                shown: &columns,
+                lookups: &lookups,
+                ignore_case: &ignore_case,
+            },
+        )
+    });
+    for (index, suggestion) in offered.iter().enumerate() {
         let Ok(option) = document.create_element("li") else {
             continue;
         };
         let _ = option.set_attribute("role", "option");
         let _ = option.set_attribute("id", &format!("og-search-option-{index}"));
         let _ = option.set_attribute("aria-selected", "false");
+        let _ = option.set_attribute("data-suggestion", &suggestion.text);
+        let column = &suggestion.text;
+        let kind = match suggestion.kind {
+            crate::search::Kind::Column => "column",
+            crate::search::Kind::Operator => "operator",
+            crate::search::Kind::Join => "join",
+        };
+        let _ = option.set_attribute("data-kind", kind);
+        if suggestion.kind == crate::search::Kind::Operator {
+            // The sign and what it means: the sign is what is typed, the words
+            // are ours, so they carry our language (F8).
+            option.set_text_content(Some(&suggestion.text));
+            if let Ok(meaning) = document.create_element("span") {
+                if !texts.lang.trim().is_empty() {
+                    let _ = meaning.set_attribute("lang", &texts.lang);
+                }
+                meaning.set_text_content(Some(&format!(
+                    " {}",
+                    texts.query_operator(&suggestion.text)
+                )));
+                let _ = option.append_child(&meaning);
+            }
+            let _ = list.append_child(&option);
+            continue;
+        }
+        if suggestion.kind == crate::search::Kind::Join {
+            // The page's own word.
+            option.set_text_content(Some(&suggestion.text));
+            let _ = list.append_child(&option);
+            continue;
+        }
         let _ = option.set_attribute("data-column", column);
         // The title reads; the field name is what the expression takes, so a
         // titled column shows both (issue #66).
@@ -196,14 +240,36 @@ pub(super) fn on_search_key(host: &HtmlElement, event: &KeyboardEvent, target: &
     }
 }
 
-/// Puts a suggested column into the field, followed by a space, and keeps the
-/// focus there — the next thing to type is the operator.
+/// The columns that are compared by their key, and those whose `~` and `^`
+/// ignore case: what an expression's operators depend on besides the type.
+fn typing_columns(
+    host: &HtmlElement,
+    schema: &opengrid_types::Schema,
+) -> (Vec<String>, Vec<String>) {
+    let styles = presentation::styles(host);
+    let lookups = columns_of(host)
+        .into_iter()
+        .filter(|name| styles.lookup(name).is_some())
+        .collect();
+    // `~` and `^` ignore case wherever the text column's filters do
+    // (issue #625).
+    (lookups, text_columns(host, schema, false))
+}
+
+/// Puts the suggested column, operator or joining word into the field,
+/// followed by a space, and keeps the focus there — the next thing to type is
+/// what follows it.
 pub(super) fn take_suggestion(host: &HtmlElement, option: &Element) {
     let Some(root) = host.shadow_root() else {
         return;
     };
-    let Some(column) = option.get_attribute("data-column") else {
+    let Some(text) = option.get_attribute("data-suggestion") else {
         return;
+    };
+    let kind = match option.get_attribute("data-kind").as_deref() {
+        Some("operator") => crate::search::Kind::Operator,
+        Some("join") => crate::search::Kind::Join,
+        _ => crate::search::Kind::Column,
     };
     let Some((input, _, _)) = search_parts(&root) else {
         return;
@@ -212,8 +278,8 @@ pub(super) fn take_suggestion(host: &HtmlElement, option: &Element) {
     input.set_value(&crate::search::complete(
         &input.value(),
         &texts.query_and,
-        &texts.query_or,
-        &column,
+        Some(&texts.query_or),
+        &crate::search::Suggestion { kind, text },
     ));
     update_search(host, &root);
     let _ = input.focus();
@@ -244,19 +310,12 @@ fn apply_search(host: &HtmlElement) {
     if crate::search::looks_like_query(&value) {
         let schema = runtime.borrow().state.schema().clone();
         let styles = presentation::styles(host);
-        let lookups: Vec<String> = columns
-            .iter()
-            .filter(|name| styles.lookup(name).is_some())
-            .cloned()
-            .collect();
+        let (lookups, ignore_case) = typing_columns(host, &schema);
         // A scaled column's value is written as the scaled number (issue #537).
         let scales: Vec<(String, u8)> = columns
             .iter()
             .filter_map(|name| Some((name.clone(), styles.scale(name)?)))
             .collect();
-        // `~` and `^` ignore case wherever the text column's filters do
-        // (issue #625).
-        let ignore_case: Vec<String> = text_columns(host, &schema, false);
         let typing = crate::search::Typing {
             scales: &scales,
             notation: paste::notation_of(host),

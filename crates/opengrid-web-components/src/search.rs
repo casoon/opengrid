@@ -133,6 +133,30 @@ fn head(text: &str) -> Option<(&str, &'static str, usize)> {
     Some((column, *symbol, text.len() - rest.len() + symbol.len()))
 }
 
+/// The wire token of an operator symbol. `~` and `^` follow the column's case
+/// (issue #625): they ignore it unless the page asked for the capitals to
+/// count.
+fn token_of(symbol: &str, ignore_case: bool) -> &'static str {
+    let token = OPERATORS
+        .iter()
+        .find(|(candidate, _)| *candidate == symbol)
+        .map_or("eq", |(_, token)| *token);
+    if !ignore_case {
+        return token;
+    }
+    match token {
+        "contains" => "icontains",
+        "starts_with" => "istarts_with",
+        other => other,
+    }
+}
+
+/// Whether a column of this type — a lookup compares its key — takes the
+/// operator with this wire token in an expression.
+fn takes(data_type: DataType, lookup: bool, token: &str) -> bool {
+    crate::grid::operators_of(data_type, true, lookup, false).contains(&token)
+}
+
 /// The joining words, lower-cased, each with whether it is an `or`: the
 /// page's translations and the English ones — both are accepted, so an
 /// English habit still works on a German page.
@@ -289,24 +313,11 @@ impl<'a> Parser<'a> {
         if value.is_empty() {
             return Err(Problem::MissingValue(column.to_owned()));
         }
-        let token = OPERATORS
-            .iter()
-            .find(|(candidate, _)| *candidate == symbol)
-            .map_or("eq", |(_, token)| *token);
-        // `~` and `^` follow the column's case (issue #625): they ignore it
-        // unless the page asked for the capitals to count.
-        let token = if self.typing.ignore_case.iter().any(|name| name == column) {
-            match token {
-                "contains" => "icontains",
-                "starts_with" => "istarts_with",
-                other => other,
-            }
-        } else {
-            token
-        };
+        let ignore_case = self.typing.ignore_case.iter().any(|name| name == column);
+        let token = token_of(symbol, ignore_case);
         let op = FilterOp::parse(token).filter(|_| {
             let lookup = self.lookups.iter().any(|name| name == column);
-            crate::grid::operators_of(field.data_type, true, lookup, false).contains(&token)
+            takes(field.data_type, lookup, token)
         });
         let Some(op) = op else {
             return Err(Problem::WrongOperator {
@@ -472,40 +483,243 @@ pub fn parse_typed(
     Ok(Parsed::Row(entries))
 }
 
-/// The word being typed: what follows the last joining word and the
-/// parentheses opened after it.
-fn last_word<'a>(input: &'a str, and_word: &str, or_word: &str) -> &'a str {
-    let joins = joins(and_word, Some(or_word));
-    let mut from = 0;
-    for (at, c) in input.char_indices() {
-        if c.is_whitespace()
-            && let Some((_, length)) = join_at(input, at + c.len_utf8(), &joins)
-        {
-            from = at + c.len_utf8() + length;
-        }
-    }
-    unopened(&input[from..])
+/// What the input asks for next, read as a state: a column, then an operator,
+/// then a value, then a joining word — and after that a column again. The text
+/// is what has been typed of the next word.
+#[derive(Debug, PartialEq, Eq)]
+enum Next<'a> {
+    /// Part of a column name; empty where a clause begins.
+    Column(&'a str),
+    /// A column and whitespace after it: the operator is next.
+    Operator(&'a str),
+    /// A complete condition: the start of a joining word, possibly nothing.
+    Join(&'a str),
+    /// A value being typed, or input that is no expression.
+    Nothing,
 }
 
-/// The columns to offer while the last clause is still a bare word — a prefix
-/// of a shown column and nothing after it yet.
-pub fn suggestions(input: &str, and_word: &str, or_word: &str, columns: &[String]) -> Vec<String> {
-    let last = last_word(input, and_word, or_word);
-    if last.is_empty() || !last.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
-        return Vec::new();
+/// Reads the input to its end and says what comes next.
+///
+/// It reads a value as the parser does — in quotes it is taken whole,
+/// parentheses that pair up inside it are its own, a joining word ends it — so
+/// a joining word inside a quoted value is part of the value.
+fn next<'a>(input: &'a str, joins: &[(String, bool)]) -> Next<'a> {
+    let mut at = 0;
+    let mut depth = 0usize;
+    loop {
+        // A clause: parentheses opened, a column, an operator, a value.
+        let rest = input[at..].trim_start_matches(|c: char| c == '(' || c.is_whitespace());
+        let from = input.len() - rest.len();
+        depth += input[at..from].matches('(').count();
+        let word = rest
+            .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+            .unwrap_or(rest.len());
+        if word == 0 {
+            return if rest.is_empty() {
+                Next::Column("")
+            } else {
+                Next::Nothing
+            };
+        }
+        let column = &rest[..word];
+        let after_column = &rest[word..];
+        if after_column.is_empty() {
+            return Next::Column(column);
+        }
+        let operator = after_column.trim_start();
+        if operator.is_empty() {
+            return Next::Operator(column);
+        }
+        let Some((symbol, _)) = OPERATORS
+            .iter()
+            .find(|(symbol, _)| operator.starts_with(symbol))
+        else {
+            return Next::Nothing;
+        };
+        let value = operator[symbol.len()..].trim_start();
+        let from = input.len() - value.len();
+
+        at = if let Some(quoted) = value.strip_prefix('"') {
+            match quoted.find('"') {
+                Some(length) => from + length + 2,
+                // A quote not yet closed: still the value.
+                None => return Next::Nothing,
+            }
+        } else {
+            let mut open = 0usize;
+            let mut end = None;
+            for (offset, c) in value.char_indices() {
+                match c {
+                    '(' => open += 1,
+                    ')' if open > 0 => open -= 1,
+                    ')' => {
+                        end = Some(from + offset);
+                        break;
+                    }
+                    c if c.is_whitespace()
+                        && join_at(input, from + offset + c.len_utf8(), joins).is_some() =>
+                    {
+                        end = Some(from + offset);
+                        break;
+                    }
+                    _ => {}
+                }
+            }
+            if let Some(end) = end {
+                end
+            } else {
+                // The value runs to the end. A joining word can be begun after
+                // a word of it, once whitespace stands before it — and not
+                // inside a parenthesis, nor on a value not yet begun.
+                let tail = value.trim_end();
+                let last = tail.rsplit(char::is_whitespace).next().unwrap_or("");
+                return if open > 0 || tail.is_empty() {
+                    Next::Nothing
+                } else if value.len() > tail.len() {
+                    Next::Join("")
+                } else if last.len() < tail.len() && last.chars().all(char::is_alphanumeric) {
+                    Next::Join(last)
+                } else {
+                    Next::Nothing
+                };
+            }
+        };
+
+        // After the value: parentheses closed, then a joining word.
+        loop {
+            let rest = input[at..].trim_start();
+            let skipped = input.len() - at - rest.len();
+            if let Some(more) = rest.strip_prefix(')') {
+                if depth == 0 {
+                    return Next::Nothing;
+                }
+                depth -= 1;
+                at = input.len() - more.len();
+                continue;
+            }
+            if rest.is_empty() {
+                return Next::Join("");
+            }
+            if let Some((_, length)) = join_at(input, at + skipped, joins) {
+                at += skipped + length;
+                break;
+            }
+            return if skipped > 0 && rest.chars().all(char::is_alphanumeric) {
+                Next::Join(rest)
+            } else {
+                Next::Nothing
+            };
+        }
     }
-    columns
-        .iter()
-        .filter(|name| name.starts_with(last) && name.as_str() != last)
-        .cloned()
+}
+
+/// What is offered: a column, an operator or a joining word.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    Column,
+    Operator,
+    Join,
+}
+
+/// One suggestion: the text that taking it puts into the input.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Suggestion {
+    pub kind: Kind,
+    pub text: String,
+}
+
+/// The operators in the order they are offered, as a reader types them.
+const OFFERED: [&str; 8] = ["=", "\u{2260}", ">", "\u{2265}", "<", "\u{2264}", "~", "^"];
+
+/// What the suggestions need to know of the columns.
+pub struct Columns<'a> {
+    pub schema: &'a Schema,
+    /// The columns shown, by name.
+    pub shown: &'a [String],
+    /// As for [`parse_for`]: a lookup column takes `=` and `≠` only.
+    pub lookups: &'a [String],
+    /// As for [`Typing::ignore_case`].
+    pub ignore_case: &'a [String],
+}
+
+/// What the input can be continued with.
+///
+/// * a bare word where a clause begins — the shown columns it is the start of;
+/// * a complete column and whitespace — the operators its type takes, by the
+///   parser's own rule (a bool takes `=` and `≠`, a lookup column too);
+/// * a complete condition and whitespace, or a word begun after it — the
+///   joining words of the page: `and`, and `or` when `or_word` is given.
+///
+/// A value being typed gets nothing: its suggestions are a step of their own.
+pub fn suggestions(
+    input: &str,
+    and_word: &str,
+    or_word: Option<&str>,
+    columns: &Columns,
+) -> Vec<Suggestion> {
+    let mut offered = Vec::new();
+    match next(input, &joins(and_word, or_word)) {
+        Next::Column(last) if !last.is_empty() => offered.extend(
+            columns
+                .shown
+                .iter()
+                .filter(|name| name.starts_with(last) && name.as_str() != last)
+                .map(|name| (Kind::Column, name.clone())),
+        ),
+        Next::Operator(column) => {
+            if let Some(field) = columns.schema.field(column) {
+                let lookup = columns.lookups.iter().any(|name| name == column);
+                let ignore_case = columns.ignore_case.iter().any(|name| name == column);
+                offered.extend(
+                    OFFERED
+                        .iter()
+                        .filter(|symbol| {
+                            takes(field.data_type, lookup, token_of(symbol, ignore_case))
+                        })
+                        .map(|symbol| (Kind::Operator, (*symbol).to_owned())),
+                );
+            }
+        }
+        Next::Join(last) => {
+            let last = last.to_lowercase();
+            offered.extend(
+                [Some(and_word), or_word]
+                    .into_iter()
+                    .flatten()
+                    .map(str::trim)
+                    .filter(|word| !word.is_empty())
+                    .filter(|word| {
+                        let word = word.to_lowercase();
+                        word.starts_with(&last) && word != last
+                    })
+                    .map(|word| (Kind::Join, word.to_owned())),
+            );
+        }
+        _ => {}
+    }
+    offered
+        .into_iter()
+        .map(|(kind, text)| Suggestion { kind, text })
         .collect()
 }
 
-/// The input with its last bare word replaced by `column` and a space — what
-/// taking a suggestion does.
-pub fn complete(input: &str, and_word: &str, or_word: &str, column: &str) -> String {
-    let keep = input.len() - last_word(input, and_word, or_word).len();
-    format!("{}{column} ", &input[..keep])
+/// The input with what was begun of the next word replaced by `suggestion` and
+/// a space — what taking a suggestion does. Where nothing was begun the word
+/// is set apart from what came before by a space.
+pub fn complete(
+    input: &str,
+    and_word: &str,
+    or_word: Option<&str>,
+    suggestion: &Suggestion,
+) -> String {
+    let (keep, separator) = match next(input, &joins(and_word, or_word)) {
+        Next::Column(last) | Next::Join(last) if !last.is_empty() => {
+            (&input[..input.len() - last.len()], "")
+        }
+        _ if input.is_empty() || input.ends_with(char::is_whitespace) => (input, ""),
+        _ => (input, " "),
+    };
+    format!("{keep}{separator}{} ", suggestion.text)
 }
 
 /// Free text as a filter: `contains` on every shown text column, or-ed.
@@ -551,11 +765,12 @@ mod tests {
             Field::new(FieldName::new("country").unwrap(), DataType::Utf8),
             Field::new(FieldName::new("amount").unwrap(), DataType::Int64),
             Field::new(FieldName::new("ordered_on").unwrap(), DataType::Date),
+            Field::new(FieldName::new("active").unwrap(), DataType::Bool),
         ])
     }
 
     fn columns() -> Vec<String> {
-        ["customer", "country", "amount", "ordered_on"]
+        ["customer", "country", "amount", "ordered_on", "active"]
             .iter()
             .map(|name| (*name).to_owned())
             .collect()
@@ -984,25 +1199,280 @@ mod tests {
         assert!(!looks_like_query("(Alpha)"));
     }
 
+    /// What is offered for `input`, as `kind:text`, on a page with the words
+    /// `und`/`oder`; `lookups` are compared by their key.
+    fn offered_with(input: &str, lookups: &[String], ignore_case: &[String]) -> Vec<String> {
+        let schema = schema();
+        let shown = columns();
+        let columns = Columns {
+            schema: &schema,
+            shown: &shown,
+            lookups,
+            ignore_case,
+        };
+        suggestions(input, "und", Some("oder"), &columns)
+            .into_iter()
+            .map(|suggestion| {
+                let kind = match suggestion.kind {
+                    Kind::Column => "column",
+                    Kind::Operator => "operator",
+                    Kind::Join => "join",
+                };
+                format!("{kind}:{}", suggestion.text)
+            })
+            .collect()
+    }
+
+    fn offered(input: &str) -> Vec<String> {
+        offered_with(input, &[], &[])
+    }
+
+    /// The whole input after taking the first suggestion of `input`.
+    fn taken(input: &str) -> String {
+        let schema = schema();
+        let shown = columns();
+        let columns = Columns {
+            schema: &schema,
+            shown: &shown,
+            lookups: &[],
+            ignore_case: &[],
+        };
+        let first = suggestions(input, "und", Some("oder"), &columns)
+            .into_iter()
+            .next()
+            .unwrap_or_else(|| panic!("{input:?} offers nothing"));
+        complete(input, "und", Some("oder"), &first)
+    }
+
+    fn operators(of: &[&str]) -> Vec<String> {
+        of.iter().map(|sign| format!("operator:{sign}")).collect()
+    }
+
+    fn joins_offered() -> Vec<String> {
+        vec!["join:und".to_owned(), "join:oder".to_owned()]
+    }
+
+    /// The first word of a clause is a column: its prefix gets the shown
+    /// columns that begin with it.
     #[test]
-    fn suggestions_follow_the_last_bare_word() {
-        let offered = |input: &str| suggestions(input, "und", "oder", &columns());
-        assert_eq!(offered("c"), ["customer", "country"]);
-        assert_eq!(offered("country = DE and am"), ["amount"]);
-        assert_eq!(offered("country = DE or am"), ["amount"]);
-        assert_eq!(offered("country = DE ODER (am"), ["amount"]);
-        assert_eq!(offered("((c"), ["customer", "country"]);
-        // Once an operator follows, the column is chosen.
-        assert!(offered("amount >").is_empty());
+    fn a_bare_word_gets_the_columns_it_begins() {
+        assert_eq!(offered("c"), ["column:customer", "column:country"]);
+        assert_eq!(offered("country = DE und am"), ["column:amount"]);
+        assert_eq!(offered("country = DE oder am"), ["column:amount"]);
+        assert_eq!(offered("country = DE ODER (am"), ["column:amount"]);
+        assert_eq!(offered("((c"), ["column:customer", "column:country"]);
+        // A complete column, a clause not begun, a word that is none: nothing.
         assert!(offered("amount").is_empty());
-        assert!(offered("country = DE or ").is_empty());
+        assert!(offered("").is_empty());
+        assert!(offered("country = DE oder ").is_empty());
+        assert!(offered("nope ").is_empty());
+        assert!(offered("amount foo").is_empty());
+    }
+
+    /// After a column and whitespace, the operators its type takes — the
+    /// parser's own rule — in the order of the expression's grammar.
+    #[test]
+    fn a_column_gets_the_operators_its_type_takes() {
         assert_eq!(
-            complete("country = DE and am", "and", "or", "amount"),
-            "country = DE and amount "
+            offered("country "),
+            operators(&["=", "\u{2260}", ">", "\u{2265}", "<", "\u{2264}", "~", "^"])
+        );
+        // A number takes no `~` or `^`.
+        assert_eq!(
+            offered("amount "),
+            operators(&["=", "\u{2260}", ">", "\u{2265}", "<", "\u{2264}"])
         );
         assert_eq!(
-            complete("country = DE or (am", "and", "or", "amount"),
-            "country = DE or (amount "
+            offered("ordered_on "),
+            operators(&["=", "\u{2260}", ">", "\u{2265}", "<", "\u{2264}"])
+        );
+        // A bool takes `=` and `≠`.
+        assert_eq!(offered("active "), operators(&["=", "\u{2260}"]));
+        // A lookup column compares its key: `=` and `≠` only.
+        assert_eq!(
+            offered_with("customer ", &["customer".to_owned()], &[]),
+            operators(&["=", "\u{2260}"])
+        );
+        // Further on in the expression, and in parentheses.
+        assert_eq!(
+            offered("country = DE und (active  "),
+            operators(&["=", "\u{2260}"])
+        );
+        assert_eq!(
+            offered("country = DE oder active "),
+            operators(&["=", "\u{2260}"])
+        );
+    }
+
+    /// Once an operator is written the value is typed: nothing is offered.
+    #[test]
+    fn a_value_is_not_offered_anything() {
+        for input in [
+            "country =",
+            "country = ",
+            "country = D",
+            "country=DE",
+            "amount \u{2265} ",
+            "country ~ Acme",
+            // A parenthesis of the value that is not closed yet.
+            "customer = Acme (EU",
+            // A quote not closed yet: everything after it is the value.
+            "customer = \"Rock und",
+            "customer = \"Rock und ",
+            // `and` as the word of a value that is only begun.
+            "customer = und",
+        ] {
+            assert!(offered(input).is_empty(), "{input:?}: {:?}", offered(input));
+        }
+    }
+
+    /// After a complete condition and whitespace, the page's joining words.
+    #[test]
+    fn a_condition_gets_the_joining_words_of_the_page() {
+        assert_eq!(offered("country = DE "), joins_offered());
+        assert_eq!(offered("amount > 1 "), joins_offered());
+        assert_eq!(offered("country = DE und amount > 1 "), joins_offered());
+        assert_eq!(offered("country = DE oder amount > 1 "), joins_offered());
+        // A word begun after the value narrows them, in any case.
+        assert_eq!(offered("country = DE u"), ["join:und"]);
+        assert_eq!(offered("country = DE O"), ["join:oder"]);
+        assert_eq!(
+            offered("country = DE und a"),
+            ["column:amount", "column:active"]
+        );
+        // What is already a joining word is not offered again.
+        assert!(offered("country = DE und").is_empty());
+        // A value that is only begun is not a condition yet.
+        assert!(offered("country = DE").is_empty());
+        // A value of several words: the join is offered after any of them.
+        assert_eq!(offered("customer = Acme Corp "), joins_offered());
+        // Without an `or` word, as in the pivot, only `and`.
+        let schema = schema();
+        let shown = columns();
+        let columns = Columns {
+            schema: &schema,
+            shown: &shown,
+            lookups: &[],
+            ignore_case: &[],
+        };
+        let only: Vec<String> = suggestions("country = DE ", "und", None, &columns)
+            .into_iter()
+            .map(|suggestion| suggestion.text)
+            .collect();
+        assert_eq!(only, ["und"]);
+    }
+
+    /// The join is read the way the parser reads a value: a quoted value is
+    /// taken whole, so a joining word in it is no join and its end is a
+    /// complete condition; a parenthesis that pairs up is the value's own.
+    #[test]
+    fn quotes_and_parentheses_of_a_value_are_read_as_the_parser_reads_them() {
+        // The joining word is inside the quotes: still the value.
+        assert!(offered("customer = \"Rock und Roll").is_empty());
+        // Closed: a complete condition, with or without whitespace after it.
+        assert_eq!(offered("customer = \"Rock und Roll\""), joins_offered());
+        assert_eq!(offered("customer = \"Rock und Roll\" "), joins_offered());
+        // A quoted value with `(` and `)` in it.
+        assert_eq!(offered("customer ~ \":)\" "), joins_offered());
+        // A quoted value, a join, and the next column is read from there.
+        assert_eq!(offered("customer = \"a und b\" und am"), ["column:amount"]);
+        assert_eq!(
+            offered("customer = \"a und b\" und amount "),
+            operators(&["=", "\u{2260}", ">", "\u{2265}", "<", "\u{2264}"])
+        );
+        // A value whose parentheses pair up is one value.
+        assert_eq!(offered("customer = Acme (EU) "), joins_offered());
+        assert!(offered("customer = Acme (EU").is_empty());
+        // Inside a parenthesis of the value that is still open, a word is the value's.
+        assert!(offered("customer = Acme (EU u").is_empty());
+        assert!(offered("customer = Acme (EU ").is_empty());
+    }
+
+    /// Nested parentheses: a closing one ends the group, and what follows is
+    /// read again as the end of a condition.
+    #[test]
+    fn nested_parentheses_are_followed() {
+        assert_eq!(offered("(country = DE)"), joins_offered());
+        assert_eq!(offered("(country = DE) "), joins_offered());
+        assert_eq!(
+            offered("((country = DE) oder (amount > 1)) "),
+            joins_offered()
+        );
+        assert_eq!(
+            offered("(country = DE oder amount > 1) und (ac"),
+            ["column:active"]
+        );
+        assert_eq!(
+            offered("(country = DE oder (amount > 1 und (active "),
+            operators(&["=", "\u{2260}"])
+        );
+        assert_eq!(
+            offered("(country = DE oder (amount > 1 und (active = true) ) "),
+            joins_offered()
+        );
+        // A closing parenthesis nothing opened is no condition's end.
+        assert!(offered("country = DE) ").is_empty());
+        assert!(offered("(country = DE)) ").is_empty());
+        // A word where only a join can stand, and a word that begins one.
+        assert!(offered("(country = DE) x").is_empty());
+        assert_eq!(offered("(country = DE) o"), ["join:oder"]);
+    }
+
+    /// What taking a suggestion writes is input the parser accepts as far as
+    /// it was written: a column then an operator then a value, joined.
+    #[test]
+    fn taking_a_suggestion_writes_input_the_parser_reads() {
+        assert_eq!(taken("country = DE und am"), "country = DE und amount ");
+        assert_eq!(taken("country = DE oder (am"), "country = DE oder (amount ");
+        // An operator after the column's space.
+        assert_eq!(taken("country "), "country = ");
+        assert_eq!(taken("amount "), "amount = ");
+        // The sign is the Unicode one; the parser reads it as `!=`.
+        let schema = schema();
+        let shown = columns();
+        let columns = Columns {
+            schema: &schema,
+            shown: &shown,
+            lookups: &[],
+            ignore_case: &[],
+        };
+        let sign = |input: &str, at: usize| {
+            let all = suggestions(input, "und", Some("oder"), &columns);
+            complete(input, "und", Some("oder"), &all[at])
+        };
+        let not_equal = sign("country ", 1);
+        assert_eq!(not_equal, "country \u{2260} ");
+        assert_eq!(
+            row(&format!("{not_equal}DE")),
+            Ok(vec![entry("country", "ne", "DE")])
+        );
+        let at_least = sign("amount ", 3);
+        assert_eq!(
+            row(&format!("{at_least}10")),
+            Ok(vec![entry("amount", "gte", "10")])
+        );
+        // A join after a value, with the space it needs, or one begun.
+        assert_eq!(taken("country = DE "), "country = DE und ");
+        assert_eq!(taken("country = DE u"), "country = DE und ");
+        assert_eq!(
+            taken("customer = \"Rock und Roll\""),
+            "customer = \"Rock und Roll\" und "
+        );
+        assert_eq!(taken("(country = DE)"), "(country = DE) und ");
+        // And the whole of it reads back, with the English words.
+        let joined = complete(
+            "country = DE ",
+            "and",
+            Some("or"),
+            &Suggestion {
+                kind: Kind::Join,
+                text: "or".to_owned(),
+            },
+        );
+        assert_eq!(joined, "country = DE or ");
+        assert_eq!(
+            tree(&format!("{joined}amount > 1")),
+            json!({ "or": [is("country", "eq", "DE"), is("amount", "gt", 1)] })
         );
     }
 
