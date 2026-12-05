@@ -139,3 +139,17 @@ test("a fresh source brings the saved rows and drops them from the added ones", 
   await expect.poll(async () => (await rows(page)).map((row) => row.cells[1])).toEqual(["A1", "B2", "C3", ""]);
   expect((await rows(page)).map((row) => row.added)).toEqual([null, null, null, null]);
 });
+
+test("Enter in the last editable column adds the record when a read-only column follows (issue #648)", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() =>
+    window.__module.set_columns(document.querySelector("opengrid-grid"), { id: { readonly: false }, seats: { readonly: true } }));
+  await focusNewRow(page);
+  for (const text of ["3", "C3"]) {
+    await page.keyboard.press("Enter");
+    await page.keyboard.type(text);
+    await page.keyboard.press("Enter");
+  }
+  const added = await page.evaluate(() => window.__added);
+  expect(added.map((detail) => detail.values)).toEqual([{ id: 3, name: "C3", seats: null }]);
+});
