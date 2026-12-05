@@ -193,18 +193,18 @@
       }
     },
     "elements": {
-      "accepted": "2026-12-04",
-      "reason": "Budgets and baseline set on purpose after the 0.21.0 to 0.24.1 growth (#646): grid interaction and search suggestions in the elements, grid crates linked into the engine; the stylesheet's comments are no longer embedded (-5.2 KiB elements). Collation and xlsx unchanged in content.",
+      "accepted": "2026-12-05",
+      "reason": "0.25.0: newValue (#654), paste title row (#651), new-row and paste fixes (#648-#653)",
       "values": {
-        "raw": 1250145,
-        "gzip": 524281,
-        "brotli": 410311
+        "raw": 1263226,
+        "gzip": 530250,
+        "brotli": 414125
       },
       "contract": {
         "runner_schema": 1,
         "warmup_runs": 1,
         "compression": "gzip-9 brotli-11-w22",
-        "artifact_sha256": "c14b5fae786cf85eacda9e7e326262f197f4a22958d8dc50b6194c397a9e1b68"
+        "artifact_sha256": "24d6bd7b894be7e16e60c498109fb3fde6f8b4c80f4b492f9c8f02dd5474c294"
       },
       "inventory": {
         "imports": [
@@ -216,31 +216,31 @@
           },
           {
             "module": "./m_bg.js",
-            "name": "__wbg___opengrid_apply_frame_5d0b0a5951cb186b",
+            "name": "__wbg___opengrid_apply_frame_fafd3e6afab40f98",
             "kind": "func",
             "type": "(externref, externref, i32, i32, i32, i32) -> ()"
           },
           {
             "module": "./m_bg.js",
-            "name": "__wbg___opengrid_define_element_db873bb8c79ecb9c",
+            "name": "__wbg___opengrid_define_element_3e1454bf0981c029",
             "kind": "func",
             "type": "(i32, i32, externref, externref, externref, externref) -> ()"
           },
           {
             "module": "./m_bg.js",
-            "name": "__wbg___opengrid_intl_formatter_5eddf1aca8789920",
+            "name": "__wbg___opengrid_intl_formatter_09a04303af93f952",
             "kind": "func",
             "type": "(i32, i32, i32, i32, externref) -> externref"
           },
           {
             "module": "./m_bg.js",
-            "name": "__wbg___opengrid_numbers_d212ee7006766e5c",
+            "name": "__wbg___opengrid_numbers_2cb5c0ac748bb005",
             "kind": "func",
             "type": "(i32, i32) -> externref"
           },
           {
             "module": "./m_bg.js",
-            "name": "__wbg___opengrid_page_lang_5656f74935748b79",
+            "name": "__wbg___opengrid_page_lang_445664b854965978",
             "kind": "func",
             "type": "(i32, externref) -> ()"
           },
@@ -1727,25 +1727,25 @@
             "type": "() -> ()"
           },
           {
-            "module": "./snippets/opengrid-web-components-5d8f471fa7c684ee/inline1.js",
+            "module": "./snippets/opengrid-web-components-b0577fabf11fda2f/inline1.js",
             "name": "__opengrid_follow_lang",
             "kind": "func",
             "type": "(externref, externref) -> ()"
           },
           {
-            "module": "./snippets/opengrid-web-core-f4a760ea0f3480d5/inline0.js",
+            "module": "./snippets/opengrid-web-core-961a39bafef03ed9/inline0.js",
             "name": "__opengrid_host_id",
             "kind": "func",
             "type": "(externref) -> i32"
           },
           {
-            "module": "./snippets/opengrid-web-core-f4a760ea0f3480d5/inline0.js",
+            "module": "./snippets/opengrid-web-core-961a39bafef03ed9/inline0.js",
             "name": "__opengrid_known_id",
             "kind": "func",
             "type": "(externref) -> i32"
           },
           {
-            "module": "./snippets/opengrid-web-core-f4a760ea0f3480d5/inline0.js",
+            "module": "./snippets/opengrid-web-core-961a39bafef03ed9/inline0.js",
             "name": "__opengrid_watch_with",
             "kind": "func",
             "type": "(externref) -> ()"
@@ -2002,7 +2002,7 @@
           {
             "name": "#0",
             "kind": "table",
-            "type": "funcref 483..483"
+            "type": "funcref 491..491"
           }
         ],
         "features": [
@@ -2013,81 +2013,85 @@
           "saturating_float_to_int"
         ],
         "sections": {
-          "code": 1088568,
-          "data": 141696,
+          "code": 1100987,
+          "data": 142312,
           "names": 0,
           "debug": 0,
           "custom": 261,
-          "structure": 19576,
+          "structure": 19622,
           "overhead": 44
         },
         "functions": {
-          "count": 2907,
-          "body_bytes": 1084416,
+          "count": 2937,
+          "body_bytes": 1096791,
           "largest": [
             {
               "id": 257,
-              "size": 32108
+              "size": 32783
             },
             {
-              "id": 3096,
-              "size": 23579
+              "id": 3124,
+              "size": 23641
             },
             {
-              "id": 3083,
-              "size": 18312
+              "id": 3111,
+              "size": 18948
             },
             {
               "id": 314,
-              "size": 17548
+              "size": 17544
             },
             {
-              "size": 16283,
+              "size": 16397,
               "export": "set_texts"
             },
             {
-              "id": 266,
-              "size": 13350
+              "id": 265,
+              "size": 15908
             },
             {
               "id": 287,
-              "size": 13308
+              "size": 13284
             },
             {
-              "size": 12955,
+              "size": 13167,
               "export": "set_view"
             },
             {
-              "id": 3078,
-              "size": 12012
+              "id": 3106,
+              "size": 12001
             },
             {
               "id": 260,
-              "size": 10554
+              "size": 10629
             },
             {
               "id": 259,
-              "size": 10406
+              "size": 10296
             },
             {
               "id": 258,
-              "size": 10069
+              "size": 10144
             },
             {
               "id": 264,
-              "size": 9751
+              "size": 9747
             },
             {
               "id": 282,
-              "size": 8563
+              "size": 8555
             },
             {
-              "size": 7117,
+              "size": 7106,
               "export": "export_csv"
             },
             {
+              "id": 267,
+              "size": 6918
+            },
+            {
               "id": 263,
-              "size": 6898
+              "size": 6894
             },
             {
               "id": 262,
@@ -2098,12 +2102,8 @@
               "export": "get_pivot"
             },
             {
-              "id": 267,
+              "id": 268,
               "size": 6487
-            },
-            {
-              "id": 285,
-              "size": 6367
             }
           ]
         }
@@ -2507,12 +2507,12 @@
       }
     },
     "xlsx": {
-      "accepted": "2026-12-04",
-      "reason": "Budgets and baseline set on purpose after the 0.21.0 to 0.24.1 growth (#646): grid interaction and search suggestions in the elements, grid crates linked into the engine; the stylesheet's comments are no longer embedded (-5.2 KiB elements). Collation and xlsx unchanged in content.",
+      "accepted": "2026-12-05",
+      "reason": "0.25.0: rust_xlsxwriter 0.102 to 0.105 (b6a26c4)",
       "values": {
-        "raw": 678830,
-        "gzip": 302009,
-        "brotli": 249252,
+        "raw": 709110,
+        "gzip": 314401,
+        "brotli": 258789,
         "peak_memory": 59703296,
         "growth_per_run": 0
       },
@@ -2521,7 +2521,7 @@
         "warmup_runs": 1,
         "compression": "gzip-9 brotli-11-w22",
         "node": "v24.22.1",
-        "artifact_sha256": "de728ec816863f44548d8b7666dd983a7ae46dd2de0278c4551c71432a672ef8"
+        "artifact_sha256": "898137a220a8009bcdab7e58efed134b3b794d841c555f25f008a59e5f229efe"
       },
       "scenarios": {
         "scripts/peakmark/xlsx.mjs": {
@@ -2730,7 +2730,7 @@
           {
             "name": "#0",
             "kind": "table",
-            "type": "funcref 333..333"
+            "type": "funcref 334..334"
           }
         ],
         "features": [
@@ -2741,25 +2741,25 @@
           "saturating_float_to_int"
         ],
         "sections": {
-          "code": 544598,
-          "data": 129955,
+          "code": 571084,
+          "data": 133718,
           "names": 0,
           "debug": 0,
           "custom": 261,
-          "structure": 3972,
+          "structure": 4003,
           "overhead": 44
         },
         "functions": {
-          "count": 1617,
-          "body_bytes": 542375,
+          "count": 1664,
+          "body_bytes": 568804,
           "largest": [
             {
-              "size": 84836,
+              "size": 102588,
               "export": "xlsxbook_finish"
             },
             {
               "id": 17,
-              "size": 11405
+              "size": 11666
             },
             {
               "size": 10611,
@@ -2767,31 +2767,31 @@
             },
             {
               "id": 20,
-              "size": 10286
+              "size": 10282
             },
             {
-              "id": 185,
-              "size": 8983
+              "id": 184,
+              "size": 9194
             },
             {
-              "id": 130,
-              "size": 7379
+              "id": 132,
+              "size": 7368
             },
             {
               "id": 19,
               "size": 5480
             },
             {
-              "id": 550,
+              "id": 566,
               "size": 5367
             },
             {
-              "id": 252,
-              "size": 5300
+              "id": 253,
+              "size": 5325
             },
             {
-              "id": 355,
-              "size": 5284
+              "id": 359,
+              "size": 5280
             },
             {
               "id": 23,
@@ -2806,8 +2806,8 @@
               "size": 4920
             },
             {
-              "id": 57,
-              "size": 4888
+              "id": 58,
+              "size": 4884
             },
             {
               "id": 21,
@@ -2823,11 +2823,11 @@
             },
             {
               "id": 40,
-              "size": 4046
+              "size": 4041
             },
             {
-              "id": 231,
-              "size": 3856
+              "id": 226,
+              "size": 3993
             },
             {
               "id": 25,

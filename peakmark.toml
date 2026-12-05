@@ -15,8 +15,11 @@ glue     = "target/peakmark/both/m.js"
 # where-am-I, toolbar items, presets, header and drag actions, search suggestions) grew the
 # module to 415479 B. The stylesheet's comments are no longer embedded (build.rs), which takes
 # 5.2 KiB off, to 410311 B; the budget is 0.5 % over that.
+# Raised 2026-12-05 from 412500 (0.25.0): the new row's start values (`newValue`, #654), the title
+# row of a pasted block (#651) and the new-row and paste fixes (#648 to #653) grew the module by
+# 2.9 kB, measured against v0.24.1 with the same toolchain (410756 to 413704 B); 0.5 % over that.
 [module.budget]
-brotli = "412500 B"
+brotli = "416000 B"
 
 [[module]]
 name     = "engine"
@@ -75,8 +78,11 @@ glue     = "target/peakmark/xlsx/m.js"
 # Raised 2026-12-04 from 249000 (#646): no xlsx code changed; the same code measures 248.6 to
 # 249.3 kB depending on how the file is laid out (249252 B now), so the budget was 0.04 % over.
 # It is 0.5 % over now.
+# Raised 2026-12-05 from 250500 (0.25.0): no xlsx code changed; rust_xlsxwriter 0.102 to 0.105
+# (dependabot, b6a26c4) grew the module by 9.7 kB, measured against v0.24.1 with the same
+# toolchain (248905 to 258565 B); 0.5 % over that.
 [module.budget]
-brotli         = "250500 B"
+brotli         = "260000 B"
 peak_memory    = "64 MiB"
 growth_per_run = "0"
 
