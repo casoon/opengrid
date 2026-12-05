@@ -174,3 +174,17 @@ test("the new row is never selected: click, modifier click and select-all leave 
   }
   expect(events.at(-1).count).toBe(2);
 });
+
+test("Enter in the last editable column adds the record when a read-only column follows (issue #648)", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() =>
+    window.__module.set_columns(document.querySelector("opengrid-grid"), { id: { readonly: false }, seats: { readonly: true } }));
+  await focusNewRow(page);
+  for (const text of ["3", "C3"]) {
+    await page.keyboard.press("Enter");
+    await page.keyboard.type(text);
+    await page.keyboard.press("Enter");
+  }
+  const added = await page.evaluate(() => window.__added);
+  expect(added.map((detail) => detail.values)).toEqual([{ id: 3, name: "C3", seats: null }]);
+});

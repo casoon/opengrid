@@ -86,3 +86,32 @@ test("a collation that is not a locale is said, not guessed", async ({ page }) =
   await page.evaluate(() => document.querySelector("#local").setAttribute("collation", "German"));
   await expect.poll(() => status(page, "#local")).toContain("the collation attribute is not a locale");
 });
+
+// Issue #650: with an integer key column first, the default sort is by that
+// key, and the collation of the page must not reach it.
+test("a collation with an integer key first shows rows, and a sort by text sorts by the locale", async ({ page }) => {
+  await page.goto("/tests/e2e/fixtures/grid-collation-key.html");
+  await page.waitForFunction(() => window.__ready === true);
+  const words = () =>
+    page.evaluate(() =>
+      [...document.querySelector("#key").shadowRoot.querySelectorAll('td[data-col="1"]')].map((cell) =>
+        cell.textContent.trim(),
+      ),
+    );
+  // The first load is by the key: rows, not a refused query.
+  await expect.poll(async () => (await words())[0]).toBe("Zebra");
+  expect(await status(page, "#key")).not.toContain("is not text");
+
+  // Sorting by the text column then sorts German: Ä with A, before Z.
+  await page.evaluate(() => document.querySelector("#key").shadowRoot.querySelector('th[data-col="1"]').focus());
+  await page.keyboard.press("Enter");
+  await expect
+    .poll(() => page.evaluate(() => document.querySelector("#key").shadowRoot.querySelector('th[data-col="1"]').getAttribute("aria-sort")))
+    .toBe("ascending");
+  await expect.poll(async () => {
+    const shown = await words();
+    return shown.indexOf("Äpfel") >= 0 && shown.indexOf("Äpfel") < shown.indexOf("Zebra");
+  }).toBe(true);
+  const query = await page.evaluate(() => window.__module.get_query(document.querySelector("#key")));
+  expect(query.sort).toEqual([{ field: "word", direction: "asc", collation: "de" }]);
+});

@@ -71,6 +71,13 @@ pub(crate) fn run_query(host: &HtmlElement, kind: QueryKind, focus: bool) {
     let Some(grid_runtime) = runtime(host) else {
         return;
     };
+    // A collation goes on text keys only, so the types of the keys come first
+    // (issue #650).
+    let probed = std::mem::take(&mut grid_runtime.borrow_mut().query.collation_probed);
+    if !probed && facets::collation_needs_types(host, &grid_runtime.borrow()) {
+        probe_types_then_query(host, &grid_runtime, kind, focus);
+        return;
+    }
     // A view's selection is checked against the source first (issue #322).
     if grid_runtime.borrow().selection.restore.is_some() {
         restore_then_query(host, &grid_runtime, kind, focus);
@@ -163,6 +170,52 @@ pub(super) fn learn_types(runtime: &mut GridRuntime, schema: &opengrid_types::Sc
             .known
             .insert(field.name.as_str().to_owned(), field.clone());
     }
+}
+
+/// Asks for the schema of the grid's columns, then runs the query that was
+/// asked for (issue #650): the page's `collation` belongs on the text sort
+/// keys, and which those are is only known from a result. The probe is the
+/// query with `limit 0`, the grid's sort and no filter; it is not drawn.
+fn probe_types_then_query(
+    host: &HtmlElement,
+    grid_runtime: &Rc<RefCell<GridRuntime>>,
+    kind: QueryKind,
+    focus: bool,
+) {
+    let Some(provider) = provider(host) else {
+        return;
+    };
+    let Some(source) = host.get_attribute(DATASOURCE_ATTRIBUTE) else {
+        return;
+    };
+    let columns = columns_of(host);
+    let mode = host.get_attribute(MODE_ATTRIBUTE).unwrap_or_default();
+    let (generation, sorts) = {
+        let mut runtime = grid_runtime.borrow_mut();
+        runtime.query.generation += 1;
+        if kind == QueryKind::Data {
+            runtime.state.set_status(GridStatus::Loading);
+        }
+        (runtime.query.generation, runtime.state.sort_keys())
+    };
+    if kind == QueryKind::Data {
+        render(host, false);
+    }
+    let probe = grid::query_json(&source, &columns, &sorts, None, 0, 0);
+    let host = host.clone();
+    let grid_runtime = grid_runtime.clone();
+    spawn_local(async move {
+        let schema = match ask(&host, &provider, &grid_runtime, &probe, &mode).await {
+            Ok(result) => result.schema,
+            Err(message) => return settle(&host, generation, Err(message), focus, kind),
+        };
+        learn_types(&mut grid_runtime.borrow_mut(), &schema);
+        if superseded(&grid_runtime, generation, focus) {
+            return;
+        }
+        grid_runtime.borrow_mut().query.collation_probed = true;
+        run_query(&host, kind, focus);
+    });
 }
 
 /// Asks for the schema, then types the filter row against it, then runs the
