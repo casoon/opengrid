@@ -360,6 +360,10 @@ pub struct GridTexts {
     pub paste_bad_other: String,
     /// Values that fall outside the grid. May use `{count}`.
     pub paste_cut_off: String,
+    /// The summary of a paste whose first row was read as column titles and left out.
+    pub paste_titles: String,
+    /// The button that pastes that first row as data after all.
+    pub paste_titles_as_data: String,
     /// Said when a paste was applied. May use `{count}`.
     pub paste_applied: String,
     /// Said when a paste was dropped.
@@ -760,6 +764,8 @@ pub(crate) const KEYS: &[&str] = &[
     "pasteBadOne",
     "pasteBadOther",
     "pasteCutOff",
+    "pasteTitles",
+    "pasteTitlesAsData",
     "pasteApplied",
     "pasteDiscarded",
     "pasteBlocked",
@@ -1059,6 +1065,8 @@ impl Default for GridTexts {
             paste_bad_one: "1 value not readable".to_owned(),
             paste_bad_other: "{count} values not readable".to_owned(),
             paste_cut_off: "{count} values beyond the end are not pasted".to_owned(),
+            paste_titles: "first row read as titles, not pasted".to_owned(),
+            paste_titles_as_data: "Paste first row as data".to_owned(),
             paste_applied: "{count} values pasted".to_owned(),
             paste_discarded: "Paste discarded".to_owned(),
             paste_blocked: "Not pasted: {problems}. Discard it and paste again.".to_owned(),
@@ -2203,6 +2211,8 @@ mod host {
         overwrite(&mut texts.paste_bad_one, string("pasteBadOne"));
         overwrite(&mut texts.paste_bad_other, string("pasteBadOther"));
         overwrite(&mut texts.paste_cut_off, string("pasteCutOff"));
+        overwrite(&mut texts.paste_titles, string("pasteTitles"));
+        overwrite(&mut texts.paste_titles_as_data, string("pasteTitlesAsData"));
         overwrite(&mut texts.paste_applied, string("pasteApplied"));
         overwrite(&mut texts.paste_discarded, string("pasteDiscarded"));
         overwrite(&mut texts.paste_blocked, string("pasteBlocked"));

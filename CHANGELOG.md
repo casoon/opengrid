@@ -22,6 +22,7 @@ Two things belong in every release entry and are easy to leave out:
 ### Changed
 
 - **Pages:** the project site uses the current shared theme (0.23.2).
+- **Grid:** a pasted block whose first row is the header a spreadsheet copies along (every non-empty cell equals, trimmed and ignoring case, the title or field name of the column it lands in) no longer fails as a whole: that row is read as titles and left out, the preview says so, and a button (`paste-titles`, new texts `pasteTitles` and `pasteTitlesAsData`, German included) pastes it as data after all. Any other first row stays data ([#651](https://github.com/casoon/opengrid/issues/651)).
 
 
 ## [0.24.1] - 2026-12-04
