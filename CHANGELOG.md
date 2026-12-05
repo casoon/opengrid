@@ -22,6 +22,14 @@ Two things belong in every release entry and are easy to leave out:
 ### Changed
 
 - **Pages:** the project site uses the current shared theme (0.23.2).
+- **Contributors:** the end-to-end tests run on Playwright 1.65; the screenshot references are
+  redrawn for its Chromium ([#655](https://github.com/casoon/opengrid/issues/655)).
+
+### Fixed
+
+- **Grid:** a long-press on a touch screen opens the cell menu again where the browser follows the
+  press with a `click`, which closed the menu at once
+  ([#655](https://github.com/casoon/opengrid/issues/655)).
 
 
 ## [0.24.1] - 2026-12-04
