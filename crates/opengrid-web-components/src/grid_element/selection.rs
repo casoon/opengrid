@@ -174,6 +174,12 @@ pub(super) fn pick_all(host: &HtmlElement, runtime: &Rc<RefCell<GridRuntime>>, t
     });
 }
 
+/// Whether `row` is the new row, which is no record yet and is never selected
+/// (issue #649): a click or a key there only moves the active cell.
+fn is_draft_row(runtime: &Rc<RefCell<GridRuntime>>, row: u64) -> bool {
+    runtime.borrow().state.row_kind(row) == RowKind::Draft
+}
+
 /// Selects or deselects one row; `extend` continues a range from the anchor.
 pub(super) fn toggle_row(
     host: &HtmlElement,
@@ -181,6 +187,9 @@ pub(super) fn toggle_row(
     row: u64,
     extend: bool,
 ) {
+    if is_draft_row(runtime, row) {
+        return;
+    }
     if is_tree(host) {
         select_in_tree(host, runtime, |tree| {
             if extend {
@@ -212,6 +221,9 @@ pub(super) fn toggle_row(
 /// [`toggle_row`] — a tree's nodes, the records of a keyed or a grouped grid,
 /// else positions.
 pub(super) fn select_only(host: &HtmlElement, runtime: &Rc<RefCell<GridRuntime>>, row: u64) {
+    if is_draft_row(runtime, row) {
+        return;
+    }
     if is_tree(host) {
         select_in_tree(host, runtime, |tree| {
             tree.clear_selected();

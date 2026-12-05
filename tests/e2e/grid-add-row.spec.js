@@ -140,6 +140,43 @@ test("a fresh source brings the saved rows and drops them from the added ones", 
   expect((await rows(page)).map((row) => row.added)).toEqual([null, null, null, null]);
 });
 
+test("the new row is never selected: click, modifier click and select-all leave it out (issue #649)", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => {
+    window.__selected = [];
+    document.addEventListener("opengrid-selection-change", (event) => window.__selected.push(event.detail));
+    document.querySelector("opengrid-grid").setAttribute("selection", "");
+  });
+  const selectedDraft = () => shadow(page, (root) => root.querySelector("tr[data-new-row]").getAttribute("aria-selected"));
+  const draftCellOf = () => shadow(page, (root) => root.querySelector('tr[data-new-row] td[data-col="1"]').getBoundingClientRect().toJSON());
+  const clickDraft = async (options) => {
+    const box = await draftCellOf();
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2, options);
+  };
+  // Select a record first, so the clicks below have a selection to damage.
+  await shadow(page, (root) => root.querySelector('tbody tr[aria-rowindex] td[data-col="1"]').click());
+  await clickDraft({});
+  await page.keyboard.down("Shift");
+  await clickDraft({});
+  await page.keyboard.up("Shift");
+  await page.keyboard.down("Control");
+  await clickDraft({});
+  await page.keyboard.up("Control");
+  // The key for a row selection, with the focus in the new row, does nothing either.
+  await page.keyboard.press("Space");
+  await page.keyboard.press("Control+a");
+  // Select-all asks the source for every key: wait for its answer.
+  await expect.poll(() => page.evaluate(() => window.__selected.at(-1)?.count)).toBe(2);
+  expect(await selectedDraft()).not.toBe("true");
+  const events = await page.evaluate(() => window.__selected);
+  expect(events.length).toBeGreaterThan(0);
+  for (const detail of events) {
+    expect(JSON.stringify(detail)).not.toContain("null");
+    expect(detail.keys ?? []).not.toContain(null);
+  }
+  expect(events.at(-1).count).toBe(2);
+});
+
 test("Enter in the last editable column adds the record when a read-only column follows (issue #648)", async ({ page }) => {
   await open(page);
   await page.evaluate(() =>

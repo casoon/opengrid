@@ -29,6 +29,7 @@ Two things belong in every release entry and are easy to leave out:
   longer refuses its first query (`"id" is not text`). The locale goes on text
   sort keys only; the grid asks the source for the column types first
   ([#650](https://github.com/casoon/opengrid/issues/650)).
+- **Grid:** the new row is never part of the selection: a click, `Shift`/`Ctrl` click or `Space` there only moves the active cell, so `opengrid-selection-change` no longer carries a `null` key (#649).
 
 ### Changed
 
