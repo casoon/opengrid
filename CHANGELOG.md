@@ -19,6 +19,10 @@ Two things belong in every release entry and are easy to leave out:
 
 ## [Unreleased]
 
+### Fixed
+
+- **Grid:** `Enter` in the last editable column of the new row adds the record when a read-only, derived or locked column follows; earlier columns move on to the next editable one (#648).
+
 ### Changed
 
 - **Pages:** the project site uses the current shared theme (0.23.2).
