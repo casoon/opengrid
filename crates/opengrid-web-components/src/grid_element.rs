@@ -160,8 +160,8 @@ pub(crate) use editing::{CHOICES_KEY, write_row_state};
 use editing::{
     add_record, after_enter_commit, after_new_row_enter, begin_edit, build_editor,
     dispatch_row_add, edit_locked, edit_state_changed, editor_text, end_edit, focus_editor,
-    formatter, page_readonly_column, readonly_column, refuse_locked, set_column_locked,
-    show_edit_hint, toggle_editing,
+    focus_new_row, formatter, page_readonly_column, readonly_column, refuse_locked,
+    set_column_locked, show_edit_hint, toggle_editing,
 };
 use facets::{
     apply_facets, clear_selection, collated, draw_facets, effective_filter, facet_chip_text,

@@ -19,6 +19,21 @@ Two things belong in every release entry and are easy to leave out:
 
 ## [Unreleased]
 
+### Fixed
+
+- **Grid:** `Enter` in the last editable column of the new row adds the record when a read-only, derived or locked column follows; earlier columns move on to the next editable one (#648).
+- **Collation:** a grid with `collation` and an integer key column first no
+  longer refuses its first query (`"id" is not text`). The locale goes on text
+  sort keys only; the grid asks the source for the column types first
+  ([#650](https://github.com/casoon/opengrid/issues/650)).
+- **Grid:** the new row is never part of the selection: a click, `Shift`/`Ctrl` click or `Space` there only moves the active cell, so `opengrid-selection-change` no longer carries a `null` key (#649).
+- **Paste into the new row:** when the block begins in the new row, the first pasted row stayed drawn as
+  the empty new row (the focused row is left alone by the renderer), so a page that refused several
+  pasted rows saw only the last one marked. The focus now moves on to the fresh new row, and every
+  added row is drawn with its own state ([#652](https://github.com/casoon/opengrid/issues/652)).
+- **Paste preview:** in a grid of fixed height the preview took its room from the data rows and left the
+  status line over the last one. The grid now grows by the preview's height while it is open and has the
+  height the page set again when it closes ([#653](https://github.com/casoon/opengrid/issues/653)).
 ### Added
 
 - **Grid:** a column can give the new row of `add-row` a start value, `newValue` in `set_columns`: the new row shows it, its editor starts from it (a boolean opens checked and `Enter` commits `true`), the added record carries it unless the reader changed it, the next new row starts from it again, and a paste overrides it only for the cells it covers. A value that does not fit the column's type is reported in the status line ([#654](https://github.com/casoon/opengrid/issues/654)).
@@ -26,6 +41,7 @@ Two things belong in every release entry and are easy to leave out:
 ### Changed
 
 - **Pages:** the project site uses the current shared theme (0.23.2).
+- **Grid:** a pasted block whose first row is the header a spreadsheet copies along (every non-empty cell equals, trimmed and ignoring case, the title or field name of the column it lands in) no longer fails as a whole: that row is read as titles and left out, the preview says so, and a button (`paste-titles`, new texts `pasteTitles` and `pasteTitlesAsData`, German included) pastes it as data after all. Any other first row stays data ([#651](https://github.com/casoon/opengrid/issues/651)).
 
 
 ## [0.24.1] - 2026-12-04

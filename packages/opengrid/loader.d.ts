@@ -1396,6 +1396,8 @@ export type TextKey =
   | "pasteBadOne"
   | "pasteBadOther"
   | "pasteCutOff"
+  | "pasteTitles"
+  | "pasteTitlesAsData"
   | "pasteApplied"
   | "pasteDiscarded"
   | "pasteBlocked"

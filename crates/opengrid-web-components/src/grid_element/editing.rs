@@ -229,8 +229,10 @@ pub(super) fn refuse_locked(host: &HtmlElement) -> bool {
     true
 }
 
-/// After `Enter` committed a cell of the new row: on to the next column, and
-/// from the last one — or with `Ctrl`/`Cmd` — the record is added (issue #183).
+/// After `Enter` committed a cell of the new row: on to the next column the
+/// reader can edit there, and from the last one — or with `Ctrl`/`Cmd` — the
+/// record is added (issues #183, #648). Read-only, derived and locked columns
+/// are passed over, by the test the editor itself uses.
 pub(super) fn after_new_row_enter(host: &HtmlElement, cell: CellRef, add: bool) {
     let Some(runtime) = runtime(host) else {
         return;
@@ -238,14 +240,22 @@ pub(super) fn after_new_row_enter(host: &HtmlElement, cell: CellRef, add: bool) 
     if runtime.borrow().state.row_kind(cell.row) != RowKind::Draft {
         return;
     }
-    let last = runtime.borrow().state.schema().len().saturating_sub(1);
-    if add || cell.col >= last {
+    let next = {
+        let borrowed = runtime.borrow();
+        let fields = borrowed.state.schema().fields();
+        (cell.col + 1..fields.len()).find(|&col| {
+            let field = &fields[col];
+            !readonly_column(host, field)
+                && !(field.data_type.is_list() && !combo::has_choices(host, col, None))
+        })
+    };
+    let Some(next) = next.filter(|_| !add) else {
         add_record(host);
         return;
-    }
+    };
     runtime
         .borrow_mut()
-        .set_active(ActiveCell::Data(CellRef::new(cell.row, cell.col + 1)));
+        .set_active(ActiveCell::Data(CellRef::new(cell.row, next)));
     render(host, true);
 }
 
@@ -353,11 +363,25 @@ pub(super) fn add_record(host: &HtmlElement) {
             values: values.iter().map(|(_, value)| value.clone()).collect(),
         }));
 
+    runtime
+        .borrow_mut()
+        .state
+        .set_notice(texts(host).row_added(waiting));
+    focus_new_row(host, 0);
+}
+
+/// Puts the focus in column `col` of the new row, the last one, and brings it
+/// into view. A row the reader typed or pasted into is an added row now: the
+/// focused row is the one the renderer leaves alone, so the focus has to leave
+/// it for the rows to be drawn as what they are (issue #652).
+pub(super) fn focus_new_row(host: &HtmlElement, col: usize) {
+    let Some(runtime) = runtime(host) else {
+        return;
+    };
     let (new_draft, pool) = {
         let mut borrowed = runtime.borrow_mut();
         let new_draft = borrowed.state.row_count().saturating_sub(1);
-        borrowed.state.set_notice(texts(host).row_added(waiting));
-        borrowed.set_active(ActiveCell::Data(CellRef::new(new_draft, 0)));
+        borrowed.set_active(ActiveCell::Data(CellRef::new(new_draft, col)));
         let pool = borrowed
             .view
             .as_ref()

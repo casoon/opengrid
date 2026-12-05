@@ -9,7 +9,7 @@
 use super::*;
 
 use crate::texts::GridTexts;
-use opengrid_grid::paste::{Notation, split_block};
+use opengrid_grid::paste::{Notation, is_title_row, split_block};
 use opengrid_grid::scaled::parse_cell_scaled;
 
 /// One row of the preview: whether it is a new record, and per cell its text and
@@ -38,6 +38,9 @@ pub(super) struct Pending {
     cut_off: usize,
     /// Columns the page fills: a paste does not write into them (issue #228).
     read_only: std::collections::BTreeSet<String>,
+    /// Set when the block's first row was read as titles and left out: where the
+    /// block was anchored and all of it, so "paste it as data" can read it again.
+    titles: Option<(CellRef, Vec<Vec<String>>)>,
 }
 
 /// What the preview says about one pasted cell: the reason, and whether it
@@ -99,7 +102,7 @@ pub(super) fn on_paste(event: Event) {
     }
     event.prevent_default();
     spawn_local(async move {
-        prepare(&host, anchor, rows).await;
+        prepare(&host, anchor, rows, true).await;
     });
 }
 
@@ -148,8 +151,14 @@ fn type_name(texts: &GridTexts, data_type: DataType) -> String {
 }
 
 /// Reads the rows the block lands on, parses the block against the columns it
-/// lands in and shows the preview.
-async fn prepare(host: &HtmlElement, anchor: CellRef, rows: Vec<Vec<String>>) {
+/// lands in and shows the preview. With `detect_titles` a first row that is a
+/// title row (see [`is_title_row`]) is left out and the preview says so.
+async fn prepare(
+    host: &HtmlElement,
+    anchor: CellRef,
+    mut rows: Vec<Vec<String>>,
+    detect_titles: bool,
+) {
     let Some(runtime) = runtime(host) else {
         return;
     };
@@ -176,6 +185,21 @@ async fn prepare(host: &HtmlElement, anchor: CellRef, rows: Vec<Vec<String>>) {
     let width = schema.len();
     let notation = notation_of(host);
     let texts = texts(host);
+
+    // A first row of titles is not data (issue #651): the rest lands at the anchor.
+    let mut titles = None;
+    if detect_titles {
+        let landing: Vec<Option<(&str, &str)>> = (0..rows[0].len())
+            .map(|offset| {
+                let name = schema.fields().get(anchor.col + offset)?.name.as_str();
+                Some((name, texts.column(name)))
+            })
+            .collect();
+        if is_title_row(&rows[0], &landing, rows.len()) {
+            titles = Some((anchor, rows.clone()));
+            rows.remove(0);
+        }
+    }
 
     // The existing rows the block covers: their keys and what they hold now are
     // asked of the source, so a block longer than the window is the same as one
@@ -221,6 +245,7 @@ async fn prepare(host: &HtmlElement, anchor: CellRef, rows: Vec<Vec<String>>) {
         unreadable: 0,
         cut_off: 0,
         read_only: Default::default(),
+        titles,
     };
     // What the preview shows: per block row, per cell, the text and what is
     // wrong with it, if anything.
@@ -423,6 +448,9 @@ fn summary(host: &HtmlElement, pending: &Pending) -> String {
     for column in &pending.read_only {
         parts.push(texts.bulk_readonly(column));
     }
+    if pending.titles.is_some() {
+        parts.push(texts.paste_titles.clone());
+    }
     parts.join(", ")
 }
 
@@ -533,9 +561,23 @@ fn show_preview(
                 let _ = buttons.append_child(&button);
             }
         }
+        if pending.titles.is_some()
+            && let Some(button) = make("button")
+        {
+            let _ = button.set_attribute("type", "button");
+            let _ = button.set_attribute("part", grid::PASTE_PARTS[4]);
+            button.set_text_content(Some(&texts.paste_titles_as_data));
+            let _ = buttons.append_child(&button);
+        }
         let _ = panel.append_child(&buttons);
     }
+    let rows_height = viewport.get_bounding_client_rect().height();
     let _ = layout.insert_before(&panel, Some(&viewport));
+    grow_for(
+        host,
+        &panel,
+        rows_height - viewport.get_bounding_client_rect().height(),
+    );
 
     // One live region (point 41): the sentence rides with the status line.
     runtime.borrow_mut().state.set_notice(sentence);
@@ -545,9 +587,42 @@ fn show_preview(
     }
 }
 
-/// Removes the preview, if there is one.
+/// A grid of fixed height gives the preview room by taking it from the rows,
+/// and the status line stands over the last of them (#653). The grid grows by
+/// what the rows lost instead; the height the page set is kept on the panel
+/// and given back by [`close_preview`].
+fn grow_for(host: &HtmlElement, panel: &Element, lost: f64) {
+    if lost <= 0.0 {
+        return;
+    }
+    let Some(height) = web_sys::window()
+        .and_then(|window| window.get_computed_style(host).ok().flatten())
+        .and_then(|style| style.get_property_value("height").ok())
+        .and_then(|value| value.trim_end_matches("px").parse::<f64>().ok())
+    else {
+        return;
+    };
+    let style = host.style();
+    let _ = panel.set_attribute(
+        "data-host-height",
+        &style.get_property_value("height").unwrap_or_default(),
+    );
+    let _ = style.set_property("height", &format!("{}px", height + lost));
+}
+
+/// Removes the preview, if there is one, and gives the grid its height back.
 pub(super) fn close_preview(root: &ShadowRoot) {
     if let Ok(Some(panel)) = root.query_selector("[part=\"paste-preview\"]") {
+        if let Some(previous) = panel.get_attribute("data-host-height")
+            && let Ok(host) = root.host().dyn_into::<HtmlElement>()
+        {
+            let style = host.style();
+            if previous.is_empty() {
+                let _ = style.remove_property("height");
+            } else {
+                let _ = style.set_property("height", &previous);
+            }
+        }
         panel.remove();
     }
 }
@@ -590,6 +665,15 @@ pub(super) fn on_preview_click(host: &HtmlElement, target: &Element) -> bool {
         return true;
     }
     if target
+        .closest("[part=\"paste-titles\"]")
+        .ok()
+        .flatten()
+        .is_some()
+    {
+        paste_titles_as_data(host);
+        return true;
+    }
+    if target
         .closest("[part=\"paste-discard\"]")
         .ok()
         .flatten()
@@ -599,6 +683,29 @@ pub(super) fn on_preview_click(host: &HtmlElement, target: &Element) -> bool {
         return true;
     }
     false
+}
+
+/// Reads the block again with its first row as data, after all (issue #651).
+fn paste_titles_as_data(host: &HtmlElement) {
+    let Some(runtime) = runtime(host) else {
+        return;
+    };
+    let Some((anchor, rows)) = runtime
+        .borrow_mut()
+        .edit
+        .paste
+        .take()
+        .and_then(|pending| pending.titles)
+    else {
+        return;
+    };
+    if let Some(root) = host.shadow_root() {
+        close_preview(&root);
+    }
+    let host = host.clone();
+    spawn_local(async move {
+        prepare(&host, anchor, rows, false).await;
+    });
 }
 
 /// Drops the preview and puts the focus back on the cell it started from.
@@ -757,7 +864,23 @@ fn apply(host: &HtmlElement) {
         .borrow_mut()
         .state
         .set_notice(texts(host).paste_applied(cells));
-    render(host, true);
+    // The block began in the new row: that row is an added one now, and the
+    // focus moves on to the fresh new row below the rows it brought (#652).
+    let from_new_row = {
+        let borrowed = runtime.borrow();
+        match borrowed.active {
+            ActiveCell::Data(cell)
+                if matches!(borrowed.state.row_kind(cell.row), RowKind::Added(_)) =>
+            {
+                Some(cell.col)
+            }
+            _ => None,
+        }
+    };
+    match from_new_row {
+        Some(col) => focus_new_row(host, col),
+        None => render(host, true),
+    }
     // The focused row is the one the renderer leaves alone: the cells it holds
     // are redrawn where they stand.
     for change in &pending.changes {

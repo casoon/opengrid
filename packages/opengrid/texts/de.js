@@ -240,6 +240,8 @@ export default {
   "pasteBadOne": "1 Wert nicht lesbar",
   "pasteBadOther": "{count} Werte nicht lesbar",
   "pasteCutOff": "{count} Werte hinter dem Ende werden nicht eingefügt",
+  "pasteTitles": "erste Zeile als Titel gelesen, nicht eingefügt",
+  "pasteTitlesAsData": "Erste Zeile als Daten einfügen",
   "pasteApplied": "{count} Werte eingefügt",
   "pasteDiscarded": "Einfügen verworfen",
   "pasteBlocked": "Nicht eingefügt: {problems}. Verwerfen und erneut einfügen.",

@@ -1308,6 +1308,15 @@ sentence names the column, and the rest of the block is applied. The preview bel
 was read from: a new result for the whole query — another sort or filter, a source replaced, a
 rebuilt grid — discards it.
 
+**A title row is not data.** When the first row of a block is the header a spreadsheet copies along
+(`Name`, `Price`, …), it is read as titles and left out, and the rest of the block lands at the
+focused cell. The rule is automatic and has no attribute: every non-empty cell of the first row must
+equal — trimmed, ignoring case — the title or the field name of the column it lands in, at least one
+cell must be non-empty, and the block must have a second row. Any other first row is data and the
+block stays whole. The summary says so („12 rows, first row read as titles, not pasted“) and the
+preview offers a button (`part="paste-titles"`, „Paste first row as data“) that reads the block again
+as plain data; it is reachable by `Tab` like the other buttons.
+
 Applying fires **one** `opengrid-paste` for the whole block: `changes` has one entry per cell of
 an existing row (`key` with `row-key`, `row` always, `column`, `value` as text, `previous`), and
 the cells are marked unsaved as an edit's are; `added` holds the rows past the end, which become
@@ -2501,7 +2510,7 @@ theme that animates a part.
 `facet-pill`, `facet-pills`, `facet-value`, `facets`, `facets-head`, `facets-toggle`, `filter`,
 `filter-builder`, `filter-builder-dialog`, `filter-clear`, `filter-dialog`, `filter-operator`, `filter-row-toggle`, `filter-value`, `footer`,
 `field-group`, `field-menu`, `group-mark`, `group-toggle`, `grouping-menu`, `header`, `layout`, `list`, `list-item`, `list-item-remove`, `listbox`, `menu-label`, `operator-menu`, `page-first`, `page-label`, `page-last`, `page-next`,
-`page-previous`, `pager`, `paste-apply`, `paste-discard`, `paste-preview`, `paste-summary`, `position`, `preset`, `presets`, `presets-cost`, `record-dialog`, `refresh`, `row`, `row-header`, `row-muted`, `scroll-position`, `search`, `search-hint`, `search-input`, `search-list`,
+`page-previous`, `pager`, `paste-apply`, `paste-discard`, `paste-preview`, `paste-summary`, `paste-titles`, `position`, `preset`, `presets`, `presets-cost`, `record-dialog`, `refresh`, `row`, `row-header`, `row-muted`, `scroll-position`, `search`, `search-hint`, `search-input`, `search-list`,
 `select`, `select-all`, `select-mark`, `sort-button`, `sort-direction`, `sort-index`, `source`, `status`,
 `table`, `toolbar`, `toolbar-item`, `toolbar-menu`, `total-row`, `validation`, `viewport`.
 
@@ -2745,6 +2754,7 @@ boolean reads — that is `set_formats`.
 | `pastePreview` / `pasteApply` / `pasteDiscard` | `Paste preview` / `Paste` / `Discard` | |
 | `pasteUnreadable` | `“{value}” cannot be read as {type}` | `{value}`, `{type}` |
 | `pasteBadOne` / `pasteBadOther` | `1 value not readable` / `{count} values not readable` | `{count}` |
+| `pasteTitles` / `pasteTitlesAsData` | `first row read as titles, not pasted` / `Paste first row as data` — the summary's clause and the preview's button | |
 | `pasteCutOff` / `pasteApplied` | `{count} values beyond the end are not pasted` / `{count} values pasted` | `{count}` |
 | `pasteDiscarded` / `pasteBlocked` | `Paste discarded` / `Not pasted: {problems}. Discard it and paste again.` | `{problems}` |
 | `newRow` / `rowAdded` | `New row` / `Row added, {count} not saved yet` — the empty row of `add-row`, and what is said once a row is added | `{count}` |
