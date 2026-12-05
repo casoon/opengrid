@@ -236,10 +236,73 @@ fn normalize_number(text: &str, notation: &Notation) -> Option<String> {
     })
 }
 
+/// Whether the first row of a pasted block is a title row (issue #651).
+///
+/// `landing` holds, for each cell of the row, the `(field name, title)` of the
+/// column it lands in, or `None` past the last column. The row is read as titles
+/// when the block has a second row (otherwise nothing would be left to paste), at
+/// least one cell is non-empty, and **every** non-empty cell equals — trimmed,
+/// ignoring case — the title or the field name of its column. A single cell that
+/// differs, or one past the last column, makes the row data.
+pub fn is_title_row(cells: &[String], landing: &[Option<(&str, &str)>], rows: usize) -> bool {
+    if rows < 2 {
+        return false;
+    }
+    let mut any = false;
+    for (offset, cell) in cells.iter().enumerate() {
+        let cell = cell.trim();
+        if cell.is_empty() {
+            continue;
+        }
+        let Some(Some((name, title))) = landing.get(offset) else {
+            return false;
+        };
+        let cell = cell.to_lowercase();
+        if cell != name.trim().to_lowercase() && cell != title.trim().to_lowercase() {
+            return false;
+        }
+        any = true;
+    }
+    any
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use opengrid_types::Decimal;
+
+    fn cells(texts: &[&str]) -> Vec<String> {
+        texts.iter().map(|text| (*text).to_owned()).collect()
+    }
+
+    const LANDING: [Option<(&str, &str)>; 3] =
+        [Some(("name", "Teacher")), Some(("seats", "Seats")), None];
+
+    #[test]
+    fn a_row_of_titles_or_field_names_is_a_title_row() {
+        assert!(is_title_row(&cells(&["teacher", " SEATS "]), &LANDING, 2));
+        assert!(is_title_row(&cells(&["Name", "Seats"]), &LANDING, 2));
+        // Empty cells are not held against it, but one cell has to say something.
+        assert!(is_title_row(&cells(&["", "seats"]), &LANDING, 2));
+        assert!(!is_title_row(&cells(&["", " "]), &LANDING, 2));
+    }
+
+    #[test]
+    fn one_cell_that_is_data_makes_the_row_data() {
+        assert!(!is_title_row(&cells(&["Teacher", "12"]), &LANDING, 2));
+        assert!(!is_title_row(&cells(&["Smith", "Seats"]), &LANDING, 2));
+        // A cell past the last column cannot be a title of anything.
+        assert!(!is_title_row(
+            &cells(&["Teacher", "Seats", "x"]),
+            &LANDING,
+            2
+        ));
+    }
+
+    #[test]
+    fn a_block_of_one_row_stays_whole() {
+        assert!(!is_title_row(&cells(&["Teacher", "Seats"]), &LANDING, 1));
+    }
 
     #[test]
     fn a_spreadsheet_block_is_tabs_and_lines() {

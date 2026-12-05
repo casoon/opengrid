@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>opengrid collation fixture, integer key first</title>
+    <style>
+      opengrid-grid {
+        display: block;
+        height: 1400px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>opengrid collation fixture, integer key first</h1>
+      <!-- Issue #650: the first column is an integer, so the default sort is by
+           `id` — a key the page's collation must not reach. -->
+      <opengrid-grid
+        id="key"
+        label="Words, integer key first"
+        datasource="collation"
+        columns="id,word"
+        window-size="60"
+        collation="de"
+      ></opengrid-grid>
+    </main>
+    <script type="module">
+      import { loadOpengrid, createLocalProvider } from "/packages/opengrid/loader.js";
+      import init, { Engine } from "/examples/engine-demo/pkg/opengrid_wasm.js";
+
+      await init();
+      const [csv, schema] = await Promise.all([
+        fetch("/crates/opengrid-conformance/data/collation.csv").then((response) => response.arrayBuffer()),
+        fetch("/crates/opengrid-conformance/data/collation.schema.json").then((response) => response.text()),
+      ]);
+      const local = createLocalProvider(new Engine());
+      await local.load("collation", csv, schema);
+      const loader = await loadOpengrid();
+      loader.module.set_provider(document.querySelector("#key"), local);
+      window.__module = loader.module;
+      window.__ready = true;
+    </script>
+  </body>
+</html>

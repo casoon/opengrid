@@ -65,7 +65,34 @@ pub(super) fn collated(host: &HtmlElement, query: String) -> String {
         return query;
     };
     let runtime = runtime.borrow();
-    opengrid_grid::view_query::collated(&query, &locale, runtime.state.schema()).unwrap_or(query)
+    opengrid_grid::view_query::collated(&query, &locale, &typed_schema(&runtime)).unwrap_or(query)
+}
+
+/// The columns whose type a result has told — not the grid's placeholder
+/// schema, which calls every column text until the first result (issue #650).
+/// A key on a column not in it is left as it is: its type is not known.
+pub(super) fn typed_schema(runtime: &GridRuntime) -> opengrid_types::Schema {
+    opengrid_types::Schema::new(runtime.query.known.values().cloned().collect())
+}
+
+/// Whether the page's collation waits for a type: a sort key (or group key)
+/// whose column no result has typed yet, so the first query would go out with
+/// the text of a placeholder (issue #650).
+pub(super) fn collation_needs_types(host: &HtmlElement, runtime: &GridRuntime) -> bool {
+    matches!(page_collation(host), Ok(Some(_)))
+        && runtime
+            .state
+            .sort_keys()
+            .iter()
+            .map(|(field, _)| field.as_str())
+            .chain(
+                runtime
+                    .outline
+                    .grouping
+                    .iter()
+                    .flat_map(|grouping| grouping.by().iter().map(String::as_str)),
+            )
+            .any(|field| !runtime.query.known.contains_key(field))
 }
 
 /// What the reader filters by: the filter row's **and** every facet's —
