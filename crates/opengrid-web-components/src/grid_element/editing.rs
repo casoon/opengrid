@@ -353,11 +353,25 @@ pub(super) fn add_record(host: &HtmlElement) {
             values: values.iter().map(|(_, value)| value.clone()).collect(),
         }));
 
+    runtime
+        .borrow_mut()
+        .state
+        .set_notice(texts(host).row_added(waiting));
+    focus_new_row(host, 0);
+}
+
+/// Puts the focus in column `col` of the new row, the last one, and brings it
+/// into view. A row the reader typed or pasted into is an added row now: the
+/// focused row is the one the renderer leaves alone, so the focus has to leave
+/// it for the rows to be drawn as what they are (issue #652).
+pub(super) fn focus_new_row(host: &HtmlElement, col: usize) {
+    let Some(runtime) = runtime(host) else {
+        return;
+    };
     let (new_draft, pool) = {
         let mut borrowed = runtime.borrow_mut();
         let new_draft = borrowed.state.row_count().saturating_sub(1);
-        borrowed.state.set_notice(texts(host).row_added(waiting));
-        borrowed.set_active(ActiveCell::Data(CellRef::new(new_draft, 0)));
+        borrowed.set_active(ActiveCell::Data(CellRef::new(new_draft, col)));
         let pool = borrowed
             .view
             .as_ref()

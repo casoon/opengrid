@@ -19,6 +19,13 @@ Two things belong in every release entry and are easy to leave out:
 
 ## [Unreleased]
 
+### Fixed
+
+- **Paste into the new row:** when the block begins in the new row, the first pasted row stayed drawn as
+  the empty new row (the focused row is left alone by the renderer), so a page that refused several
+  pasted rows saw only the last one marked. The focus now moves on to the fresh new row, and every
+  added row is drawn with its own state ([#652](https://github.com/casoon/opengrid/issues/652)).
+
 ### Changed
 
 - **Pages:** the project site uses the current shared theme (0.23.2).
