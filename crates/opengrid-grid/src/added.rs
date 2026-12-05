@@ -67,6 +67,9 @@ pub enum RowKind {
 pub struct AddedRows {
     enabled: bool,
     draft: Vec<Value>,
+    /// What the draft starts with, per column, in schema order (issue #654);
+    /// a column the page gave no start value holds `Null`.
+    starts: Vec<Value>,
     rows: Vec<AddedRow>,
     /// Columns a fired draft lacked a value for, until the reader types one.
     missing: Vec<usize>,
@@ -113,14 +116,42 @@ impl AddedRows {
         if !self.draft.is_empty() {
             self.draft = pick(&self.draft);
         }
+        self.starts = pick(&self.starts);
         self.missing.clear();
     }
 
     /// The draft is as wide as the schema.
     pub fn fit(&mut self, width: usize) {
         if self.enabled && self.draft.len() != width {
-            self.draft = vec![Value::Null; width];
+            self.draft = self.fresh(width);
         }
+    }
+
+    /// A draft of `width` cells, each at its start value.
+    fn fresh(&self, width: usize) -> Vec<Value> {
+        (0..width)
+            .map(|col| self.starts.get(col).cloned().unwrap_or(Value::Null))
+            .collect()
+    }
+
+    /// The start values of the draft, one per column (issue #654). A draft cell
+    /// still at its old start value takes the new one; one the reader has
+    /// typed into keeps what was typed.
+    pub fn set_starts(&mut self, starts: Vec<Value>) {
+        if self.starts == starts {
+            return;
+        }
+        for (col, slot) in self.draft.iter_mut().enumerate() {
+            if self.starts.get(col).unwrap_or(&Value::Null) == slot {
+                *slot = starts.get(col).cloned().unwrap_or(Value::Null);
+            }
+        }
+        self.starts = starts;
+    }
+
+    /// The value column `col` of a new row starts with.
+    pub fn start(&self, col: usize) -> Value {
+        self.starts.get(col).cloned().unwrap_or(Value::Null)
     }
 
     /// Rows after the result: the added ones and the draft.
@@ -214,7 +245,8 @@ impl AddedRows {
         self.counter += 1;
         let provisional = format!("new-{}", self.counter);
         let width = self.draft.len();
-        let values = std::mem::replace(&mut self.draft, vec![Value::Null; width]);
+        let fresh = self.fresh(width);
+        let values = std::mem::replace(&mut self.draft, fresh);
         self.missing.clear();
         self.rows.push(AddedRow {
             key: Value::Utf8(provisional.clone()),
@@ -327,6 +359,43 @@ mod tests {
         assert_eq!(added.kind(5, 5), RowKind::Added(0));
         assert_eq!(added.kind(6, 5), RowKind::Draft);
         assert_eq!(added.draft(), [Value::Null, Value::Null]);
+    }
+
+    /// Issue #654: the draft starts from the page's start values, a fired
+    /// draft carries them unless typed over, and the next draft starts again.
+    #[test]
+    fn the_draft_starts_from_the_start_values() {
+        let mut added = AddedRows::default();
+        added.set_starts(vec![Value::Null, Value::Bool(true)]);
+        added.set_enabled(true, 2);
+        assert_eq!(added.draft(), [Value::Null, Value::Bool(true)]);
+        added.set_draft(0, Value::Int64(1));
+        let fired = added.fire().unwrap().clone();
+        assert_eq!(fired.values, [Value::Int64(1), Value::Bool(true)]);
+        assert_eq!(added.draft(), [Value::Null, Value::Bool(true)]);
+        // Typed over, kept; untouched, follows a changed start value.
+        added.set_draft(0, Value::Int64(5));
+        added.set_starts(vec![Value::Int64(9), Value::Bool(false)]);
+        assert_eq!(added.draft(), [Value::Int64(5), Value::Bool(false)]);
+        assert_eq!(added.start(1), Value::Bool(false));
+    }
+
+    #[test]
+    fn a_start_value_satisfies_a_required_field() {
+        let mut added = AddedRows::default();
+        added.set_starts(vec![Value::Int64(3), Value::Null]);
+        added.set_enabled(true, 2);
+        assert!(added.lacking(&schema()).is_empty());
+    }
+
+    #[test]
+    fn a_start_value_moves_with_its_column() {
+        let mut added = AddedRows::default();
+        added.set_starts(vec![Value::Null, Value::Bool(true)]);
+        added.set_enabled(true, 2);
+        added.remap(&[Some(1), Some(0)]);
+        assert_eq!(added.draft(), [Value::Bool(true), Value::Null]);
+        assert_eq!(added.start(0), Value::Bool(true));
     }
 
     #[test]

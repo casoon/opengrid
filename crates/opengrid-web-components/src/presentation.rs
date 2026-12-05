@@ -181,7 +181,7 @@ impl Lookup {
 }
 
 /// Everything a page may say about one column.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct ColumnPresentation {
     /// What the column is called where a reader reads it (issue #66). The
     /// field name stays the identifier: query, view, expressions, export.
@@ -229,6 +229,9 @@ pub struct ColumnPresentation {
     /// #625): `Some` leads over the grid's `filter-case-sensitive`, in either
     /// direction.
     pub case_sensitive: Option<bool>,
+    /// What the new row starts with in this column (issue #654), checked
+    /// against the column's type: the value as the column stores it.
+    pub new_value: Option<Value>,
 }
 
 /// A configuration this grid refuses, in words.
@@ -284,6 +287,9 @@ pub struct RawColumn {
     pub scale: Option<Option<u8>>,
     pub band: Option<String>,
     pub case_sensitive: Option<bool>,
+    /// The `newValue` as JSON text (issue #654); `undefined` and `null` are no
+    /// start value. Text that is no JSON is kept so the check can say so.
+    pub new_value: Option<String>,
 }
 
 /// Where a configuration pins and which columns it puts under a band, read
@@ -517,6 +523,21 @@ pub fn validate(
             Some(exact) => column.case_sensitive = Some(exact),
         }
 
+        // The new row's start value is a value of the column's type, as
+        // `set_values` takes one; a hidden column's waits for the schema.
+        if let (Some(text), Some(data_type)) = (&entry.new_value, data_type) {
+            match opengrid_json::Json::parse(text)
+                .ok()
+                .and_then(|json| Value::from_json_typed(&json, &data_type).ok())
+            {
+                Some(value) => column.new_value = Some(value),
+                None => problems.push(PresentationProblem::new(
+                    name,
+                    format!("newValue: {text} is not a value of this column"),
+                )),
+            }
+        }
+
         if let Some(token) = &entry.aggregate {
             match aggregate_from(token) {
                 Some(aggregate)
@@ -616,6 +637,7 @@ pub fn validate_for_table(
             (entry.lookup.is_some(), "lookup"),
             (entry.band.is_some(), "band"),
             (entry.case_sensitive.is_some(), "caseSensitive"),
+            (entry.new_value.is_some(), "newValue"),
         ] {
             if given {
                 problems.push(PresentationProblem::new(
@@ -636,7 +658,7 @@ pub fn validate_for_table(
 }
 
 /// The presentation of every column of a host, already checked.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct ColumnStyles {
     by_name: Vec<(String, ColumnPresentation)>,
 }
@@ -857,6 +879,46 @@ mod tests {
         assert_eq!(
             problems[0].reason,
             "caseSensitive belongs to the grid, not to a table"
+        );
+    }
+
+    /// `newValue` (issue #654) is a value of the column's type, as the column
+    /// stores it; one that is not is named, none of the call applied, and a
+    /// table refuses it.
+    #[test]
+    fn a_new_value_is_a_value_of_the_column() {
+        let given = |name: &str, json: &str| {
+            vec![(
+                name.to_owned(),
+                RawColumn {
+                    new_value: Some(json.to_owned()),
+                    ..RawColumn::default()
+                },
+            )]
+        };
+        let checked = validate(&given("id", "7"), &schema(), &[]).expect("an integer");
+        assert_eq!(checked[0].1.new_value, Some(Value::Int64(7)));
+        let checked = validate(&given("customer", "\"ACME\""), &schema(), &[]).expect("a text");
+        assert_eq!(checked[0].1.new_value, Some(Value::Utf8("ACME".into())));
+        for (column, json) in [
+            ("id", "\"7\""),
+            ("id", "1.5"),
+            ("customer", "true"),
+            ("id", ""),
+        ] {
+            let problems = validate(&given(column, json), &schema(), &[]).expect_err("refused");
+            assert_eq!(
+                problems[0].reason,
+                format!("newValue: {json} is not a value of this column")
+            );
+        }
+        // A hidden column's check waits until it is shown.
+        assert!(validate(&given("hidden", "true"), &schema(), &["hidden".to_owned()]).is_ok());
+        let problems =
+            validate_for_table(&given("id", "7"), &schema(), &[]).expect_err("a table refuses it");
+        assert_eq!(
+            problems[0].reason,
+            "newValue belongs to the grid, not to a table"
         );
     }
 
@@ -1784,9 +1846,20 @@ mod host {
                             })
                             .map(|places| places as u8)
                     });
+                // The start value of the new row, as JSON text (issue #654).
+                let new_value = js_sys::Reflect::get(&entry, &JsValue::from_str("newValue"))
+                    .ok()
+                    .filter(|value| !value.is_undefined() && !value.is_null())
+                    .map(|value| {
+                        js_sys::JSON::stringify(&value)
+                            .ok()
+                            .and_then(|text| JsValue::from(text).as_string())
+                            .unwrap_or_default()
+                    });
                 out.push((
                     name,
                     RawColumn {
+                        new_value,
                         title: text("title"),
                         width,
                         align: text("align"),

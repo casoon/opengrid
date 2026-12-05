@@ -37,6 +37,9 @@ Two things belong in every release entry and are easy to leave out:
 - **Paste preview:** in a grid of fixed height the preview took its room from the data rows and left the
   status line over the last one. The grid now grows by the preview's height while it is open and has the
   height the page set again when it closes ([#653](https://github.com/casoon/opengrid/issues/653)).
+### Added
+
+- **Grid:** a column can give the new row of `add-row` a start value, `newValue` in `set_columns`: the new row shows it, its editor starts from it (a boolean opens checked and `Enter` commits `true`), the added record carries it unless the reader changed it, the next new row starts from it again, and a paste overrides it only for the cells it covers. A value that does not fit the column's type is reported in the status line ([#654](https://github.com/casoon/opengrid/issues/654)).
 
 ### Changed
 

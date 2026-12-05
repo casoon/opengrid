@@ -32,6 +32,8 @@ pub(super) struct Pending {
     changes: Vec<Change>,
     /// The rows past the end that become added rows, in schema order.
     added: Vec<Vec<Value>>,
+    /// The cells of those rows the block gave a value (not the start values).
+    added_cells: usize,
     unreadable: usize,
     cut_off: usize,
     /// Columns the page fills: a paste does not write into them (issue #228).
@@ -239,6 +241,7 @@ async fn prepare(
     let mut pending = Pending {
         changes: Vec::new(),
         added: Vec::new(),
+        added_cells: 0,
         unreadable: 0,
         cut_off: 0,
         read_only: Default::default(),
@@ -251,7 +254,16 @@ async fn prepare(
         let row = anchor.row + index as u64;
         let is_new = row >= source_rows;
         let mut line: Vec<(String, Option<Problem>)> = Vec::new();
-        let mut values: Vec<Value> = vec![Value::Null; width];
+        // A new row starts from the start values; the cells the block covers
+        // override them (issue #654).
+        let mut values: Vec<Value> = if is_new {
+            let borrowed = runtime.borrow();
+            (0..width)
+                .map(|col| borrowed.state.added().start(col))
+                .collect()
+        } else {
+            vec![Value::Null; width]
+        };
         let mut cut = 0;
         // The cells that were read: their place in `line`, their column, value.
         let mut parsed: Vec<(usize, usize, Value)> = Vec::new();
@@ -403,6 +415,10 @@ async fn prepare(
                     }
                 }
             }
+            pending.added_cells += parsed
+                .iter()
+                .filter(|(_, _, value)| *value != Value::Null)
+                .count();
             pending.added.push(values);
         }
         shown.push((is_new, line));
@@ -843,12 +859,7 @@ fn apply(host: &HtmlElement) {
             added: entries,
         });
 
-    let cells = pending.changes.len()
-        + pending
-            .added
-            .iter()
-            .map(|row| row.iter().filter(|value| **value != Value::Null).count())
-            .sum::<usize>();
+    let cells = pending.changes.len() + pending.added_cells;
     runtime
         .borrow_mut()
         .state

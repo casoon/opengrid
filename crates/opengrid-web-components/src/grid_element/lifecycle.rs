@@ -671,10 +671,26 @@ pub(super) fn render(host: &HtmlElement, focus_after: bool) {
             .map(|(col, _)| col)
             .collect()
     };
+    // The new row starts from the page's start values (issue #654).
+    let starts: Vec<Value> = {
+        let schema = runtime.borrow().state.schema().clone();
+        let styles = presentation::styles(host);
+        schema
+            .fields()
+            .iter()
+            .map(|field| {
+                styles
+                    .get(field.name.as_str())
+                    .and_then(|column| column.new_value.clone())
+                    .unwrap_or(Value::Null)
+            })
+            .collect()
+    };
     {
         let mut borrowed = runtime.borrow_mut();
         borrowed.scroll.slots = slots;
         borrowed.state.added_mut().set_assigned(assigned);
+        borrowed.state.added_mut().set_starts(starts);
     }
     {
         let mut borrowed = runtime.borrow_mut();
