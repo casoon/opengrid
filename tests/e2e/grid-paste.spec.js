@@ -265,6 +265,46 @@ test("a result for another sort drops the preview, and an answer that comes too 
   expect(await page.evaluate(() => window.__pasted)).toHaveLength(0);
 });
 
+// Issue #652: a page that refuses several pasted rows marks each of them; every
+// one stays in the grid, in the error state.
+
+const addedRows = (page) =>
+  shadow(page, (root) =>
+    [...root.querySelectorAll("tbody tr[data-added]")]
+      // The pool is not in the order of the rows.
+      .sort((a, b) => a.getAttribute("aria-rowindex") - b.getAttribute("aria-rowindex"))
+      .map((tr) => ({
+        added: tr.getAttribute("data-added"),
+        name: tr.querySelector('td[data-col="1"]')?.textContent ?? null,
+      })));
+
+for (const count of [2, 3]) {
+  test(`${count} pasted rows the page refuses all stay, marked as errors`, async ({ page }) => {
+    await open(page, "?add");
+    await page.evaluate(() => {
+      document.addEventListener("opengrid-paste", (event) => {
+        for (const row of event.detail.added) {
+          window.__module.set_row_state(document.querySelector("opengrid-grid"), row.provisionalKey, "error", `Refused ${row.values.name}.`);
+        }
+      });
+    });
+    // The block starts in the new row: every row of it is added.
+    await focusCell(page, 0, 1);
+    await page.keyboard.press("Control+End");
+    await expect.poll(() => activeAt(page)).toBe("40:4");
+    await page.keyboard.press("Home");
+    await expect.poll(() => activeAt(page)).toBe("40:0");
+    await paste(page, block(count, (i) => [String(40 + i), `Late ${i}`, "2,00", "7"]));
+    await expect.poll(() => summary(page)).toBe(`${count} rows`);
+    await page.keyboard.press("Enter");
+    await expect.poll(async () => (await addedRows(page)).length).toBe(count);
+    expect((await addedRows(page)).map((row) => row.added)).toEqual(Array(count).fill("error"));
+    expect((await addedRows(page)).map((row) => row.name)).toEqual(Array.from({ length: count }, (_, i) => `Late ${i}`));
+    // The focus has moved on to the fresh new row below them.
+    expect(await activeAt(page)).toBe(`${40 + count}:0`);
+  });
+}
+
 // Issue #651: the header a spreadsheet copies along is not data.
 
 test("a first row of column titles is read as titles, left out, and the rest lands at the focused cell", async ({ page }) => {

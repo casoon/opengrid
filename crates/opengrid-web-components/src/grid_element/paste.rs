@@ -814,7 +814,23 @@ fn apply(host: &HtmlElement) {
         .borrow_mut()
         .state
         .set_notice(texts(host).paste_applied(cells));
-    render(host, true);
+    // The block began in the new row: that row is an added one now, and the
+    // focus moves on to the fresh new row below the rows it brought (#652).
+    let from_new_row = {
+        let borrowed = runtime.borrow();
+        match borrowed.active {
+            ActiveCell::Data(cell)
+                if matches!(borrowed.state.row_kind(cell.row), RowKind::Added(_)) =>
+            {
+                Some(cell.col)
+            }
+            _ => None,
+        }
+    };
+    match from_new_row {
+        Some(col) => focus_new_row(host, col),
+        None => render(host, true),
+    }
     // The focused row is the one the renderer leaves alone: the cells it holds
     // are redrawn where they stand.
     for change in &pending.changes {

@@ -30,6 +30,10 @@ Two things belong in every release entry and are easy to leave out:
   sort keys only; the grid asks the source for the column types first
   ([#650](https://github.com/casoon/opengrid/issues/650)).
 - **Grid:** the new row is never part of the selection: a click, `Shift`/`Ctrl` click or `Space` there only moves the active cell, so `opengrid-selection-change` no longer carries a `null` key (#649).
+- **Paste into the new row:** when the block begins in the new row, the first pasted row stayed drawn as
+  the empty new row (the focused row is left alone by the renderer), so a page that refused several
+  pasted rows saw only the last one marked. The focus now moves on to the fresh new row, and every
+  added row is drawn with its own state ([#652](https://github.com/casoon/opengrid/issues/652)).
 
 ### Changed
 
