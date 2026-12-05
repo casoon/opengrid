@@ -403,11 +403,12 @@ pub const NARROW_TOOLBAR: u32 = 560;
 pub const SEARCH_ATTRIBUTE: &str = "search";
 /// The parts of the paste preview, which the element builds when a block is
 /// pasted (issue #184) and not with the skeleton: the freeze lists them here.
-pub const PASTE_PARTS: [&str; 4] = [
+pub const PASTE_PARTS: [&str; 5] = [
     "paste-preview",
     "paste-summary",
     "paste-apply",
     "paste-discard",
+    "paste-titles",
 ];
 /// The sentence under an editor a validator spoke about (issue #188), built by
 /// the element while a cell is edited.

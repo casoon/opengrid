@@ -304,3 +304,106 @@ test("a preview in a fixed-height grid leaves the rows and the status line uncov
   await expect.poll(async () => (await geometry()).hostHeight).toBe(before.hostHeight);
   expect((await geometry()).viewportHeight).toBe(before.viewportHeight);
 });
+
+// Issue #652: a page that refuses several pasted rows marks each of them; every
+// one stays in the grid, in the error state.
+
+const addedRows = (page) =>
+  shadow(page, (root) =>
+    [...root.querySelectorAll("tbody tr[data-added]")]
+      // The pool is not in the order of the rows.
+      .sort((a, b) => a.getAttribute("aria-rowindex") - b.getAttribute("aria-rowindex"))
+      .map((tr) => ({
+        added: tr.getAttribute("data-added"),
+        name: tr.querySelector('td[data-col="1"]')?.textContent ?? null,
+      })));
+
+for (const count of [2, 3]) {
+  test(`${count} pasted rows the page refuses all stay, marked as errors`, async ({ page }) => {
+    await open(page, "?add");
+    await page.evaluate(() => {
+      document.addEventListener("opengrid-paste", (event) => {
+        for (const row of event.detail.added) {
+          window.__module.set_row_state(document.querySelector("opengrid-grid"), row.provisionalKey, "error", `Refused ${row.values.name}.`);
+        }
+      });
+    });
+    // The block starts in the new row: every row of it is added.
+    await focusCell(page, 0, 1);
+    await page.keyboard.press("Control+End");
+    await expect.poll(() => activeAt(page)).toBe("40:4");
+    await page.keyboard.press("Home");
+    await expect.poll(() => activeAt(page)).toBe("40:0");
+    await paste(page, block(count, (i) => [String(40 + i), `Late ${i}`, "2,00", "7"]));
+    await expect.poll(() => summary(page)).toBe(`${count} rows`);
+    await page.keyboard.press("Enter");
+    await expect.poll(async () => (await addedRows(page)).length).toBe(count);
+    expect((await addedRows(page)).map((row) => row.added)).toEqual(Array(count).fill("error"));
+    expect((await addedRows(page)).map((row) => row.name)).toEqual(Array.from({ length: count }, (_, i) => `Late ${i}`));
+    // The focus has moved on to the fresh new row below them.
+    expect(await activeAt(page)).toBe(`${40 + count}:0`);
+  });
+}
+
+// Issue #651: the header a spreadsheet copies along is not data.
+
+test("a first row of column titles is read as titles, left out, and the rest lands at the focused cell", async ({ page }) => {
+  await open(page, "?titled");
+  await focusCell(page, 2, 1);
+  // A title and a field name, in any case and with spaces around them.
+  await paste(page, "teacher\t PRICE \nA\t1,5\nB\t2,5\n");
+  await expect.poll(() => summary(page)).toBe("2 rows, first row read as titles, not pasted");
+  expect(await status(page)).toContain("first row read as titles");
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+
+  await page.keyboard.press("Enter");
+  const [pasted] = await page.evaluate(() => window.__pasted);
+  expect(pasted.changes).toHaveLength(4);
+  // The data starts where the focus was, not one row below it.
+  expect(pasted.changes[0]).toMatchObject({ row: 2, column: "name", value: "A" });
+  expect(pasted.changes[3]).toMatchObject({ row: 3, column: "price", value: "2.50" });
+});
+
+test("the preview offers the first row as data after all, by keyboard, and says so", async ({ page }) => {
+  await open(page);
+  await focusCell(page, 2, 1);
+  await paste(page, "name\nA\n");
+  await expect.poll(() => summary(page)).toBe("1 row, first row read as titles, not pasted");
+  const button = '[part="paste-preview"] [part="paste-titles"]';
+  expect(await shadow(page, (root, sel) => root.querySelector(sel)?.textContent, button)).toBe("Paste first row as data");
+
+  // Reachable by Tab: the preview has the focus, then its scroller, Paste, Discard, this button.
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  expect(await shadow(page, (root) => root.activeElement?.getAttribute("part"))).toBe("paste-titles");
+  await page.keyboard.press("Enter");
+  await expect.poll(() => summary(page)).toBe("2 rows");
+  expect(await status(page)).toContain("2 rows");
+  expect(await shadow(page, (root, sel) => root.querySelector(sel), button)).toBeNull();
+
+  await page.keyboard.press("Enter");
+  const [pasted] = await page.evaluate(() => window.__pasted);
+  expect(pasted.changes).toHaveLength(2);
+  expect(pasted.changes[0]).toMatchObject({ row: 2, column: "name", value: "name" });
+  expect(pasted.changes[1]).toMatchObject({ row: 3, column: "name", value: "A" });
+});
+
+test("a first row that is data keeps the block whole, and one cell off the titles makes it data", async ({ page }) => {
+  await open(page);
+  await focusCell(page, 2, 1);
+  await paste(page, "name\t5\nA\t6\n");
+  await expect.poll(() => summary(page)).toBe("2 rows");
+  expect(await shadow(page, (root) => root.querySelector('[part="paste-titles"]'))).toBeNull();
+  await page.keyboard.press("Escape");
+
+  // A single row is data too: nothing would be left to paste.
+  await focusCell(page, 2, 1);
+  await paste(page, "name\n");
+  await expect.poll(() => summary(page)).toBe("1 row");
+  await page.keyboard.press("Enter");
+  const [pasted] = await page.evaluate(() => window.__pasted);
+  expect(pasted.changes[0]).toMatchObject({ row: 2, column: "name", value: "name" });
+});

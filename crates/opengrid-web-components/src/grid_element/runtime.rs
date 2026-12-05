@@ -69,6 +69,10 @@ pub(super) struct QueryRuntime {
     /// A view's filter was typed before its columns' types were known; the
     /// next data query asks for the schema first (plan point 88).
     pub(super) retype_filter: bool,
+    /// Set once the types for the page's collation were asked for: the query
+    /// that follows goes out as it is, even when a sort key's column was not
+    /// in the probe's result, so it cannot probe again (issue #650).
+    pub(super) collation_probed: bool,
     /// The source was replaced (issue #182) and the next result is the new
     /// one: the key of the focused record, if it had one. The pinned slot would
     /// keep showing the old row, so the result drops the pin and the focus
@@ -299,6 +303,7 @@ fn fresh_runtime(
             derived: std::collections::BTreeSet::new(),
             describing: 0,
             retype_filter: false,
+            collation_probed: false,
             replaced: None,
         },
         selection: SelectionRuntime {
