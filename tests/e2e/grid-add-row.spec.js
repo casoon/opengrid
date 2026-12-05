@@ -165,6 +165,8 @@ test("the new row is never selected: click, modifier click and select-all leave 
   // The key for a row selection, with the focus in the new row, does nothing either.
   await page.keyboard.press("Space");
   await page.keyboard.press("Control+a");
+  // Select-all asks the source for every key: wait for its answer.
+  await expect.poll(() => page.evaluate(() => window.__selected.at(-1)?.count)).toBe(2);
   expect(await selectedDraft()).not.toBe("true");
   const events = await page.evaluate(() => window.__selected);
   expect(events.length).toBeGreaterThan(0);
