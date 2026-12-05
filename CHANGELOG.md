@@ -25,6 +25,10 @@ Two things belong in every release entry and are easy to leave out:
 - **Grid:** a long-press on a touch screen opens the cell menu again where the browser follows the
   press with a `click`, which closed the menu at once
   ([#655](https://github.com/casoon/opengrid/issues/655)).
+- **Collation:** a grid with `collation` and an integer key column first no
+  longer refuses its first query (`"id" is not text`). The locale goes on text
+  sort keys only; the grid asks the source for the column types first
+  ([#650](https://github.com/casoon/opengrid/issues/650)).
 
 ### Changed
 
