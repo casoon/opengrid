@@ -19,6 +19,13 @@ Two things belong in every release entry and are easy to leave out:
 
 ## [Unreleased]
 
+### Fixed
+
+- **Collation:** a grid with `collation` and an integer key column first no
+  longer refuses its first query (`"id" is not text`). The locale goes on text
+  sort keys only; the grid asks the source for the column types first
+  ([#650](https://github.com/casoon/opengrid/issues/650)).
+
 ### Changed
 
 - **Pages:** the project site uses the current shared theme (0.23.2).
