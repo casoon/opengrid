@@ -24,7 +24,7 @@ opengrid-sql = { workspace = true }
 opengrid-json = { workspace = true }
 # Decided in #51 (E36): SQLite needs no installation — the library is compiled
 # in. Only this reference connector depends on it, never the server.
-rusqlite = { version = "0.41", features = ["bundled", "functions", "collation"] }
+rusqlite = { version = "0.43", features = ["bundled", "functions", "collation"] }
 # SQLite has no collation of a locale (rule S4a, issue #391): the connector
 # registers the engine's, so the two cannot differ.
 opengrid-engine = { workspace = true, features = ["icu"] }
