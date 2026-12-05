@@ -19,6 +19,10 @@ Two things belong in every release entry and are easy to leave out:
 
 ## [Unreleased]
 
+### Added
+
+- **Grid:** a column can give the new row of `add-row` a start value, `newValue` in `set_columns`: the new row shows it, its editor starts from it (a boolean opens checked and `Enter` commits `true`), the added record carries it unless the reader changed it, the next new row starts from it again, and a paste overrides it only for the cells it covers. A value that does not fit the column's type is reported in the status line ([#654](https://github.com/casoon/opengrid/issues/654)).
+
 ### Changed
 
 - **Pages:** the project site uses the current shared theme (0.23.2).

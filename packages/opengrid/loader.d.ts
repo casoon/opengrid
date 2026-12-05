@@ -928,6 +928,16 @@ export interface ColumnConfig {
    * The grid only.
    */
   caseSensitive?: boolean;
+  /**
+   * What the new row (`add-row`) starts with in this column, as the column
+   * stores it — `true` for a boolean, `10` for an integer (a scaled column: the
+   * stored integer), the key of a lookup column. The new row shows it, its
+   * editor starts from it, the record added carries it unless the reader
+   * changed it, and the next new row starts from it again; a paste into the
+   * new row overrides it only for the cells it covers. A value that is not one
+   * of the column's type is reported in the status line. The grid only.
+   */
+  newValue?: unknown;
 }
 
 /** What `set_cell_state` says became of an edit. */

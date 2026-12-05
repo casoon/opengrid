@@ -413,6 +413,7 @@ loader.module.set_columns(host, {
 | `lookup` | A map from the stored key to the label a reader reads, `{ 1: "Alpha GmbH", 2: "Beta AG" }`: the cell, the editor, the filter row and the facets show and choose by label; the query, the sort, the groups and every export keep the key. See [Lookup columns](#lookup-columns). The grid only; a table refuses it. |
 | `caseSensitive` | `true` or `false`: whether this text column's filters take the capitals as written. It leads over the grid's `filter-case-sensitive`, in either direction. A `utf8` column; a lookup column and a table refuse it. See [Case](#case-in-filters). |
 | `scale` | The places of an `int64` column that stores its value × 10^scale — money as cents, `{ scale: 2 }`: a reader reads and types `6,12`, the column stores `612`. See [Scaled integer columns](#scaled-integer-columns). A table shows it too; the pivot ignores it. |
+| `newValue` | What the **new row** (`add-row`) starts with in this column, as the column stores it: `true` for a boolean, `10` for an integer, the key of a lookup column. See [Adding rows](#adding-rows). A value that is none of the column's type is reported. The grid only; a table refuses it. |
 | `readonly` | `true`: the page fills this column with `set_values`: it never opens an editor, and its cells say `aria-readonly`. `false`: opens the `row-key` column, which is read-only otherwise. See [What can be edited](#what-can-be-edited). The grid only; a table refuses it. |
 | `editable` | `true`: the page means this column to be edited — its cells are tinted and, on a touch screen, its header shows a pencil. Drawing only: what can be edited is every column that is not read-only. With `readonly: true` it is reported. See [What can be edited](#what-can-be-edited). The grid only; a table refuses it. |
 
@@ -1036,6 +1037,16 @@ the undo history stay when the columns are moved or hidden; another `datasource`
 A field that is not nullable in the schema is marked required in the new row. Adding without a
 value for one is refused: nothing fires, the cell is marked invalid and the status line says
 `{column} needs a value`. Off while grouped, in a tree and with `page-size`.
+
+A column can give the new row a **start value**, `newValue` in `set_columns`:
+`{ active: { newValue: true } }`. The new row shows it, the editor opens from it (a checkbox
+opens checked, and `Enter` commits `true`), the record that is added carries it unless the reader
+changed it, and the next new row starts from it again. A column with a start value is not lacking
+a value when the reader types nothing. A paste into the new row overrides it for the cells the
+block covers; the others keep it. The value is the one the column stores — for a scaled column
+the stored integer, for a lookup column the key — and one that does not fit the column's type is
+reported in the status line, as `active: newValue: "yes" is not a value of this column`, with
+none of the call applied.
 
 ### Lists
 
