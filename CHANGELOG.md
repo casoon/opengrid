@@ -19,6 +19,12 @@ Two things belong in every release entry and are easy to leave out:
 
 ## [Unreleased]
 
+### Fixed
+
+- **Paste preview:** in a grid of fixed height the preview took its room from the data rows and left the
+  status line over the last one. The grid now grows by the preview's height while it is open and has the
+  height the page set again when it closes ([#653](https://github.com/casoon/opengrid/issues/653)).
+
 ### Changed
 
 - **Pages:** the project site uses the current shared theme (0.23.2).

@@ -519,7 +519,13 @@ fn show_preview(
         }
         let _ = panel.append_child(&buttons);
     }
+    let rows_height = viewport.get_bounding_client_rect().height();
     let _ = layout.insert_before(&panel, Some(&viewport));
+    grow_for(
+        host,
+        &panel,
+        rows_height - viewport.get_bounding_client_rect().height(),
+    );
 
     // One live region (point 41): the sentence rides with the status line.
     runtime.borrow_mut().state.set_notice(sentence);
@@ -529,9 +535,42 @@ fn show_preview(
     }
 }
 
-/// Removes the preview, if there is one.
+/// A grid of fixed height gives the preview room by taking it from the rows,
+/// and the status line stands over the last of them (#653). The grid grows by
+/// what the rows lost instead; the height the page set is kept on the panel
+/// and given back by [`close_preview`].
+fn grow_for(host: &HtmlElement, panel: &Element, lost: f64) {
+    if lost <= 0.0 {
+        return;
+    }
+    let Some(height) = web_sys::window()
+        .and_then(|window| window.get_computed_style(host).ok().flatten())
+        .and_then(|style| style.get_property_value("height").ok())
+        .and_then(|value| value.trim_end_matches("px").parse::<f64>().ok())
+    else {
+        return;
+    };
+    let style = host.style();
+    let _ = panel.set_attribute(
+        "data-host-height",
+        &style.get_property_value("height").unwrap_or_default(),
+    );
+    let _ = style.set_property("height", &format!("{}px", height + lost));
+}
+
+/// Removes the preview, if there is one, and gives the grid its height back.
 pub(super) fn close_preview(root: &ShadowRoot) {
     if let Ok(Some(panel)) = root.query_selector("[part=\"paste-preview\"]") {
+        if let Some(previous) = panel.get_attribute("data-host-height")
+            && let Ok(host) = root.host().dyn_into::<HtmlElement>()
+        {
+            let style = host.style();
+            if previous.is_empty() {
+                let _ = style.remove_property("height");
+            } else {
+                let _ = style.set_property("height", &previous);
+            }
+        }
         panel.remove();
     }
 }

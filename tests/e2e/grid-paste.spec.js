@@ -264,3 +264,43 @@ test("a result for another sort drops the preview, and an answer that comes too 
   expect(await summary(page)).toBeNull();
   expect(await page.evaluate(() => window.__pasted)).toHaveLength(0);
 });
+
+// Issue #653: in a grid of fixed height the preview must not take the room of the
+// data rows, nor leave the status line over the last one.
+
+test("a preview in a fixed-height grid leaves the rows and the status line uncovered", async ({ page }) => {
+  await open(page);
+  const geometry = () =>
+    shadow(page, (root) => {
+      const box = (part) => root.querySelector(`[part="${part}"]`)?.getBoundingClientRect();
+      const host = root.host.getBoundingClientRect();
+      const viewport = box("viewport");
+      const rows = [...root.querySelectorAll("tbody tr")].map((tr) => tr.getBoundingClientRect());
+      const visible = rows.filter((row) => row.bottom > viewport.top && row.top < viewport.bottom);
+      return {
+        hostHeight: host.height,
+        viewportHeight: viewport.height,
+        status: box("status")?.top,
+        viewportBottom: viewport.bottom,
+        panel: box("paste-preview") ? { top: box("paste-preview").top, bottom: box("paste-preview").bottom } : null,
+        hostBottom: host.bottom,
+        lastVisible: Math.min(Math.max(...visible.map((row) => row.bottom)), viewport.bottom),
+      };
+    });
+  const before = await geometry();
+  await focusCell(page, 0, 1);
+  await paste(page, block(30, (i) => [`New ${i + 1}`, "1,00", String(i), "n"]));
+  await expect.poll(() => summary(page)).toBe("30 rows");
+  const open_ = await geometry();
+  // The data rows keep their room, the status line sits under them, and the
+  // preview is inside the grid, which has grown by it.
+  expect(open_.viewportHeight).toBeGreaterThanOrEqual(before.viewportHeight);
+  expect(open_.status).toBeGreaterThanOrEqual(open_.viewportBottom);
+  expect(open_.panel.bottom).toBeLessThanOrEqual(open_.hostBottom + 0.5);
+  expect(open_.hostHeight).toBeGreaterThan(before.hostHeight);
+
+  // Closed again, the grid is as high as the page made it.
+  await page.keyboard.press("Escape");
+  await expect.poll(async () => (await geometry()).hostHeight).toBe(before.hostHeight);
+  expect((await geometry()).viewportHeight).toBe(before.viewportHeight);
+});
