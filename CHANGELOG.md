@@ -19,6 +19,10 @@ Two things belong in every release entry and are easy to leave out:
 
 ## [Unreleased]
 
+### Fixed
+
+- **Grid:** the new row is never part of the selection: a click, `Shift`/`Ctrl` click or `Space` there only moves the active cell, so `opengrid-selection-change` no longer carries a `null` key (#649).
+
 ### Changed
 
 - **Pages:** the project site uses the current shared theme (0.23.2).
