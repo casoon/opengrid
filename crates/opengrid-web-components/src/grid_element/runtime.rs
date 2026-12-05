@@ -145,6 +145,9 @@ pub(super) struct EditRuntime {
     pub(super) press: Option<pointer::Press>,
     /// A tap that ended where it began, for the `click` that follows.
     pub(super) tap: Option<pointer::Tap>,
+    /// The cell whose menu a long-press opened as the finger lifted, for the
+    /// `click` that may follow and light-dismiss it (issue #655).
+    pub(super) long_press_menu: Option<CellRef>,
     /// Bumped by every `set_cell_templates`: a cell drawn under another round
     /// is drawn again (issue #317).
     pub(super) templates_round: u64,
@@ -334,6 +337,7 @@ fn fresh_runtime(
             templates_round: 0,
             press: None,
             tap: None,
+            long_press_menu: None,
         },
         panel: PanelRuntime {
             details: Vec::new(),
