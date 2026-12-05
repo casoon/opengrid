@@ -34,6 +34,9 @@ Two things belong in every release entry and are easy to leave out:
   the empty new row (the focused row is left alone by the renderer), so a page that refused several
   pasted rows saw only the last one marked. The focus now moves on to the fresh new row, and every
   added row is drawn with its own state ([#652](https://github.com/casoon/opengrid/issues/652)).
+- **Paste preview:** in a grid of fixed height the preview took its room from the data rows and left the
+  status line over the last one. The grid now grows by the preview's height while it is open and has the
+  height the page set again when it closes ([#653](https://github.com/casoon/opengrid/issues/653)).
 
 ### Changed
 
