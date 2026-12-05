@@ -118,7 +118,11 @@ fn on_pointer_down(event: Event) {
     let Some(runtime) = runtime(&host) else {
         return;
     };
-    runtime.borrow_mut().edit.tap = None;
+    {
+        let mut borrowed = runtime.borrow_mut();
+        borrowed.edit.tap = None;
+        borrowed.edit.long_press_menu = None;
+    }
     if is_mouse(pointer) {
         range::press(&host, &runtime, cell, pointer);
         return;
@@ -597,6 +601,21 @@ fn open_menu_after(host: &HtmlElement, cell: CellRef) {
     }
 }
 
+/// Opens the menu of `cell` once the event under way is done, unless it is
+/// open already — the lift may have opened it after this event, not before.
+fn reopen_menu_after(host: &HtmlElement, cell: CellRef) {
+    let host = host.clone();
+    let callback = Closure::once_into_js(move || {
+        if !cell_menu::is_open_on(&host, cell) {
+            cell_menu::open(&host, cell);
+        }
+    });
+    if let Some(window) = web_sys::window() {
+        let _ = window
+            .set_timeout_with_callback_and_timeout_and_arguments_0(callback.unchecked_ref(), 0);
+    }
+}
+
 /// The finger stayed: the cell takes the focus and a range may begin there;
 /// the menu opens when the finger lifts without moving.
 fn long_press(host: &HtmlElement, pointer: i32) {
@@ -740,7 +759,11 @@ fn on_pointer_up(event: Event) {
             range::end_drag(&host, &runtime);
             focus_active(&host);
         } else {
-            runtime.borrow_mut().selection.drag_from = None;
+            {
+                let mut borrowed = runtime.borrow_mut();
+                borrowed.selection.drag_from = None;
+                borrowed.edit.long_press_menu = Some(press.cell);
+            }
             open_menu_after(&host, press.cell);
         }
         return;
@@ -813,6 +836,12 @@ fn on_click(event: Event) {
     let Some(runtime) = runtime(&host) else {
         return;
     };
+    // A browser may follow a long-press with a `click`, and that click
+    // light-dismisses a menu opened before it: open it again after the click.
+    if runtime.borrow_mut().edit.long_press_menu.take() == Some(cell) {
+        reopen_menu_after(&host, cell);
+        return;
+    }
     let tap = runtime.borrow_mut().edit.tap.take();
     if tap.is_some_and(|tap| tap.cell == cell && tap.focused) {
         begin_edit(&host, cell, None);
