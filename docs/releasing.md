@@ -103,6 +103,12 @@ is done, the next release carries it:
       chips, the language of mixed names). Several depend on `:focus` and cannot be
       driven from the console — every scenario that opens a menu, for one — they need
       a real keyboard.
+      On macOS, `node scripts/vo-log.mjs --protocol <protocol file> --grid-version <x.y.z>`
+      steps through the scenarios and logs what VoiceOver says (its AppleScript
+      `last phrase`, polled) into a Markdown report; the verdict of each scenario is
+      still typed by the person, and the helper does not replace the pass. Setup: VoiceOver
+      Utility → General → "Allow VoiceOver to be controlled with AppleScript", and the
+      terminal allowed under Privacy & Security → Accessibility. `--only S1,S5` picks scenarios.
 
 #### Additionally for `1.0`
 
