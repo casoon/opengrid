@@ -1,0 +1,39 @@
+name: Budgets
+
+# The size and memory budgets of the four WASM modules (`elements`, `engine`, `xlsx`,
+# `collation` in peakmark.toml), checked where a release is prepared (#665). Four
+# release builds are minutes of runner time, so this is not part of the PR CI:
+# it runs on a push to a `release/*` branch and by hand
+# (`gh workflow run budgets.yml`). `peakmark check` exits 1 over budget, which fails the job.
+on:
+  push:
+    branches: ["release/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  peakmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      # Toolchain, wasm-bindgen and the pinned binaryen: the same as every job that builds the modules.
+      - uses: ./.github/actions/setup-build
+      - name: Install peakmark
+        run: command -v peakmark || cargo install peakmark --version 0.2.0 --locked
+      # What `just measure-modules` runs: builds the modules into target/peakmark/ and ends with `peakmark check --details`.
+      - name: Build the modules and check the budgets
+        run: bash scripts/measure-modules.sh
+      # After a failed check too: the table is what says which module is over.
+      - name: Job summary
+        if: ${{ !cancelled() }}
+        run: node scripts/peakmark-summary.mjs >> "$GITHUB_STEP_SUMMARY"

@@ -46,6 +46,7 @@ scheduled, and nothing below it should be read as a promise that it will be.
       over its bound fails the run; a raised bound carries its reason). If a number moved
       noticeably against the last release, say so in the changelog: shipping grid and
       pivot as one module (E25) was decided on those numbers
+      (a push to a `release/*` branch runs it in CI: workflow `Budgets`, the table is in the job summary)
 
 ### 👤 The parts no command covers
 
