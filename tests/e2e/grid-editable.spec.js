@@ -108,7 +108,10 @@ test("paste skips the read-only key and names it", async ({ page }) => {
   await page.evaluate(() => {
     const data = new DataTransfer();
     data.setData("text/plain", "9\tZ\r\n");
-    const event = new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true, composed: true });
+    // Firefox ignores `clipboardData` here and builds the event's own from `dataType` and `data`.
+    const event = new ClipboardEvent("paste", {
+      clipboardData: data, dataType: "text/plain", data: "9\tZ\r\n", bubbles: true, cancelable: true, composed: true,
+    });
     document.querySelector("opengrid-grid").shadowRoot.activeElement.dispatchEvent(event);
   });
   await expect.poll(() => shadow(page, (root) => root.querySelector('[part="paste-summary"]')?.textContent ?? "")).toContain("id is read-only");
