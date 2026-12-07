@@ -180,6 +180,10 @@ test.describe("mouse and keyboard", () => {
 test.describe("touch", () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 760 } });
 
+  // `press` drives touch through the DevTools protocol, which only Chromium has: the tests
+  // that use it are Chromium-only. Touch in Firefox and WebKit is a hand test (#667).
+  const NEEDS_CDP = "touch is driven through the DevTools protocol (Chromium only)";
+
   /** Touches a point for `ms` milliseconds, then lifts — through the DevTools protocol. */
   async function press(page, { x, y }, ms, moveTo) {
     const cdp = await page.context().newCDPSession(page);
@@ -234,7 +238,8 @@ test.describe("touch", () => {
     await expect.poll(() => focused(page)).toMatchObject({ editor: true, row: "4" });
   });
 
-  test("a long-press opens the cell menu on that cell", async ({ page }) => {
+  test("a long-press opens the cell menu on that cell", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", NEEDS_CDP);
     await open(page);
     await press(page, await centre(page, 3, 1), 800);
     await expect.poll(() => menu(page)).toMatchObject({ label: "name cell menu" });
@@ -243,7 +248,8 @@ test.describe("touch", () => {
     await expect.poll(() => focused(page)).toMatchObject({ editor: true, row: "3" });
   });
 
-  test("on a short screen the menu stays on it, and scrolls", async ({ page }) => {
+  test("on a short screen the menu stays on it, and scrolls", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", NEEDS_CDP);
     await page.setViewportSize({ width: 390, height: 560 });
     await open(page);
     await press(page, await centre(page, 2, 1), 800);
@@ -258,7 +264,8 @@ test.describe("touch", () => {
     expect(box.scrolls).toBe(true);
   });
 
-  test("a swipe scrolls, and marks nothing and opens nothing", async ({ page }) => {
+  test("a swipe scrolls, and marks nothing and opens nothing", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", NEEDS_CDP);
     await open(page);
     const from = await centre(page, 6, 1);
     await press(page, from, 0, { x: from.x, y: from.y - 220 });
@@ -269,7 +276,8 @@ test.describe("touch", () => {
     expect(await shadow(page, (root) => root.querySelectorAll("td[data-range]").length)).toBe(0);
   });
 
-  test("a long-press and a drag mark a range instead of scrolling", async ({ page }) => {
+  test("a long-press and a drag mark a range instead of scrolling", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", NEEDS_CDP);
     await open(page);
     const from = await centre(page, 1, 1);
     const to = await centre(page, 3, 2);
