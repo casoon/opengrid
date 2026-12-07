@@ -53,7 +53,10 @@ test("the new row opens no editor on a derived field, and a paste names it", asy
   await page.evaluate(() => {
     const data = new DataTransfer();
     data.setData("text/plain", "2030\r\n");
-    const event = new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true, composed: true });
+    // Firefox ignores `clipboardData` here and builds the event's own from `dataType` and `data`.
+    const event = new ClipboardEvent("paste", {
+      clipboardData: data, dataType: "text/plain", data: "2030\r\n", bubbles: true, cancelable: true, composed: true,
+    });
     document.querySelector("opengrid-grid").shadowRoot.activeElement.dispatchEvent(event);
   });
   await expect
