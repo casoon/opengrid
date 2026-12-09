@@ -80,10 +80,13 @@ an Excel in a German locale, which splits on `;` — and a field quoted only whe
 **JSON** is one array of row objects, the keys in the order of the columns.
 
 **Within a tie of the sort, the export orders by the selected columns.** The grid's sort may tie,
-and a tie has no order a second request is bound to repeat. So `exportRows` appends every
-selected column that is not yet in the sort, ascending: the order is then total, and the export
-the same every time. Two rows the grid showed in one order may therefore come in the other.
-The server gets the same query, so both ways write the same file.
+and a tie has no order a second request is bound to repeat — between two pieces, a row could
+repeat or go missing. So `exportRows` appends every selected column that is not yet in the sort,
+ascending: the order is then total, and the export the same every time; rows equal in every
+selected column look the same whichever comes first. Two rows the grid showed in one order may
+therefore come in the other. One tie is left: `-0.0` and `0.0` compare equal, so a source that
+does not order them may swap them between two pieces. The server gets the same query, so both
+ways write the same file.
 
 ## In the browser
 
@@ -147,7 +150,8 @@ rows (10 000), under the sort made total as above. The first piece's `total_coun
 more than `maxRows` (1 000 000) is an error before anything else is fetched, never a truncated
 file. Every later piece must report the same count, and none may end before the total; a source
 that changes while the export runs shifts the windows, so that export is refused, not written.
-The pieces are written as they come and kept as a `Blob` until the page hands it to the reader.
+A change that keeps the count and only moves a row is not visible to the export; for such a
+source, export from a snapshot. The pieces are written as they come and kept as a `Blob` until the page hands it to the reader.
 
 **One request where the provider can.** A provider with an `export` method exports by itself,
 and `exportRows` lets it: with `createRestProvider` the whole export is one streamed request —
