@@ -67,6 +67,9 @@ pub fn plain_text(value: &Value) -> String {
         Value::Null => String::new(),
         Value::Bool(flag) => flag.to_string(),
         Value::Int64(number) => number.to_string(),
+        // NaN and the infinities as the wire spells them (E13): Rust's `inf`
+        // is no number to a page's `Number()`.
+        Value::Float64(number) if !number.is_finite() => value.to_wire_string().unwrap_or_default(),
         Value::Float64(number) => number.to_string(),
         Value::Decimal(decimal) => decimal.to_string(),
         Value::Utf8(text) => text.clone(),
@@ -455,5 +458,15 @@ mod tests {
             "2026-03-09"
         );
         assert_eq!(Plain.text(0, &Value::Bool(true)), "true");
+    }
+
+    /// An event tells a page an infinite float as the wire's word, which
+    /// `Number()` reads — not as Rust's `inf`, which it reads as NaN.
+    #[test]
+    fn a_non_finite_float_is_the_wire_s_word() {
+        assert_eq!(event_text(&Value::Float64(f64::INFINITY)), "Infinity");
+        assert_eq!(event_text(&Value::Float64(f64::NEG_INFINITY)), "-Infinity");
+        assert_eq!(event_text(&Value::Float64(f64::NAN)), "NaN");
+        assert_eq!(event_text(&Value::Float64(2.5)), "2.5");
     }
 }

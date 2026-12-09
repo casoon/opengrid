@@ -305,9 +305,6 @@ fn bind(value: &Value) -> mysql_async::Value {
         Value::Bool(flag) => My::Int(i64::from(*flag)),
         Value::Int64(number) => My::Int(*number),
         Value::Float64(number) => My::Double(*number),
-        Value::Decimal(decimal) => My::Bytes(decimal.to_string().into_bytes()),
-        Value::Utf8(text) => My::Bytes(text.clone().into_bytes()),
-        Value::Date(date) => My::Bytes(date.to_string().into_bytes()),
         // `2026-01-01T00:00:00.5Z` is read by `CAST(? AS DATETIME(6))` without
         // its zone; the session's zone is UTC.
         Value::Timestamp(timestamp) => My::Bytes(
@@ -317,11 +314,9 @@ fn bind(value: &Value) -> mysql_async::Value {
                 .replacen('T', " ", 1)
                 .into_bytes(),
         ),
-        Value::List(_) => My::Bytes(
-            opengrid_json::ToJson::to_json(value)
-                .to_string()
-                .into_bytes(),
-        ),
+        Value::Decimal(_) | Value::Utf8(_) | Value::Date(_) | Value::List(_) => {
+            My::Bytes(value.to_wire_string().unwrap_or_default().into_bytes())
+        }
     }
 }
 

@@ -57,7 +57,6 @@ use opengrid_pivot::PivotResult;
 use opengrid_types::{DataType, Value};
 
 use crate::csv::{CsvOptions, cell, text_cell};
-use crate::plain;
 
 /// Between the values of a path and before the measure in a composed header.
 ///
@@ -170,7 +169,7 @@ pub(crate) fn header_names(pivot: &PivotResult, labels: &impl PivotLabels) -> Ve
         let mut parts: Vec<String> = column
             .path
             .iter()
-            .map(|value| labels.dimension(plain(value).as_deref()))
+            .map(|value| labels.dimension(value.to_wire_string().as_deref()))
             .collect();
         parts.push(column.measure.as_str().to_owned());
         parts.extend(labels.calc(column.measure.as_str()));
@@ -191,7 +190,7 @@ pub(crate) fn total_label(
         labels.total()
     } else {
         let closed = &pivot.data.columns[level - 1][row];
-        labels.subtotal(&labels.dimension(plain(closed).as_deref()))
+        labels.subtotal(&labels.dimension(closed.to_wire_string().as_deref()))
     }
 }
 
@@ -206,7 +205,7 @@ fn dimension_cell(
     labels: &impl PivotLabels,
     options: &CsvOptions,
 ) -> String {
-    let text = plain(value);
+    let text = value.to_wire_string();
     let own = text.as_deref().is_some_and(|text| !text.is_empty());
     text_cell(
         labels.dimension(text.as_deref()),

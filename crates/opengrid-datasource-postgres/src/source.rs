@@ -322,22 +322,7 @@ impl SendDataSource for PostgresDataSource {
 
 /// Every parameter as text or NULL — the cast in the statement gives it its type.
 pub(crate) fn text_params(values: &[Value]) -> Vec<Option<String>> {
-    values.iter().map(text_of).collect()
-}
-
-/// The text form of a value, the same one the wire format uses.
-fn text_of(value: &Value) -> Option<String> {
-    match value {
-        Value::Null => None,
-        Value::Bool(flag) => Some(flag.to_string()),
-        Value::Int64(number) => Some(number.to_string()),
-        Value::Float64(number) => Some(number.to_string()),
-        Value::Decimal(decimal) => Some(decimal.to_string()),
-        Value::Utf8(text) => Some(text.clone()),
-        Value::Date(date) => Some(date.to_string()),
-        Value::Timestamp(timestamp) => Some(timestamp.to_string()),
-        Value::List(_) => Some(opengrid_json::ToJson::to_json(value).to_string()),
-    }
+    values.iter().map(Value::to_wire_string).collect()
 }
 
 pub(crate) fn backend(error: impl std::fmt::Display) -> DataSourceError {
@@ -549,7 +534,7 @@ mod tests {
                 value,
                 "reading {from_pg:?}"
             );
-            assert!(text_of(&value).is_some());
+            assert!(value.to_wire_string().is_some());
         }
         assert_eq!(
             value_from_text(None, DataType::Int64, "x").unwrap(),
