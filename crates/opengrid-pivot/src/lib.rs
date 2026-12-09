@@ -1,5 +1,5 @@
 //! `opengrid-pivot` — a pivot is a set of grouping sets plus a reshaping
-//! (plan points 30 and 52, plan/spezifikation/06-pivot.md).
+//! (plan points 30 and 52).
 //!
 //! # The one idea
 //!

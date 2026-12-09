@@ -33,8 +33,8 @@ wasm_bindgen_test_configure!(run_in_browser);
 const ORDERS_CSV: &str = include_str!("../../opengrid-conformance/data/orders.csv");
 const ORDERS_SCHEMA: &str = include_str!("../../opengrid-conformance/data/orders.schema.json");
 
-/// The demo page's default query — the example of
-/// `plan/spezifikation/02-query-modell.md`, adapted to the conformance dataset
+/// The demo page's default query — the example query of the specification,
+/// adapted to the conformance dataset
 /// (decimal literal as a string, threshold lowered so rows match). The host test
 /// `demo_query.rs` pins the exact table; the file is shared so the two cannot
 /// drift apart.

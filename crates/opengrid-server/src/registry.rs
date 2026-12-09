@@ -99,7 +99,7 @@ impl std::fmt::Display for RegistryError {
 impl std::error::Error for RegistryError {}
 
 impl Registry {
-    /// A registry over sources that are already checked ([`Source::new`]).
+    /// A registry over sources that are already checked (`Source::new`).
     pub fn new(sources: Vec<Source>, limits: Limits, pivot_limits: PivotLimits) -> Self {
         Self {
             sources: sources

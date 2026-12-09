@@ -2,15 +2,14 @@
 //! window/pool arithmetic, the keyboard navigation and the `<table role="grid">`
 //! as pure patch data.
 //!
-//! Grid mode is the interactive sibling of table mode
-//! (plan/spezifikation/09-accessibility.md §Zwei Rendering-Modi): a native
+//! Grid mode is the interactive sibling of table mode: a native
 //! `<table role="grid">` whose cells are focusable and whose header cells toggle
 //! the sort. Everything in this module is portable data — the query JSON is
 //! built from the host attributes, the engine's result JSON is parsed into the
 //! [`GridState`] of point 15, a key is mapped onto the next focused cell, the
 //! virtual window is derived from a scroll offset, and the markup is computed as
 //! [`Patch`]es. The same functions run on the host in unit tests and in the
-//! browser through the renderer (plan/spezifikation/11-crates.md §Portabilität).
+//! browser through the renderer.
 //!
 //! # Display schema (Phase B)
 //!
@@ -26,7 +25,7 @@
 //!
 //! At 100 000 logical rows the grid keeps a **fixed pool** of DOM rows and
 //! recycles them while scrolling; no new nodes appear per scroll step
-//! (plan/spezifikation/08-rendering.md §Change Detection, 13-risiken.md R2).
+//! (risk R2).
 //!
 //! * The **row pool** is [`DEFAULT_POOL_SIZE`] rows by default (the host
 //!   `window-size` overrides it), each row a `<tr>` with one `<td>` per column.
@@ -84,16 +83,16 @@
 //! One line between the filter row and the viewport shows what the grid is
 //! doing — loading, the result count, "no matches" or the reason a query
 //! failed. It is a single `role="status"`/`aria-live="polite"` region, so every
-//! state is announced without stealing the focus and never announced twice
-//! (plan/spezifikation/09-accessibility.md §Statusmeldungen). The text comes
+//! state is announced without stealing the focus and never announced twice.
+//! The text comes
 //! from the portable [`status_text`]; the [`GridStatus`] behind it is state, not
 //! a renderer flag.
 //!
 //! # Theming (point 20)
 //!
 //! The shadow stylesheet is the grid's whole appearance, and a page reshapes it
-//! from outside in two ways (plan/spezifikation/08-rendering.md §CSS-Architektur,
-//! E8): the custom properties declared on `:host` — [`ROW_HEIGHT_PROPERTY`],
+//! from outside in two ways (decision E8): the custom properties declared on
+//! `:host` — [`ROW_HEIGHT_PROPERTY`],
 //! [`HEADER_HEIGHT_PROPERTY`], [`FILTER_HEIGHT_PROPERTY`],
 //! [`STATUS_HEIGHT_PROPERTY`], [`BORDER_COLOR_PROPERTY`],
 //! [`FOCUS_WIDTH_PROPERTY`] — and the exported parts `layout`, `filter`,

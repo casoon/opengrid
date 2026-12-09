@@ -2,7 +2,7 @@
 """Generate orders.json, the JSON twin of orders.csv.
 
 The CSV is the source of the data; this script only re-encodes the same cells in
-the column-oriented wire format (plan/spezifikation/02-query-modell.md, E6/E13):
+the column-oriented wire format (docs/protocol.md, E6/E13):
 decimals, dates and timestamps as strings, non-finite floats as their wire
 spelling, NULL as null. Cell texts are copied verbatim otherwise, so the twin
 cannot drift from the CSV.

@@ -11,7 +11,7 @@
 //!   a reader reads. A sum stays exact: integers are added as integers and only
 //!   the result is given a decimal point.
 //! * [`parse`] / [`parse_cell_scaled`] — what a reader typed or pasted, read with
-//!   [`parse_number`](crate::paste::parse_number)'s rules, as the stored
+//!   [`parse_number`]'s rules, as the stored
 //!   integer. More decimals than the scale are refused with
 //!   [`NumberProblem::Decimals`], never rounded.
 //! * [`stored_text`] / [`typed_text`] — a filter's value text from what was

@@ -1,8 +1,7 @@
 //! Validation: turns a [`Query`] into a [`ValidatedQuery`] whose field
 //! references are resolved and whose filter literals are typed.
 //!
-//! Validation is the first line of defence on the server
-//! (plan/spezifikation/07-server.md §Sicherheit): nothing downstream has to
+//! Validation is the first line of defence on the server: nothing downstream has to
 //! re-check field existence, operator suitability or literal types.
 
 use opengrid_json::Json as JsonValue;

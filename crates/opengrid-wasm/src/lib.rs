@@ -1,7 +1,6 @@
 //! opengrid in the browser: the WASM face of the local engine.
 //!
-//! Point 10 of the plan. The JS side stays thin
-//! (plan/spezifikation/08-rendering.md §JavaScript-Minimum: 5 % JS, 95 % Rust):
+//! Point 10 of the plan. The JS side stays thin:
 //! it hands bytes and JSON over and renders what comes back. Everything else —
 //! ingestion, validation, filter, sort, group, aggregate, paging — happens in
 //! Rust, and it happens **through the `DataSource` trait** (point 09), not by
@@ -120,9 +119,8 @@ fn install_collator(sort_keys: CollatorFunction) {
 
 /// The engine the browser talks to: a set of in-memory sources.
 ///
-/// One instance holds one [`LocalDataSource`] per name
-/// (plan/spezifikation/03-datasource.md). The demo registers `orders` and runs
-/// the example query of `spezifikation/02-query-modell.md` against it.
+/// One instance holds one [`LocalDataSource`] per name. The demo registers
+/// `orders` and runs its default query against it.
 #[wasm_bindgen]
 pub struct Engine {
     sources: HashMap<String, LocalDataSource>,
@@ -162,8 +160,7 @@ impl Engine {
     /// Reads CSV bytes against an explicit schema and registers the source.
     ///
     /// The schema is required — ingest never guesses types, and an inferred
-    /// proposal is a suggestion a UI may show
-    /// (plan/spezifikation/04-local-engine.md §Ingest).
+    /// proposal is a suggestion a UI may show.
     #[wasm_bindgen(js_name = load_csv)]
     pub fn load_csv_js(
         &mut self,
@@ -623,8 +620,8 @@ impl Engine {
 
 /// Drives a future that is ready on the first poll.
 ///
-/// The local source never awaits — it holds a table and runs the executor
-/// (plan/spezifikation/04-local-engine.md §DataSource-Adapter) — so no executor
+/// The local source never awaits — it holds a table and runs the executor — so
+/// no executor
 /// is needed and none is pulled into the bundle. A future that does suspend is
 /// a bug on our side: it panics with a diagnosis instead of hanging the tab.
 fn block_on<F: Future>(future: F) -> F::Output {
@@ -657,8 +654,8 @@ fn result_json_of(result: &QueryResult) -> String {
 /// 3. [`finish`](Planner::finish) runs the client query over that answer.
 ///
 /// It holds no state between the two calls on purpose: the plan travels as JSON
-/// through the page, which is also what makes it readable from outside
-/// (plan/spezifikation/05-planner.md: "Offengelegt für Debugging").
+/// through the page, which is also what makes it readable from outside, for
+/// debugging.
 #[wasm_bindgen]
 pub struct Planner {
     schema: Schema,

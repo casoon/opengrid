@@ -2,7 +2,7 @@
 //!
 //! From a connection string to a running grid, in three steps:
 //!
-//! 1. [`propose`]: read the database's tables and columns and write a
+//! 1. `propose`: read the database's tables and columns and write a
 //!    configuration proposal — sources, fields, types. A column whose type has
 //!    no mapping is named and left out, never guessed.
 //! 2. The owner reads the file, edits it, and deletes `"proposal": true`.

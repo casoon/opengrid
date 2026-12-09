@@ -1,7 +1,7 @@
 //! The demo's query, pinned on the host.
 //!
 //! Point 10's demo page (`examples/engine-demo/index.html`) defaults to a query
-//! derived from the example in `plan/spezifikation/02-query-modell.md`. The same
+//! derived from the example query of the specification. The same
 //! query runs in the browser through the WASM build
 //! (`conformance_in_browser.rs`); this host test is the reference it is compared
 //! against and the reason the demo's output is not left to a look at the page —

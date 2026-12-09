@@ -15,8 +15,8 @@
 //! # }
 //! ```
 //!
-//! See plan/spezifikation/02-query-modell.md for the JSON contract and the
-//! semantics rules S1–S14.
+//! The JSON contract is described in `docs/protocol.md`, the semantics rules S1–S14
+//! in `docs/guides/query-semantics.mdx`.
 
 mod ast;
 mod error;

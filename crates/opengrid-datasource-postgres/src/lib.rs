@@ -1,5 +1,4 @@
-//! `opengrid-datasource-postgres` — the PostgreSQL side of opengrid
-//! (plan/spezifikation/07-server.md §Compiler-Pipeline).
+//! `opengrid-datasource-postgres` — the PostgreSQL side of opengrid.
 //!
 //! Point 25 builds the compiler: a `ValidatedQuery` becomes **parameterized** SQL
 //! that reproduces the semantics S1–S14 exactly, checked against snapshots rather

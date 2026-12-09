@@ -5,8 +5,8 @@ use crate::{DataSourceCapabilities, DataSourceError, QueryResult};
 
 /// A queryable source of tabular data.
 ///
-/// The single interface the UI and the planner work against
-/// (plan/spezifikation/03-datasource.md). Implementations: the local engine
+/// The single interface the UI and the planner work against. Implementations:
+/// the local engine
 /// (`LocalDataSource`, point 09 — in `opengrid-engine`, because the columns
 /// live there) and PostgreSQL (`PostgresDataSource`, point 24/26). A browser
 /// reaches a server through the JavaScript provider `createRestProvider`, not
@@ -30,8 +30,7 @@ use crate::{DataSourceCapabilities, DataSourceError, QueryResult};
 ///
 /// [`execute`](Self::execute) takes a [`ValidatedQuery`], never the raw query:
 /// the source may assume that field names, operator suitability and literal types
-/// are already checked, and no implementation can skip validation
-/// (plan/spezifikation/02-query-modell.md).
+/// are already checked, and no implementation can skip validation.
 #[trait_variant::make(SendDataSource: Send)]
 pub trait DataSource {
     /// The columns a query may name.

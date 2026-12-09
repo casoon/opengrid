@@ -7,11 +7,11 @@
 //! the host label changes.
 //!
 //! Point 14 adds the data path. The host attributes `datasource` and `columns`
-//! build the query (plan/spezifikation/02-query-modell.md §JSON-Vertrag), a
+//! build the query (`docs/protocol.md`), a
 //! provider attached with the exported [`set_provider`] executes it, and the
 //! result is rendered as one patch list. Header `<button>`s sort the single
 //! column asc → desc → none and re-run the query; `aria-sort` lives on the
-//! `<th>` (plan/spezifikation/09-accessibility.md §Zwei Rendering-Modi).
+//! `<th>`.
 //!
 //! The engine itself is never named here: only
 //! [`crate::dom::provider`]'s JSON-in/JSON-out Promise is.

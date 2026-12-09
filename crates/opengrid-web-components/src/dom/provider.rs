@@ -2,8 +2,7 @@
 //!
 //! The plan pins the timing: the Worker arrives late (point 19), but the data
 //! interface is asynchronous **from the start**, so moving the engine off the
-//! main thread later only swaps the implementation
-//! (plan/spezifikation/04-local-engine.md §Worker "Zeitpunkt"). This module is
+//! main thread later only swaps the implementation. This module is
 //! that interface, one layer above the `DataSource` trait (plan point 09, E5):
 //! it speaks JSON in and JSON out, so it stays engine-agnostic.
 //!

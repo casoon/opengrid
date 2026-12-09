@@ -495,7 +495,7 @@ impl Raw {
 /// JSON has no `NaN` and no infinities, so a `serialize_f64` would silently emit
 /// `null` and turn a NaN into a NULL — a different value with different semantics
 /// (rule S1 vs S7). Non-finite floats therefore travel as strings, in both
-/// directions (plan/spezifikation/02-query-modell.md §Typsystem).
+/// directions (`docs/protocol.md`).
 pub(crate) fn non_finite_name(value: f64) -> Option<&'static str> {
     if value.is_nan() {
         Some("NaN")

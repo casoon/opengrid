@@ -18,8 +18,7 @@ crate-type = ["cdylib", "rlib"]
 #
 # `<opengrid-table>` is always in: it is the base element and costs almost
 # nothing. `grid` and `pivot` are separable, and the default builds both — a
-# consumer who wants one buys one. The numbers that justify the split are in
-# plan/spezifikation/12-qualitaet.md §WASM-Größe.
+# consumer who wants one buys one. `peakmark.toml` holds the size budget of each module.
 [features]
 default = ["grid", "pivot"]
 grid = ["dep:opengrid-grid", "dep:opengrid-query"]

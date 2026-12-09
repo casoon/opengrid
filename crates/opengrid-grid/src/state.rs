@@ -2,8 +2,7 @@
 //!
 //! [`GridState`] holds what the grid shows — schema, sort, filter, focus, the
 //! virtual window and the currently loaded page of values — and every transition
-//! returns the [`Patch`] list that turns the previous view into the new one
-//! (plan/spezifikation/08-rendering.md §Change Detection).
+//! returns the [`Patch`] list that turns the previous view into the new one.
 //!
 //! Design points:
 //!
@@ -50,8 +49,7 @@ pub struct Edits {
 /// life: one is running ([`Loading`](Self::Loading)), it answered with rows
 /// ([`Ready`](Self::Ready)), it answered with none ([`Empty`](Self::Empty)) or
 /// it failed ([`Error`](Self::Error)). The renderer turns the status into the
-/// visible status line and its `aria-live` announcement
-/// (plan/spezifikation/09-accessibility.md §Statusmeldungen); the state machine
+/// visible status line and its `aria-live` announcement; the state machine
 /// only owns which one holds.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub enum GridStatus {

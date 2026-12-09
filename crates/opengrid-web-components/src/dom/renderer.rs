@@ -1,7 +1,6 @@
 //! The renderer trait and the patch application loop.
 //!
-//! [`Renderer`] is the four operations the plan names
-//! (plan/spezifikation/08-rendering.md §Möglichst wenig Abstraktion):
+//! [`Renderer`] is four operations, as few as the DOM needs:
 //! `create_element`, `set_attribute`, `append_child`, `set_text`. The trait is
 //! generic over the node type so the patch computation can be exercised on the
 //! host with a recording renderer, while the browser uses

@@ -6,7 +6,7 @@ use opengrid_query::FilterExpr;
 /// Builds the query JSON for a grid render.
 ///
 /// The shape is `{ "source", "select", "filter"?, "sort"?, "limit", "offset" }`
-/// (plan/spezifikation/02-query-modell.md §JSON-Vertrag). `sorts` is the whole
+/// (`docs/protocol.md`). `sorts` is the whole
 /// sort list in the user's order (point 18 multi-sort); each entry becomes a
 /// `{ "field", "direction" }` object and the key is omitted when nothing is
 /// sorted. `filter` is serialized from the [`FilterExpr`] built by

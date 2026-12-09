@@ -4,7 +4,7 @@
 //! row of the whole result (not of the loaded page) so focus survives scrolling,
 //! and a [`Window`] names a slice of logical rows. Mapping them onto recycled DOM
 //! rows and the 1-based, header-counting `aria-rowindex` is the renderer's job
-//! (points 16/17, plan/spezifikation/09-accessibility.md §Virtualisierung).
+//! (points 16/17).
 
 /// A logical cell.
 ///

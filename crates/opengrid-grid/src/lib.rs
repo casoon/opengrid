@@ -2,8 +2,7 @@
 //!
 //! The crate holds what the grid shows (schema, sort, filter, focus, the virtual
 //! window and the loaded page) and turns every transition into a minimal
-//! [`Patch`] list — the data the renderer applies to the DOM
-//! (plan/spezifikation/08-rendering.md §Change Detection). The rendering itself
+//! [`Patch`] list — the data the renderer applies to the DOM. The rendering itself
 //! arrives in point 16; this crate stays free of it.
 //!
 //! ```no_run
@@ -27,7 +26,7 @@
 //!
 //! Design decisions:
 //!
-//! * **Portable, no DOM** (plan/spezifikation/11-crates.md §Portabilität): the
+//! * **Portable, no DOM:** the
 //!   crate depends on neither `web-sys` nor `js-sys`, so the state machine and its
 //!   patch calculation are native unit tests and build for `wasm32`.
 //! * **Arrow-free input** (decision E14): [`GridState::apply_result`] consumes the

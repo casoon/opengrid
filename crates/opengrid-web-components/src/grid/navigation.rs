@@ -131,8 +131,8 @@ impl ActiveCell {
 
 /// A key the grid handles (decoded from a `keydown` in the element).
 ///
-/// The matrix is the one from plan/spezifikation/09-accessibility.md §Tastatur im
-/// Grid Mode. `Tab`/`Shift+Tab` are deliberately absent: the roving tabindex lets
+/// The matrix is the WAI-ARIA grid's (`docs/guides/accessibility.md`).
+/// `Tab`/`Shift+Tab` are deliberately absent: the roving tabindex lets
 /// the browser move out of the grid on its own.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GridKey {
@@ -160,8 +160,7 @@ pub enum GridKey {
 
 /// The active cell after pressing `key`, before any reload.
 ///
-/// Movement is clamped as plan/spezifikation/09-accessibility.md §Tastatur im
-/// Grid Mode asks: arrows stay inside the columns and the whole result, `Home`/
+/// Movement is clamped: arrows stay inside the columns and the whole result, `Home`/
 /// `End` stay on the row, the page keys move by `viewport_rows` and
 /// `Ctrl+Home`/`Ctrl+End` jump to the first/last cell of the whole result. The
 /// caller derives from the answer whether the window has to be reloaded and, if

@@ -14,8 +14,8 @@
 //! A pivot is exported **as it is shown** ([`pivot_csv`], issue #3): its
 //! values follow the same rules, its headers are the element's words.
 //!
-//! Portable: no `web-sys`, no `js-sys` (plan/spezifikation/11-crates.md
-//! §Portabilität), no Arrow — [`QueryResult`] is Arrow-free (E14).
+//! Portable: no `web-sys`, no `js-sys`, no Arrow — [`QueryResult`] is
+//! Arrow-free (E14).
 
 mod csv;
 mod json;

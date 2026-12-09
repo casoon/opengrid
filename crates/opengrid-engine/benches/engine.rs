@@ -8,8 +8,6 @@
 //! ```console
 //! just bench-native
 //! ```
-//!
-//! Sizes and operations match `plan/spezifikation/12-qualitaet.md` §Messwerte.
 
 use std::time::Duration;
 

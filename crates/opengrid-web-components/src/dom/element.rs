@@ -5,17 +5,14 @@
 //! what makes the ARIA-id problem of risk R6 tractable — `aria-labelledby` and
 //! `<label for>` do not cross shadow boundaries, so all references stay inside
 //! the root and the only thing that crosses is the host attribute `label`, which
-//! the component mirrors to `aria-label`
-//! (plan/spezifikation/14-entscheidungen.md E8,
-//! plan/spezifikation/13-risiken.md R6).
+//! the component mirrors to `aria-label` (decision E8, risk R6).
 //!
 //! The browser glue at the bottom defines the custom element class in a small
 //! embedded JavaScript snippet (`wasm-bindgen(inline_js = …)`): a real
 //! `class … extends HTMLElement` is required to be a valid custom-element
 //! constructor, and none of the Rust state lives there — the class only forwards
 //! `connectedCallback`, `disconnectedCallback` and `attributeChangedCallback` to
-//! the Rust closures (plan/spezifikation/08-rendering.md §JavaScript-Minimum:
-//! loader.js and this glue stay small, the logic is Rust).
+//! the Rust closures: loader.js and this glue stay small, the logic is Rust.
 
 /// The host attribute a component is labelled with (E8).
 pub const LABEL_ATTRIBUTE: &str = "label";

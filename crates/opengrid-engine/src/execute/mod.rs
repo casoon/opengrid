@@ -1,15 +1,15 @@
 //! The local query executor: filter, grouping and aggregation, sort, paging and
 //! projection.
 //!
-//! Plan points 07 and 08, the pipeline of plan/spezifikation/04-local-engine.md:
+//! Plan points 07 and 08, the pipeline of the local engine:
 //! filter → group/aggregate → sort → offset/limit → projection. Grouping and
 //! aggregation live in the `aggregate` module.
 //!
 //! Two field namespaces meet here, and the contract is explicit about which is
-//! which: `filter` names *input* columns, `sort` names *output* columns
-//! (plan/spezifikation/02-query-modell.md). For a query without grouping the
-//! output columns are the selected input columns, so both resolve in the same
-//! batch. The projection therefore runs *before* the sort (point 44): it only
+//! which: `filter` names *input* columns, `sort` names *output* columns. For a
+//! query without grouping the output columns are the selected input columns, so
+//! both resolve in the same batch. The projection therefore runs *before* the
+//! sort (point 44): it only
 //! picks column references, and the sort then copies the page of the columns
 //! the query returns rather than every row of every input column. The result is
 //! the one the documented order describes.

@@ -7,7 +7,7 @@ use crate::DataType;
 /// `^[A-Za-z_][A-Za-z0-9_]{0,62}$` (63 characters max).
 ///
 /// The same rule governs field names, data source ids and — later — SQL
-/// identifiers (plan/spezifikation/02-query-modell.md, point 03).
+/// identifiers (point 03).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct InvalidIdentifier(pub String);
 
