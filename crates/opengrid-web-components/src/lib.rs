@@ -11,7 +11,7 @@
 //! focus pinning. On the host only the patch computation compiles and is
 //! unit-tested; the DOM glue and the registration are `wasm32`-only, so
 //! `cargo test` stays green without a browser and `just wasm-test` is the gate
-//! that runs it (plan/spezifikation/11-crates.md §Portabilität).
+//! that runs it.
 //!
 //! Point 32 adds `<opengrid-pivot>`: a **native** `<table>` with a two-level
 //! column header, row headers and marked subtotals — Table Mode, not a virtual

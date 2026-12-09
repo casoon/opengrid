@@ -8,8 +8,8 @@
 //! workaround is gone with the real trait.
 //!
 //! The source lives here rather than in `opengrid-datasource` because that crate
-//! holds the contract only, not an engine (plan/spezifikation/11-crates.md
-//! §Portabilität, the dependency points `engine → datasource`, never back).
+//! holds the contract only, not an engine (the dependency points
+//! `engine → datasource`, never back).
 
 use std::future::Future;
 
@@ -24,7 +24,7 @@ use crate::execute::execute;
 ///
 /// This is the implementation the browser runs in WASM. It reports every
 /// capability, because the engine answers filter, sort, group, aggregate and
-/// paging itself (plan/spezifikation/03-datasource.md §Capabilities).
+/// paging itself.
 pub struct LocalDataSource {
     table: Table,
 }

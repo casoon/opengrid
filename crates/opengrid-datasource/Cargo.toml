@@ -17,7 +17,7 @@ workspace = true
 opengrid-types = { workspace = true }
 opengrid-query = { workspace = true }
 # Generates the `Send` variant of `DataSource` from the one definition
-# (plan/spezifikation/14-entscheidungen.md E5). Build-time only: a proc macro
+# (decision E5). Build-time only: a proc macro
 # does not reach the wasm bundle.
 trait-variant = "0.1"
 # The wire form of results and errors (plan point 23), through the one JSON

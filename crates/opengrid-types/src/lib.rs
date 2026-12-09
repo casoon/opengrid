@@ -1,12 +1,11 @@
 //! Shared type system for opengrid: schemas, data types, values and identifiers.
 //!
 //! This crate is the contract every other opengrid component builds on (query AST,
-//! local engine, server, SQL compilers). It pulls in no browser dependency (see plan/spezifikation/11-crates.md
-//! §Portabilität).
+//! local engine, server, SQL compilers). It pulls in no browser dependency.
 //!
-//! Type system and JSON representation follow plan/spezifikation/02-query-modell.md
-//! §Typsystem: `Bool`, `Int64`, `Float64`, `Decimal(p, s)`, `Utf8`, `Date`,
-//! `Timestamp` (UTC, microseconds). Decimals travel as JSON strings, dates as
+//! Type system and JSON representation (`docs/protocol.md`): `Bool`, `Int64`,
+//! `Float64`, `Decimal(p, s)`, `Utf8`, `Date`, `Timestamp` (UTC, microseconds).
+//! Decimals travel as JSON strings, dates as
 //! `YYYY-MM-DD` and timestamps as ISO-8601 with a trailing `Z`.
 
 mod data_type;

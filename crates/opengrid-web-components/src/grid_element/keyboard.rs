@@ -2,8 +2,7 @@
 
 use super::*;
 
-/// Handles the WAI-ARIA grid keyboard matrix
-/// (plan/spezifikation/09-accessibility.md §Tastatur im Grid Mode).
+/// Handles the WAI-ARIA grid keyboard matrix (`docs/guides/accessibility.md`).
 ///
 /// Keys typed into a filter control are left to that control; only `Enter` in a
 /// value/operator control applies the filter (the clear button keeps its native

@@ -4,8 +4,7 @@ use crate::{DataType, FieldName, SchemaError, Value};
 ///
 /// A **closed** list, deliberately: this is not an expression language. V1 has
 /// no calculated fields, and the two parts here exist because a pivot by year
-/// or month is otherwise not expressible at all
-/// (plan/spezifikation/06-pivot.md).
+/// or month is otherwise not expressible at all.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DatePart {
     /// The civil year in UTC, e.g. `2026`.

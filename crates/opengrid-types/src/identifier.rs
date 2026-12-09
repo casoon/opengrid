@@ -7,7 +7,7 @@ use crate::InvalidIdentifier;
 ///
 /// Keeping SQL identifiers on the same rule means a validated identifier is
 /// always safe to interpolate, even though the compiler still never takes
-/// identifiers from user input (plan/spezifikation/07-server.md §Sicherheit).
+/// identifiers from user input.
 pub fn is_valid_identifier(s: &str) -> bool {
     let bytes = s.as_bytes();
     if bytes.is_empty() || bytes.len() > 63 {

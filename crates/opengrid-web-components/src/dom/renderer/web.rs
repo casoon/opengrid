@@ -1,8 +1,7 @@
 //! The `web-sys` renderer (browser only).
 //!
 //! A thin glue layer: it turns the abstract [`Patch`](crate::dom::patch::Patch)
-//! operations into real DOM calls but makes no decisions of its own
-//! (plan/spezifikation/08-rendering.md §DOM-Brücke).
+//! operations into real DOM calls but makes no decisions of its own.
 
 use wasm_bindgen::prelude::wasm_bindgen;
 use web_sys::{Document, Node};

@@ -1,5 +1,5 @@
 //! Hybrid execution: the source does what it can, this engine finishes the rest
-//! (plan point 28, plan/spezifikation/05-planner.md §Hybrid Execution).
+//! (plan point 28, `docs/guides/where-queries-run.mdx`).
 //!
 //! [`opengrid_planner`] decides *who does what* — it is a pure value and knows
 //! nothing about the data. This is the other half: running that decision. The

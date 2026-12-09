@@ -2,7 +2,7 @@
 //!
 //! From point 09 on, no component above the engine knows how it stores data. The local
 //! engine, the REST client and the PostgreSQL server are all reached through
-//! [`DataSource`] (plan/spezifikation/03-datasource.md), and they all answer with
+//! [`DataSource`], and they all answer with
 //! the same storage-free [`QueryResult`].
 //!
 //! * **The trait is async** (decision E5): `async fn` in the trait, no
@@ -16,7 +16,7 @@
 //!   the JSON a server answers with and a client consumes — the same
 //!   column-oriented shape, now carrying each column's *type*, plus the error
 //!   envelope both sides branch on.
-//! * **The crate is portable** (plan/spezifikation/11-crates.md §Portabilität):
+//! * **The crate is portable:**
 //!   neither an engine nor `web-sys`/`js-sys` are dependencies, so it builds for
 //!   `wasm32-unknown-unknown`, natively and on the server.
 

@@ -1,7 +1,7 @@
-//! `POST /query/{source}` — the endpoint that answers queries
-//! (plan/spezifikation/07-server.md), and `GET /source/{source}` next to it.
+//! `POST /query/{source}` — the endpoint that answers queries (`docs/protocol.md`),
+//! and `GET /source/{source}` next to it.
 //!
-//! The request body is the query AST, never SQL (§Sicherheit). What happens to
+//! The request body is the query AST, never SQL. What happens to
 //! it, in order:
 //!
 //! 1. **Token.** `Authorization: Bearer …` against the configured list (E15),

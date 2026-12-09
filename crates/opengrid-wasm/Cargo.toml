@@ -28,14 +28,14 @@ opengrid-json = { path = "../opengrid-json" }
 opengrid-grid = { path = "../opengrid-grid" }
 # Pinned to the CLI that builds the module (`just wasm-build`): the glue the
 # crate generates and the CLI that post-processes the .wasm have to be the same
-# release (plan/spezifikation/14-entscheidungen.md E4, risk R7).
+# release (decision E4, risk R7).
 # 0.2.126 is the `wasm-bindgen` installed on this machine.
 wasm-bindgen = "=0.2.126"
 
 [dev-dependencies]
 opengrid-json = { path = "../opengrid-json" }
 # The browser test drives the same conformance cases and the same comparison as
-# the native runner (plan/spezifikation/12-qualitaet.md §Conformance-Suite).
+# the native runner.
 opengrid-conformance = { path = "../opengrid-conformance" }
 # The browser benches measure the same deterministic rows as the native ones.
 xtask = { path = "../xtask" }

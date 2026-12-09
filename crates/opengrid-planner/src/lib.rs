@@ -1,5 +1,5 @@
 //! `opengrid-planner` — who does which part of a query (plan point 28,
-//! plan/spezifikation/05-planner.md).
+//! `docs/guides/where-queries-run.mdx`).
 //!
 //! A query names operations; a source declares what it can do
 //! ([`DataSourceCapabilities`]). The planner turns those two into an

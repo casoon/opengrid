@@ -1,5 +1,5 @@
 //! The query AST: the shared contract between the grid, the local engine and the
-//! server (plan/spezifikation/02-query-modell.md).
+//! server (`docs/protocol.md`, `docs/guides/query-semantics.mdx`).
 //!
 //! These types deserialize straight from the JSON contract. Filter literals are
 //! kept as raw JSON here because their type is not known until validation against
@@ -195,8 +195,8 @@ impl FilterExpr {
     }
 }
 
-/// Filter operators that carry a value (semantics-ready, plan/spezifikation
-/// 02-query-modell.md). `is_null`/`is_not_null` are not operators here but their
+/// Filter operators that carry a value (semantics in `docs/guides/query-semantics.mdx`).
+/// `is_null`/`is_not_null` are not operators here but their
 /// own [`FilterExpr`] variants.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum CmpOp {
@@ -618,8 +618,8 @@ impl AggregateFn {
         !matches!(self, AggregateFn::Count)
     }
 
-    /// Result type for an input type, per the aggregate table of
-    /// plan/spezifikation/02-query-modell.md (rule S12). `None` means the
+    /// Result type for an input type, per rule S12 of
+    /// `docs/guides/query-semantics.mdx`. `None` means the
     /// aggregate does not apply to that input type.
     pub fn result_type(&self, input: DataType) -> Option<DataType> {
         match self {

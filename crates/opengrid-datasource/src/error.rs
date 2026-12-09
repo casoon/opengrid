@@ -2,8 +2,8 @@ use opengrid_types::Value;
 
 /// What a data source fails with.
 ///
-/// Deliberately small and backend-neutral: the trait is portable
-/// (plan/spezifikation/11-crates.md §Portabilität), so it cannot name the local
+/// Deliberately small and backend-neutral: the trait is portable, so it
+/// cannot name the local
 /// engine's or a backend's error type. An implementation that has a richer error
 /// formats it into [`Backend`](Self::Backend) — the path the local adapter takes
 /// for `ExecuteError`.

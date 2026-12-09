@@ -1,4 +1,4 @@
-//! One level of a tree (E38, rules T1–T6, plan/spezifikation/17-baum.md).
+//! One level of a tree (E38, rules T1–T6).
 //!
 //! The hierarchy is the whole table: a node's parent is the row whose key
 //! equals its parent field (T1). The filter runs over every row; what is shown

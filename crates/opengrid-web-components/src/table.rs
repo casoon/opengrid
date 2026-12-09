@@ -5,14 +5,12 @@
 //! Everything in this module is portable data: the query JSON is built from the
 //! host attributes, the engine's result JSON is parsed into a [`TableModel`] and
 //! the markup is computed as [`Patch`]es. The same functions run on the host in
-//! unit tests and in the browser through the renderer
-//! (plan/spezifikation/11-crates.md §Portabilität).
+//! unit tests and in the browser through the renderer.
 //!
-//! Table mode stays native HTML with maximum semantics
-//! (plan/spezifikation/09-accessibility.md §Zwei Rendering-Modi): `<caption>`,
+//! Table mode stays native HTML with maximum semantics: `<caption>`,
 //! `<thead>`/`<tbody>`, `<th scope="col">` and a `<button>` per header carrying
 //! `aria-sort` on the `<th>`. Sorting is single-column — table mode is display,
-//! not interaction (plan/spezifikation/02-query-modell.md §Struktur).
+//! not interaction.
 //!
 //! Since issue #29 the table shows its values **as the grid does**: the same
 //! formats, the same titles and the same `align`/`mono`/`emphasis`/`muted`
@@ -167,8 +165,7 @@ pub fn parse_columns(raw: Option<&str>) -> Vec<String> {
 /// Builds the query JSON for a table render.
 ///
 /// `sort` is omitted entirely when nothing is sorted, and carried as one
-/// `{ "field", "direction" }` object otherwise
-/// (plan/spezifikation/02-query-modell.md §JSON-Vertrag).
+/// `{ "field", "direction" }` object otherwise (`docs/protocol.md`).
 pub fn query_json(source: &str, columns: &[String], sort: Option<(&str, SortDirection)>) -> String {
     let mut query = opengrid_json::Object::new();
     query.insert("source".to_owned(), Value::String(source.to_owned()));

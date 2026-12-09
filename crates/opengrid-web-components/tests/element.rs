@@ -4,9 +4,9 @@
 //! Two properties the plan makes testable:
 //!
 //! * a registered element connects and gets an **open** shadow root
-//!   (E8, plan/spezifikation/14-entscheidungen.md),
+//!   (decision E8),
 //! * a host `label` appears as the inner table's `aria-label`
-//!   (E8/R6, plan/spezifikation/13-risiken.md).
+//!   (decision E8, risk R6).
 //!
 //! Run with `CHROMEDRIVER=chromedriver cargo test --target
 //! wasm32-unknown-unknown -p opengrid-web-components --test element` (headless

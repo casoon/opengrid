@@ -115,8 +115,7 @@
     <p class="lead">
       The query engine of <code>opengrid</code>, compiled to WebAssembly and run
       in this tab. Ingestion, validation, filter, sort, group, aggregate and
-      paging all happen in Rust (plan/spezifikation/08-rendering.md
-      §JavaScript-Minimum); this page only feeds bytes and JSON in and renders
+      paging all happen in Rust; this page only feeds bytes and JSON in and renders
       what comes back.
     </p>
 
@@ -135,9 +134,7 @@
     <section>
       <h2>2 · Query</h2>
       <label for="query"
-        >Query JSON — the example from
-        <code>plan/spezifikation/02-query-modell.md</code>, adapted to the
-        dataset</label
+        >Query JSON — an example query on this dataset</label
       >
       <textarea id="query" spellcheck="false">{
   "source": "orders",

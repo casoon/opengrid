@@ -3,7 +3,7 @@ use opengrid_json::{Error, Fields, FromJson, Json, ToJson};
 /// What a data source can answer.
 ///
 /// The planner splits a query between client and server from these flags
-/// (plan/spezifikation/03-datasource.md §Capabilities, point 28). They are a
+/// (point 28). They are a
 /// declaration, not a promise: a source that reports a capability and then fails
 /// a query for it reports that as a [`DataSourceError`](crate::DataSourceError).
 ///

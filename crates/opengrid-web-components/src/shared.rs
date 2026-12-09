@@ -27,8 +27,8 @@ pub const DESCENDING_GLYPH: &str = "▼";
 
 /// The operators the type-agnostic filter row offers, in display order.
 ///
-/// The wire names are exactly the query's (plan/spezifikation/02-query-modell.md
-/// §Operatoren V1). It lives here rather than beside the filter row because
+/// The wire names are exactly the query's (`docs/protocol.md`). It lives here
+/// rather than beside the filter row because
 /// [`crate::texts`] carries one default word per token and asserts at compile
 /// time that the two lists stay the same length — and `texts` is compiled even
 /// when the grid is not.

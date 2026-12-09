@@ -3,10 +3,9 @@
 //! A [`Patch`] describes **what changed**, never how to write it to the DOM. The
 //! renderer of point 16 maps each variant onto attributes and text inside the
 //! shadow root; because there are no DOM types here, the whole state machine runs
-//! natively (plan/spezifikation/11-crates.md §Portabilität).
+//! natively.
 //!
-//! Patches are grouped by the three concerns the rendering specification names
-//! (plan/spezifikation/08-rendering.md §Change Detection): **cells** ([`Patch::Cell`]),
+//! Patches are grouped by three concerns: **cells** ([`Patch::Cell`]),
 //! **attributes** ([`Patch::Columns`], [`Patch::Window`], [`Patch::Sort`],
 //! [`Patch::Focus`], [`Patch::Filter`]) and **rows** ([`Patch::RowCount`],
 //! [`Patch::Status`]).

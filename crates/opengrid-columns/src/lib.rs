@@ -3,7 +3,7 @@
 //! ([`sort::order`]) — plus the binary form a result travels in ([`wire`],
 //! decision E35).
 //!
-//! Decision E34 (plan/spezifikation/14-entscheidungen.md): the engine used to
+//! Decision E34: the engine used to
 //! keep its data in Arrow. Arrow's kernels branch over every Arrow type — lists,
 //! structs, dictionaries — and nearly all of the engine module was that
 //! generality. This crate knows exactly the seven types of the query model
@@ -16,7 +16,7 @@
 //! [`sort::order`], and its rules are written there.
 //!
 //! Like every engine crate it pulls in no browser dependency (`web-sys`,
-//! `js-sys`), see plan/spezifikation/11-crates.md §Portabilität.
+//! `js-sys`).
 
 mod bitmap;
 mod column;

@@ -1,7 +1,6 @@
 use crate::ValueError;
 
-/// The closed set of value types in opengrid V1
-/// (plan/spezifikation/02-query-modell.md §Typsystem).
+/// The closed set of value types in opengrid V1 (`docs/protocol.md`).
 ///
 /// Deliberately narrow: no extra integer widths, no lists or structs, no time
 /// zones beyond UTC.

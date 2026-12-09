@@ -1,8 +1,8 @@
-//! Semantics conformance suite for opengrid
-//! (plan/spezifikation/02-query-modell.md §Semantik-Regeln, S1–S14).
+//! Semantics conformance suite for opengrid: the rules S1–S14 of
+//! `docs/guides/query-semantics.mdx`.
 //!
 //! Every engine and every SQL compiler must return the same result for the same
-//! query — that is risk R4 (plan/spezifikation/13-risiken.md) and the reason this
+//! query — that is risk R4 and the reason this
 //! suite exists. It pins the rules down as executable cases: a hand-built
 //! dataset, one query per rule, and the expected table.
 //!

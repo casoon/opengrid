@@ -1,9 +1,8 @@
 //! DOM patches and the per-frame patch buffer (risk R1).
 //!
 //! The grid does not touch the DOM while it computes a frame. It appends
-//! [`Patch`]es to one [`PatchBuffer`] and applies that buffer once
-//! (plan/spezifikation/08-rendering.md §DOM-Brücke: "pro Frame eine Patch-Liste,
-//! keine Einzelupdates Zelle für Zelle"). The buffer is plain data — it can be
+//! [`Patch`]es to one [`PatchBuffer`] and applies that buffer once per frame,
+//! never cell by cell. The buffer is plain data — it can be
 //! built and asserted on the host, without a browser.
 //!
 //! Node identity is a [`NodeId`], an opaque handle that only means something
