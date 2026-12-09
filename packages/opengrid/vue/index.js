@@ -39,23 +39,11 @@
 
 import { defineComponent, h, nextTick, onActivated, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { connect } from "../loader.js";
+import { ELEMENTS, OPTION_VALUES } from "../src/elements.js";
 
 /** The options of `connect` that are props; deep ones compare by value. */
 const SHALLOW = ["provider", "detailRenderer"];
-const DEEP = [
-  "texts",
-  "formats",
-  "presentation",
-  "choices",
-  "actions",
-  "cellActions",
-  "toolbarItems",
-  "presets",
-  "presetOptions",
-  "validators",
-  "cellTemplates",
-  "view",
-];
+const DEEP = OPTION_VALUES.filter((name) => !SHALLOW.includes(name) && name !== "defaultView");
 
 /** The events, by `connect`'s callback. */
 const EVENTS = {
@@ -165,65 +153,22 @@ function component(tag, name, attributes, booleans) {
 }
 
 export const OpengridGrid = component(
-  "opengrid-grid",
+  ELEMENTS.grid.tag,
   "OpengridGrid",
-  {
-    label: "label",
-    datasource: "datasource",
-    columns: "columns",
-    windowSize: "window-size",
-    pageSize: "page-size",
-    mode: "mode",
-    groupBy: "group-by",
-    tree: "tree",
-    treeKey: "tree-key",
-    rowKey: "row-key",
-    rowMuted: "row-muted",
-    filter: "filter",
-    collation: "collation",
-    addRow: "add-row",
-    editLocked: "edit-locked",
-    editToggle: "edit-toggle",
-    enterMoves: "enter-moves",
-    filterDelay: "filter-delay",
-    filterMinChars: "filter-min-chars",
-    search: "search",
-    facets: "facets",
-    toolbar: "toolbar",
-    columnMenu: "column-menu",
-    filterBuilder: "filter-builder",
-    filterCaseSensitive: "filter-case-sensitive",
-    selection: "selection",
-    density: "density",
-    theme: "theme",
-  },
-  ["search", "facets", "toolbar", "columnMenu", "filterBuilder", "filterCaseSensitive", "selection", "addRow", "editLocked", "editToggle"],
+  ELEMENTS.grid.attributes,
+  ELEMENTS.grid.booleans,
 );
 
 export const OpengridTable = component(
-  "opengrid-table",
+  ELEMENTS.table.tag,
   "OpengridTable",
-  { label: "label", datasource: "datasource", columns: "columns", theme: "theme" },
-  [],
+  ELEMENTS.table.attributes,
+  ELEMENTS.table.booleans,
 );
 
 export const OpengridPivot = component(
-  "opengrid-pivot",
+  ELEMENTS.pivot.tag,
   "OpengridPivot",
-  {
-    label: "label",
-    datasource: "datasource",
-    rows: "rows",
-    columns: "columns",
-    values: "values",
-    sort: "sort",
-    collapsed: "collapsed",
-    toolbar: "toolbar",
-    fields: "fields",
-    measures: "measures",
-    filter: "filter",
-    drillDown: "drill-down",
-    theme: "theme",
-  },
-  ["toolbar", "drillDown"],
+  ELEMENTS.pivot.attributes,
+  ELEMENTS.pivot.booleans,
 );
