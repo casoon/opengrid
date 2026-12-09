@@ -258,13 +258,16 @@ impl Dialect for Postgres {
         format!("({expression})::text")
     }
 
-    /// PostgreSQL's own text form, a timestamp as ISO-8601 in UTC with
-    /// microseconds (S9) — the form the wire reads.
+    /// PostgreSQL's own text form — the form the wire reads — but a timestamp
+    /// as ISO-8601 in UTC with microseconds (S9), not PostgreSQL's default
+    /// `2026-01-01 00:00:00+00`, and a list as the JSON array it is on the
+    /// wire: an array literal's quoting is PostgreSQL's, JSON's is ours (#185).
     fn read_column(&self, column: &str, data_type: DataType) -> String {
         match data_type {
             DataType::Timestamp => {
                 format!("to_char({column} AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"')")
             }
+            DataType::ListUtf8 | DataType::ListInt64 => format!("to_json({column})::text"),
             _ => format!("{column}::text"),
         }
     }
