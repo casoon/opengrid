@@ -2277,6 +2277,19 @@ mod tests {
         assert_eq!(texts.clear, "Clear");
     }
 
+    /// A pivot's default words are the export's English labels, so a pivot
+    /// the server exports without texts reads as the element shows it
+    /// (issue #677).
+    #[test]
+    fn the_pivot_defaults_are_the_exports_english_labels() {
+        use opengrid_export::EnglishPivotLabels;
+        let texts = GridTexts::default();
+        assert_eq!(texts.no_value, EnglishPivotLabels::NO_VALUE);
+        assert_eq!(texts.empty_value, EnglishPivotLabels::EMPTY_VALUE);
+        assert_eq!(texts.total, EnglishPivotLabels::TOTAL);
+        assert_eq!(texts.subtotal, EnglishPivotLabels::SUBTOTAL);
+    }
+
     /// A button that cannot act keeps its visible text in its name (WCAG 2.5.3).
     #[test]
     fn a_disabled_button_is_named_by_its_text_first() {

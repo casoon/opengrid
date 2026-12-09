@@ -89,6 +89,43 @@ pub trait PivotLabels {
     }
 }
 
+/// The element's English defaults (`GridTexts::default`): the words of an
+/// export when the page set no texts of its own.
+///
+/// The element and the server start from these constants and let a page
+/// override each of them. [`PivotLabels::calc`] answers `None`: a calculated
+/// measure is known from the query, which these labels do not have.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct EnglishPivotLabels;
+
+impl EnglishPivotLabels {
+    /// A NULL dimension value.
+    pub const NO_VALUE: &'static str = "(no value)";
+    /// An empty-string dimension value.
+    pub const EMPTY_VALUE: &'static str = "(empty)";
+    /// The row header of the grand total.
+    pub const TOTAL: &'static str = "Total";
+    /// The row header of a subtotal, with `{value}` where the closed group's
+    /// header goes.
+    pub const SUBTOTAL: &'static str = "Total {value}";
+}
+
+impl PivotLabels for EnglishPivotLabels {
+    fn dimension(&self, value: Option<&str>) -> String {
+        match value {
+            None => Self::NO_VALUE.to_owned(),
+            Some("") => Self::EMPTY_VALUE.to_owned(),
+            Some(text) => text.to_owned(),
+        }
+    }
+    fn total(&self) -> String {
+        Self::TOTAL.to_owned()
+    }
+    fn subtotal(&self, value: &str) -> String {
+        Self::SUBTOTAL.replace("{value}", value)
+    }
+}
+
 /// The whole pivot as CSV: the byte order mark (when asked for), one header
 /// line, then every row, each line ending in CRLF.
 ///
@@ -216,29 +253,11 @@ fn dimension_cell(
 
 #[cfg(test)]
 mod tests {
+    use super::EnglishPivotLabels as English;
     use super::*;
     use opengrid_datasource::QueryResult;
     use opengrid_pivot::PivotColumn;
     use opengrid_types::{Field, FieldName, Schema};
-
-    /// The element's English defaults.
-    struct English;
-
-    impl PivotLabels for English {
-        fn dimension(&self, value: Option<&str>) -> String {
-            match value {
-                None => "(no value)".to_owned(),
-                Some("") => "(empty)".to_owned(),
-                Some(text) => text.to_owned(),
-            }
-        }
-        fn total(&self) -> String {
-            "Total".to_owned()
-        }
-        fn subtotal(&self, value: &str) -> String {
-            format!("Total {value}")
-        }
-    }
 
     /// Labels a page could set, each starting like a formula.
     struct Hostile;

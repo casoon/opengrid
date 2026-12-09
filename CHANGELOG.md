@@ -28,6 +28,7 @@ Two things belong in every release entry and are easy to leave out:
 
 ### Added
 
+- **Rust:** `opengrid_export::EnglishPivotLabels`, the element's English pivot words as a `PivotLabels` with their constants; the element's and the server's defaults are pinned to them ([#677](https://github.com/casoon/opengrid/issues/677)).
 - **Rust:** `opengrid_connector::rows_query` and `engine_answer`, the engine's answer over rows a
   source sends when it cannot answer a query by itself. `Connector::tree`'s default and the MySQL
   connector use them instead of a copy each ([#677](https://github.com/casoon/opengrid/issues/677)).

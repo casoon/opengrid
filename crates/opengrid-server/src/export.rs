@@ -100,7 +100,8 @@ use opengrid_connector::Cancel;
 use opengrid_datasource::wire::{ErrorCode, WireError};
 use opengrid_datasource::{DataSourceError, QueryResult};
 use opengrid_export::{
-    CsvOptions, CsvWriter, JsonWriter, PivotLabels, XLSX_MAX_ROWS, XLSX_MEDIA_TYPE, XlsxWriter,
+    CsvOptions, CsvWriter, EnglishPivotLabels, JsonWriter, PivotLabels, XLSX_MAX_ROWS,
+    XLSX_MEDIA_TYPE, XlsxWriter,
 };
 use opengrid_pivot::{Calc, Measure, PivotResult};
 use opengrid_query::{Limits, ValidatedQuery};
@@ -249,7 +250,8 @@ pub(crate) fn place(state: &AppState) -> Result<OwnedSemaphorePermit, WireError>
 }
 
 /// The words of a pivot's workbook where the data has none — the element's
-/// texts, under the names `set_texts` gives them, and its English defaults.
+/// texts, under the names `set_texts` gives them, and its English defaults
+/// ([`EnglishPivotLabels`]).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct PivotWords {
     no_value: String,
@@ -292,10 +294,10 @@ impl PivotWords {
 impl Default for PivotWords {
     fn default() -> Self {
         Self {
-            no_value: "(no value)".to_owned(),
-            empty_value: "(empty)".to_owned(),
-            total: "Total".to_owned(),
-            subtotal: "Total {value}".to_owned(),
+            no_value: EnglishPivotLabels::NO_VALUE.to_owned(),
+            empty_value: EnglishPivotLabels::EMPTY_VALUE.to_owned(),
+            total: EnglishPivotLabels::TOTAL.to_owned(),
+            subtotal: EnglishPivotLabels::SUBTOTAL.to_owned(),
             calcs: [
                 "share of row",
                 "share of column",
