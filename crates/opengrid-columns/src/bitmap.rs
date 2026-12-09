@@ -21,15 +21,6 @@ impl Bitmap {
         }
     }
 
-    /// `len` bits, all set.
-    pub fn all_set(len: usize) -> Self {
-        let mut bitmap = Self::with_capacity(len);
-        for _ in 0..len {
-            bitmap.push(true);
-        }
-        bitmap
-    }
-
     /// Appends one bit.
     pub fn push(&mut self, set: bool) {
         let bit = self.len % 64;
