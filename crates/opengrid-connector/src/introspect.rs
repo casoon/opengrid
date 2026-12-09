@@ -3,7 +3,7 @@
 //! columns it cannot, named and left out.
 //!
 //! The catalogue is read next to each dialect (`opengrid-connector-sqlite`,
-//! `opengrid-datasource-postgres`); this is the shape they share. Reading it
+//! `opengrid-connector-postgres`); this is the shape they share. Reading it
 //! releases nothing: an owner turns it into a configuration, and only what
 //! that file names is served.
 

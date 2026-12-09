@@ -39,9 +39,7 @@ use opengrid_connector::{
     BoxFuture, Connector, DataSourceCapabilities, DataSourceError, QueryResult, Schema,
     ValidatedQuery,
 };
-use opengrid_sql::{
-    CompileError, CompiledQuery, Compiler, MySql, QueryCompiler, mysql_read_as_text, quote_ident,
-};
+use opengrid_sql::{CompileError, CompiledQuery, Compiler, MySql, QueryCompiler, output_of};
 use opengrid_types::{DataType, Value};
 
 pub use introspect::read_tables;
@@ -118,7 +116,7 @@ impl MySqlConnector {
         compiled: &CompiledQuery,
         output: &[(String, DataType)],
     ) -> Result<Vec<Vec<Option<String>>>, DataSourceError> {
-        let sql = wrap_for_reading(&compiled.sql, output).map_err(compile)?;
+        let sql = opengrid_sql::wrap_for_reading(&MySql, &compiled.sql, output).map_err(compile)?;
         let params = if compiled.params.is_empty() {
             Params::Empty
         } else {
@@ -163,11 +161,7 @@ impl MySqlConnector {
                 let counted = self
                     .rows(&counting, &[("total_count".to_owned(), DataType::Int64)])
                     .await?;
-                counted
-                    .first()
-                    .and_then(|row| row.first().cloned().flatten())
-                    .and_then(|text| text.parse().ok())
-                    .unwrap_or(rows.len() as u64)
+                opengrid_sql::count_of_rows(&counted, rows.len() as u64)
             }
         };
         Ok(QueryResult::new(
@@ -182,23 +176,13 @@ impl MySqlConnector {
     /// say — and the engine answers the query over them.
     async fn engine_answers(&self, query: &ValidatedQuery) -> Result<QueryResult, DataSourceError> {
         let schema = self.schema.materialized();
-        let mut rows = ValidatedQuery {
-            source: query.source.clone(),
-            select: schema
-                .fields()
-                .iter()
-                .map(|field| field.name.clone())
-                .collect(),
-            filter: query.filter.clone(),
-            group: Vec::new(),
-            aggregate: Vec::new(),
-            sort: Vec::new(),
-            offset: None,
-            // One more than may be held, to know that there are more.
-            limit: Some(self.max_engine_rows.saturating_add(1)),
-            tree: None,
-            output_schema: schema.clone(),
-        };
+        // One more than may be held, to know that there are more.
+        let mut rows = opengrid_connector::rows_query(
+            query,
+            &schema,
+            query.filter.clone(),
+            Some(self.max_engine_rows.saturating_add(1)),
+        );
         let compiled = match self.compiler.compile(&rows) {
             Err(CompileError::Unsupported { .. }) => {
                 rows.filter = None;
@@ -218,15 +202,7 @@ impl MySqlConnector {
                 ),
             });
         }
-        let table = opengrid_columns::Table::from_values(&schema, &columns_of(cells, &output)?)
-            .map_err(|message| DataSourceError::Backend { message })?;
-        let answer =
-            opengrid_engine::execute::execute(&table, query).map_err(DataSourceError::from)?;
-        Ok(QueryResult::new(
-            query.output_schema.clone(),
-            answer.table.to_values(),
-            answer.total_count,
-        ))
+        opengrid_connector::engine_answer(&schema, &columns_of(cells, &output)?, query)
     }
 }
 
@@ -302,33 +278,6 @@ impl Drop for KillOnDrop {
     }
 }
 
-/// The output columns of a query, with their types.
-fn output_of(query: &ValidatedQuery) -> Vec<(String, DataType)> {
-    query
-        .output_schema
-        .fields()
-        .iter()
-        .map(|field| (field.name.as_str().to_owned(), field.data_type))
-        .collect()
-}
-
-/// Wraps a compiled statement so every column comes back as text or NULL, in
-/// the form the wire format reads.
-fn wrap_for_reading(sql: &str, output: &[(String, DataType)]) -> Result<String, CompileError> {
-    let mut projection = Vec::with_capacity(output.len());
-    for (name, data_type) in output {
-        let column = quote_ident(name)?;
-        projection.push(format!(
-            "{} AS {column}",
-            mysql_read_as_text(&column, *data_type)
-        ));
-    }
-    Ok(format!(
-        "SELECT {} FROM ({sql}) AS \"result\"",
-        projection.join(", ")
-    ))
-}
-
 /// A parameter as MySQL takes it: numbers as numbers, everything else as the
 /// text the compiler's cast reads (`CAST(? AS DECIMAL(12,2))`).
 fn bind(value: &Value) -> mysql_async::Value {
@@ -338,9 +287,6 @@ fn bind(value: &Value) -> mysql_async::Value {
         Value::Bool(flag) => My::Int(i64::from(*flag)),
         Value::Int64(number) => My::Int(*number),
         Value::Float64(number) => My::Double(*number),
-        Value::Decimal(decimal) => My::Bytes(decimal.to_string().into_bytes()),
-        Value::Utf8(text) => My::Bytes(text.clone().into_bytes()),
-        Value::Date(date) => My::Bytes(date.to_string().into_bytes()),
         // `2026-01-01T00:00:00.5Z` is read by `CAST(? AS DATETIME(6))` without
         // its zone; the session's zone is UTC.
         Value::Timestamp(timestamp) => My::Bytes(
@@ -350,11 +296,9 @@ fn bind(value: &Value) -> mysql_async::Value {
                 .replacen('T', " ", 1)
                 .into_bytes(),
         ),
-        Value::List(_) => My::Bytes(
-            opengrid_json::ToJson::to_json(value)
-                .to_string()
-                .into_bytes(),
-        ),
+        Value::Decimal(_) | Value::Utf8(_) | Value::Date(_) | Value::List(_) => {
+            My::Bytes(value.to_wire_string().unwrap_or_default().into_bytes())
+        }
     }
 }
 
@@ -382,43 +326,16 @@ fn columns_of(
     rows: Vec<Vec<Option<String>>>,
     output: &[(String, DataType)],
 ) -> Result<Vec<Vec<Value>>, DataSourceError> {
-    let mut columns = vec![Vec::with_capacity(rows.len()); output.len()];
-    for row in rows {
-        for (index, cell) in row.into_iter().enumerate() {
-            let (name, data_type) = &output[index];
-            columns[index].push(value_from_text(cell.as_deref(), *data_type, name)?);
-        }
-    }
-    Ok(columns)
+    opengrid_sql::columns_of(rows, output).map_err(backend)
 }
 
-/// Reads one cell through the parser the wire format uses.
+#[cfg(test)]
 fn value_from_text(
     text: Option<&str>,
     data_type: DataType,
     column: &str,
 ) -> Result<Value, DataSourceError> {
-    let Some(text) = text else {
-        return Ok(Value::Null);
-    };
-    let json = match data_type {
-        // A boolean is a `TINYINT(1)`: MySQL writes 1 and 0.
-        DataType::Bool => match text {
-            "1" => "true".to_owned(),
-            "0" => "false".to_owned(),
-            other => other.to_owned(),
-        },
-        // Numbers and lists are their JSON already.
-        DataType::Int64 | DataType::Float64 | DataType::ListUtf8 | DataType::ListInt64 => {
-            text.to_owned()
-        }
-        _ => opengrid_json::Json::from(text).to_string(),
-    };
-    let invalid = |error: &dyn std::fmt::Display| DataSourceError::Backend {
-        message: format!("column {column:?}: {text:?} is not a {data_type:?}: {error}"),
-    };
-    let parsed = opengrid_json::Json::parse(&json).map_err(|error| invalid(&error))?;
-    Value::from_json_typed(&parsed, &data_type).map_err(|error| invalid(&error))
+    opengrid_sql::value_from_text(text, data_type, column).map_err(backend)
 }
 
 fn backend(error: impl std::fmt::Display) -> DataSourceError {

@@ -62,7 +62,7 @@ pub fn with_tree_columns(result: &QueryResult) -> Cow<'_, QueryResult> {
             .map(|path| {
                 Value::Utf8(
                     path.iter()
-                        .map(|key| plain(key).unwrap_or_default())
+                        .map(|key| key.to_wire_string().unwrap_or_default())
                         .collect::<Vec<_>>()
                         .join(TREE_PATH_SEPARATOR),
                 )
@@ -83,30 +83,6 @@ pub fn with_tree_columns(result: &QueryResult) -> Cow<'_, QueryResult> {
     let mut extended = QueryResult::new(Schema::new(fields), columns, result.total_count);
     extended.tree = result.tree.clone();
     Cow::Owned(extended)
-}
-
-/// A value as text in the wire notation; `None` for NULL.
-///
-/// The JSON writer does not use this — it writes the wire form itself — but
-/// both follow the same rules, so a CSV cell and a JSON value read the same.
-fn plain(value: &Value) -> Option<String> {
-    Some(match value {
-        Value::Null => return None,
-        Value::Bool(flag) => flag.to_string(),
-        Value::Int64(number) => number.to_string(),
-        // The wire's spelling: the shortest text that reads back to the same
-        // f64, and the non-finite ones as the wire names them (E13).
-        Value::Float64(_) => match opengrid_json::ToJson::to_json(value) {
-            opengrid_json::Json::String(name) => name,
-            number => number.to_string(),
-        },
-        Value::Decimal(decimal) => decimal.to_string(),
-        Value::Utf8(text) => text.clone(),
-        Value::Date(date) => date.to_string(),
-        Value::Timestamp(timestamp) => timestamp.to_string(),
-        // A list is the JSON array it is on the wire (issue #185), in one cell.
-        Value::List(_) => opengrid_json::ToJson::to_json(value).to_string(),
-    })
 }
 
 #[cfg(test)]

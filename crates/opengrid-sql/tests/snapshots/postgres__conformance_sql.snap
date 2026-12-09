@@ -1,5 +1,5 @@
 ---
-source: crates/opengrid-datasource-postgres/tests/compile.rs
+source: crates/opengrid-sql/tests/postgres.rs
 expression: out
 ---
 # s1-eq-excludes-null-rows [S1]

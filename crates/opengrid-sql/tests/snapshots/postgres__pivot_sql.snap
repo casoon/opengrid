@@ -1,5 +1,5 @@
 ---
-source: crates/opengrid-datasource-postgres/tests/compile.rs
+source: crates/opengrid-sql/tests/postgres.rs
 assertion_line: 312
 expression: report
 ---

@@ -12,7 +12,7 @@
 mod pg;
 
 use opengrid_conformance::block_on;
-use opengrid_datasource_postgres::PostgresDataSource;
+use opengrid_connector_postgres::PostgresConnector;
 use opengrid_pivot::{PivotLimits, PivotQuery, PivotResult, execute};
 use opengrid_query::Limits;
 use opengrid_types::Value;
@@ -86,7 +86,7 @@ async fn a_pivot_is_the_same_from_the_engine_and_from_postgresql() {
     let schema = pg::schema();
     let table = pg::create_fixture(&client, &schema, "opengrid_pivot_cases").await;
 
-    let remote = PostgresDataSource::connect(&url, &table, schema.clone()).expect("a source");
+    let remote = PostgresConnector::connect(&url, &table, schema.clone()).expect("a source");
     let local = pg::local_source(&schema);
 
     let mut failures = Vec::new();
@@ -147,7 +147,7 @@ async fn the_pushdown_answers_what_the_grouping_sets_answered() {
     };
     let schema = pg::schema();
     let table = pg::create_fixture(&client, &schema, "opengrid_pivot_pushdown").await;
-    let remote = PostgresDataSource::connect(&url, &table, schema.clone()).expect("a source");
+    let remote = PostgresConnector::connect(&url, &table, schema.clone()).expect("a source");
 
     let mut failures = Vec::new();
     let mut ran = 0;
@@ -201,7 +201,7 @@ async fn the_pushdown_answers_what_the_grouping_sets_answered() {
 fn postgresql_declares_that_it_can_pivot() {
     use opengrid_datasource::SendDataSource;
     let source =
-        PostgresDataSource::connect("host=localhost dbname=postgres", "orders", pg::schema())
+        PostgresConnector::connect("host=localhost dbname=postgres", "orders", pg::schema())
             .expect("a source needs no connection to declare itself");
     assert!(SendDataSource::capabilities(&source).pivot);
 }

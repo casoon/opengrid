@@ -1,9 +1,9 @@
 [package]
-name = "opengrid-datasource-postgres"
+name = "opengrid-connector-postgres"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "PostgreSQL compiler and data source for opengrid"
+description = "PostgreSQL as a connector for opengrid-server"
 repository.workspace = true
 homepage.workspace = true
 readme = "README.md"
@@ -51,6 +51,4 @@ tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
 # The conformance run needs the local engine as the other side of the
 # comparison — that is the whole point of the differential test (R4).
 opengrid-engine = { path = "../opengrid-engine" }
-# Snapshot tests of the generated SQL (decision E12).
-insta = "1"
 opengrid-conformance = { path = "../opengrid-conformance" }

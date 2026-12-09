@@ -107,7 +107,7 @@ sees a `ValidatedQuery` that already carries every rule — it cannot forget one
 
 Names. A column may not start with `__og_` or `__grouping_`: the connectors build helper columns
 under those prefixes, and `Schema::check` refuses such a field. A PostgreSQL table in a schema is
-`PostgresDataSource::connect_in_schema(url, "sales", "orders", schema)`; a dot inside the table
+`PostgresConnector::connect_in_schema(url, "sales", "orders", schema)`; a dot inside the table
 name given to `connect` is part of the name.
 Errors. A connector fails with the kind that is true: `DataSourceError::Backend` for an outage
 (the caller never sees its text, only a reference), `LimitExceeded` when the caller can narrow the
@@ -141,7 +141,7 @@ sends a cancel request for the connection and discards it, the SQLite reference 
 statement (it runs on a thread of its own, one query after the other). A connector that leaves a
 statement running holds a database connection and its CPU for as long as it likes.
 
-PostgreSQL pool. `PostgresDataSource::connect_with(url, table, schema, PoolOptions { max_size,
+PostgreSQL pool. `PostgresConnector::connect_with(url, table, schema, PoolOptions { max_size,
 wait_timeout, create_timeout, recycle_timeout })` sizes and times the pool; size
 `max_concurrent_exports` against `pool_size()`.
 
@@ -151,7 +151,7 @@ connection string with `sslmode=require` is refused at `connect` (use `connect_w
 the string's `sslmode=prefer`, libpq's default, would fall back to clear text when the server does
 not answer TLS, so it is lifted to `require`, and `sslmode=disable` is refused as a contradiction.
 `tls` is any `tokio-postgres` TLS connector (`postgres-native-tls`, or your own); the cancel request
-of a dropped statement uses the same one. The cargo feature `tls` of `opengrid-datasource-postgres`
+of a dropped statement uses the same one. The cargo feature `tls` of `opengrid-connector-postgres`
 (off by default) adds `rustls_connector(extra_roots_pem)`: `rustls` with the `ring` provider, which
 builds without system packages, trusting the Mozilla root certificates and, if you give them, the
 roots of a private certificate authority (PEM). The server certificate is verified against the host
@@ -166,7 +166,7 @@ HTTP [protocol](../../protocol/) instead, and proves it with the same suite over
 
 ## Reference connectors
 
-- **PostgreSQL** (`opengrid-datasource-postgres`): the pivot as one `GROUPING SETS` statement,
+- **PostgreSQL** (`opengrid-connector-postgres`): the pivot as one `GROUPING SETS` statement,
   the export through a cursor.
 - **SQLite** (`opengrid-connector-sqlite`): a file, no installation — SQLite is compiled in.
   `create_table` and `insert` write a table in the layout it reads: decimals as scaled
@@ -192,7 +192,7 @@ HTTP [protocol](../../protocol/) instead, and proves it with the same suite over
 A tree's level (rules T1–T7) is answered by default the way every source answers it: the
 connector hands the rows of the tree's scope to the engine, which builds the level. Both SQL
 references can answer it themselves instead, with `WITH RECURSIVE` —
-`SqliteConnector::with_tree_pushdown(true)`, `PostgresDataSource::with_tree_pushdown(true)` —
+`SqliteConnector::with_tree_pushdown(true)`, `PostgresConnector::with_tree_pushdown(true)` —
 and then report the capability `tree`. A flat tree (the export, T8) stays the engine's either
 way: its answer is the whole visible tree.
 

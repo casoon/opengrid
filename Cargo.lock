@@ -1518,7 +1518,6 @@ name = "opengrid-connector-mysql"
 version = "0.25.0"
 dependencies = [
  "mysql_async",
- "opengrid-columns",
  "opengrid-conformance",
  "opengrid-connector",
  "opengrid-datasource",
@@ -1529,6 +1528,28 @@ dependencies = [
  "opengrid-sql",
  "opengrid-types",
  "tokio",
+]
+
+[[package]]
+name = "opengrid-connector-postgres"
+version = "0.25.0"
+dependencies = [
+ "deadpool-postgres",
+ "opengrid-conformance",
+ "opengrid-connector",
+ "opengrid-datasource",
+ "opengrid-engine",
+ "opengrid-json",
+ "opengrid-pivot",
+ "opengrid-query",
+ "opengrid-sql",
+ "opengrid-types",
+ "rustls",
+ "rustls-pki-types",
+ "tokio",
+ "tokio-postgres",
+ "tokio-postgres-rustls",
+ "webpki-roots",
 ]
 
 [[package]]
@@ -1560,29 +1581,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "opengrid-datasource-postgres"
-version = "0.25.0"
-dependencies = [
- "deadpool-postgres",
- "insta",
- "opengrid-conformance",
- "opengrid-connector",
- "opengrid-datasource",
- "opengrid-engine",
- "opengrid-json",
- "opengrid-pivot",
- "opengrid-query",
- "opengrid-sql",
- "opengrid-types",
- "rustls",
- "rustls-pki-types",
- "tokio",
- "tokio-postgres",
- "tokio-postgres-rustls",
- "webpki-roots",
-]
-
-[[package]]
 name = "opengrid-engine"
 version = "0.25.0"
 dependencies = [
@@ -1606,8 +1604,8 @@ version = "0.25.0"
 dependencies = [
  "axum",
  "opengrid-connector",
+ "opengrid-connector-postgres",
  "opengrid-connector-sqlite",
- "opengrid-datasource-postgres",
  "opengrid-engine",
  "opengrid-json",
  "opengrid-server",
@@ -1690,9 +1688,9 @@ dependencies = [
  "opengrid-conformance",
  "opengrid-connector",
  "opengrid-connector-mysql",
+ "opengrid-connector-postgres",
  "opengrid-connector-sqlite",
  "opengrid-datasource",
- "opengrid-datasource-postgres",
  "opengrid-engine",
  "opengrid-json",
  "opengrid-query",
@@ -1712,9 +1710,9 @@ dependencies = [
  "opengrid-columns",
  "opengrid-conformance",
  "opengrid-connector",
+ "opengrid-connector-postgres",
  "opengrid-connector-sqlite",
  "opengrid-datasource",
- "opengrid-datasource-postgres",
  "opengrid-engine",
  "opengrid-export",
  "opengrid-json",

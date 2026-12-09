@@ -3,7 +3,7 @@
 //! named and left out. Skips itself without a database (`OPENGRID_TEST_PG`), like the rest.
 
 use opengrid_connector::introspect::{NO_MAPPING, NOT_A_FIELD_NAME};
-use opengrid_datasource_postgres::read_tables;
+use opengrid_connector_postgres::read_tables;
 use opengrid_types::DataType;
 
 fn url() -> String {

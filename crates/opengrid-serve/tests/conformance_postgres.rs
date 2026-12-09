@@ -6,7 +6,7 @@
 //! decimal, `date` a date, `timestamptz` a timestamp — so the owner's only edit
 //! is the derived columns.
 
-#[path = "../../opengrid-datasource-postgres/tests/pg/mod.rs"]
+#[path = "../../opengrid-connector-postgres/tests/pg/mod.rs"]
 mod pg;
 
 use axum::body::Body;

@@ -17,8 +17,8 @@
 use std::path::PathBuf;
 
 use opengrid_connector::Connector;
+use opengrid_connector_postgres::PostgresConnector;
 use opengrid_connector_sqlite::{Connection, SqliteConnector, create_table};
-use opengrid_datasource_postgres::PostgresDataSource;
 use opengrid_server::{Server, SourcePolicy};
 use opengrid_types::Schema;
 
@@ -79,7 +79,7 @@ fn repo() -> PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
-async fn postgres(rows: u64, schema: Schema) -> Result<PostgresDataSource, Error> {
+async fn postgres(rows: u64, schema: Schema) -> Result<PostgresConnector, Error> {
     let url = std::env::var("DATABASE_URL")
         .unwrap_or_else(|_| "host=localhost dbname=opengrid_dev".to_owned());
     let table = format!("harness_orders_{rows}");
@@ -113,7 +113,7 @@ async fn postgres(rows: u64, schema: Schema) -> Result<PostgresDataSource, Error
             .batch_execute(&format!("VACUUM ANALYZE {table}"))
             .await?;
     }
-    Ok(PostgresDataSource::connect(&url, &table, schema)?)
+    Ok(PostgresConnector::connect(&url, &table, schema)?)
 }
 
 fn sqlite(rows: u64, schema: Schema) -> Result<SqliteConnector, Error> {

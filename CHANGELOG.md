@@ -19,9 +19,40 @@ Two things belong in every release entry and are easy to leave out:
 
 ## [Unreleased]
 
+### Changed
+
+- **Rust:** the PostgreSQL crate is `opengrid-connector-postgres` now, and its type
+  `PostgresConnector`, named like the SQLite and MySQL connectors. 0.25 is the last version of
+  `opengrid-datasource-postgres` and `PostgresDataSource`; only the names change
+  ([#677](https://github.com/casoon/opengrid/issues/677)).
+
 ### Added
 
 - **Rust:** `opengrid_export::EnglishPivotLabels`, the element's English pivot words as a `PivotLabels` with their constants; the element's and the server's defaults are pinned to them ([#677](https://github.com/casoon/opengrid/issues/677)).
+- **Rust:** `opengrid_connector::rows_query` and `engine_answer`, the engine's answer over rows a
+  source sends when it cannot answer a query by itself. `Connector::tree`'s default and the MySQL
+  connector use them instead of a copy each ([#677](https://github.com/casoon/opengrid/issues/677)).
+- **Rust:** `Value::to_wire_string`, a value as text in the wire notation (`None` for NULL). The
+  export, the PostgreSQL parameters and MySQL's text parameters use it instead of a copy each
+  ([#677](https://github.com/casoon/opengrid/issues/677)).
+- **Rust:** `opengrid-sql` reads an answer back as text for the connectors that need it:
+  `wrap_for_reading`, `value_from_text`, `columns_of`, `output_of` and `count_of_rows`. The
+  PostgreSQL and MySQL connectors share them instead of a copy each
+  ([#677](https://github.com/casoon/opengrid/issues/677)).
+
+### Removed
+
+- **Rust:** `opengrid_sql::mysql_read_as_text` is gone; `Dialect::read_column` on `MySql` gives the
+  same expression ([#677](https://github.com/casoon/opengrid/issues/677)).
+- **Rust:** `opengrid-datasource-postgres` no longer re-exports `CompileError`, `CompiledQuery` and
+  `QueryCompiler`; import them from `opengrid-sql`, where they are defined. `PostgresCompiler` stays
+  ([#677](https://github.com/casoon/opengrid/issues/677)).
+
+### Fixed
+
+- **Grid:** an event names an infinite float as `Infinity` or `-Infinity`, as the wire does, instead
+  of `inf`, which a page's `Number()` reads as NaN; a cell without a format shows the same word
+  ([#677](https://github.com/casoon/opengrid/issues/677)).
 
 ## [0.25.0] - 2026-12-05
 
