@@ -6,9 +6,9 @@
 //! columns, indexed, dropped with the transaction — and turns their text back
 //! into values.
 
-use opengrid_datasource::{DataSourceError, QueryResult, TreeLevel};
+use opengrid_datasource::{DataSourceError, QueryResult};
 use opengrid_query::{ValidatedQuery, ValidatedTree};
-use opengrid_types::{DataType, Value};
+use opengrid_types::DataType;
 use tokio_postgres::IsolationLevel;
 use tokio_postgres::types::ToSql;
 
@@ -111,26 +111,11 @@ impl PostgresDataSource {
         };
         let (orphans, matches, under_exists) = (number(0), number(1), number(2) > 0);
 
-        let aggregate_schema = if tree.aggregate.is_empty() {
-            Default::default()
-        } else {
-            tree.aggregate_schema.clone()
-        };
         if !under_exists {
             transaction.commit().await.map_err(backend)?;
-            let mut result = QueryResult::new(
-                query.output_schema.clone(),
-                vec![Vec::new(); query.output_schema.len()],
-                0,
-            );
-            result.tree = Some(TreeLevel {
-                matches,
-                orphans,
-                aggregate_schema,
-                aggregates: vec![Vec::new(); tree.aggregate.len()],
-                ..TreeLevel::default()
-            });
-            return Ok(result);
+            return Ok(opengrid_datasource::no_tree_level(
+                query, tree, matches, orphans,
+            ));
         }
 
         let rows = run(compiler.tree_total(tree).map_err(compile)?, 1).await?;
@@ -144,49 +129,16 @@ impl PostgresDataSource {
         let rows = run(statement, output.len()).await?;
         transaction.commit().await.map_err(backend)?;
 
-        // The query's columns, then children and match, then the aggregates.
-        let width = query.output_schema.len();
-        let mut columns = vec![Vec::with_capacity(rows.len()); width];
-        let mut children = Vec::with_capacity(rows.len());
-        let mut matched = Vec::with_capacity(rows.len());
-        let mut aggregates = vec![Vec::with_capacity(rows.len()); tree.aggregate.len()];
-        for row in rows {
-            for (index, cell) in row.into_iter().enumerate() {
-                let (name, data_type) = &output[index];
-                let value = value_from_text(cell.as_deref(), *data_type, name)?;
-                if index < width {
-                    columns[index].push(value);
-                } else if index == width {
-                    children.push(match value {
-                        Value::Int64(n) => u64::try_from(n).unwrap_or(0),
-                        _ => 0,
-                    });
-                } else if index == width + 1 {
-                    matched.push(value == Value::Bool(true));
-                } else {
-                    // A node with no match at or below it (S11): no rows to
-                    // count, nothing else to aggregate.
-                    let position = index - width - 2;
-                    let value = match (value, tree.aggregate[position].function) {
-                        (Value::Null, opengrid_query::AggregateFn::Count) => Value::Int64(0),
-                        (value, _) => value,
-                    };
-                    aggregates[position].push(value);
-                }
-            }
-        }
-
-        let mut result = QueryResult::new(query.output_schema.clone(), columns, total);
-        result.tree = Some(TreeLevel {
-            children,
-            matched,
+        opengrid_datasource::tree_level_from_rows(
+            query,
+            tree,
+            &output,
+            rows,
+            |cell, data_type, name| value_from_text(cell.as_deref(), data_type, name),
+            total,
             matches,
             orphans,
-            aggregate_schema,
-            aggregates,
-            flat: None,
-        });
-        Ok(result)
+        )
     }
 
     /// The type of a column of the source's schema.
