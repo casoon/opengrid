@@ -19,6 +19,12 @@ Two things belong in every release entry and are easy to leave out:
 
 ## [Unreleased]
 
+### Removed
+
+- **Rust:** `opengrid-datasource-postgres` no longer re-exports `CompileError`, `CompiledQuery` and
+  `QueryCompiler`; import them from `opengrid-sql`, where they are defined. `PostgresCompiler` stays
+  ([#677](https://github.com/casoon/opengrid/issues/677)).
+
 ## [0.25.0] - 2026-12-05
 
 Not yet verified by a screen reader: no pass with assistive technology has been recorded for this
