@@ -1,7 +1,7 @@
 //! The JSON form of a result and of an error (plan point 23).
 //!
 //! This is the contract between the server of point 24 and every client — the
-//! browser's `RestDataSource`, the demo pages, and anything else that speaks to
+//! browser's `createRestProvider`, the demo pages, and anything else that speaks to
 //! `POST /query/{source}`. It is column-oriented (E6) and Arrow-free (E14), the
 //! same shape the [`QueryResult`] type has.
 //!

@@ -8,7 +8,9 @@ use crate::{DataSourceCapabilities, DataSourceError, QueryResult};
 /// The single interface the UI and the planner work against
 /// (plan/spezifikation/03-datasource.md). Implementations: the local engine
 /// (`LocalDataSource`, point 09 — in `opengrid-engine`, because the columns
-/// live there), PostgreSQL (point 24/26), REST (point 27).
+/// live there) and PostgreSQL (`PostgresDataSource`, point 24/26). A browser
+/// reaches a server through the JavaScript provider `createRestProvider`, not
+/// through this trait.
 ///
 /// # `Send` and no `Send`
 ///
