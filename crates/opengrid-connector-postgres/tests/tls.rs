@@ -3,7 +3,7 @@
 //!
 //! The runs against a real TLS server are in `tls_postgres.rs`.
 
-use opengrid_datasource_postgres::{PoolOptions, PostgresDataSource};
+use opengrid_connector_postgres::{PoolOptions, PostgresConnector};
 use opengrid_types::{DataType, Field, FieldName, Schema};
 
 fn schema() -> Schema {
@@ -13,7 +13,7 @@ fn schema() -> Schema {
     )])
 }
 
-fn message(result: Result<PostgresDataSource, opengrid_datasource::DataSourceError>) -> String {
+fn message(result: Result<PostgresConnector, opengrid_datasource::DataSourceError>) -> String {
     match result {
         Ok(_) => panic!("expected a refusal"),
         Err(error) => error.to_string(),
@@ -24,7 +24,7 @@ fn message(result: Result<PostgresDataSource, opengrid_datasource::DataSourceErr
 /// operator learns it at the start and not from the first failing query.
 #[test]
 fn a_url_that_asks_for_tls_is_refused_without_a_connector() {
-    let said = message(PostgresDataSource::connect(
+    let said = message(PostgresConnector::connect(
         "host=localhost dbname=postgres sslmode=require",
         "t",
         schema(),
@@ -36,7 +36,7 @@ fn a_url_that_asks_for_tls_is_refused_without_a_connector() {
         "host=localhost dbname=postgres",
         "host=localhost dbname=postgres sslmode=disable",
     ] {
-        PostgresDataSource::connect_with(url, "t", schema(), PoolOptions::default())
+        PostgresConnector::connect_with(url, "t", schema(), PoolOptions::default())
             .expect("a source");
     }
 }
@@ -44,7 +44,7 @@ fn a_url_that_asks_for_tls_is_refused_without_a_connector() {
 #[cfg(feature = "tls")]
 mod with_the_feature {
     use super::*;
-    use opengrid_datasource_postgres::rustls_connector;
+    use opengrid_connector_postgres::rustls_connector;
 
     const PRIVATE_CA: &[u8] = include_bytes!("tls/ca.pem");
 
@@ -53,7 +53,7 @@ mod with_the_feature {
     #[test]
     fn a_url_that_turns_tls_off_is_refused_with_a_connector() {
         let tls = rustls_connector(None).expect("a connector");
-        let said = message(PostgresDataSource::connect_with_tls(
+        let said = message(PostgresConnector::connect_with_tls(
             "host=localhost dbname=postgres sslmode=disable",
             "t",
             schema(),
@@ -66,7 +66,7 @@ mod with_the_feature {
             "host=localhost dbname=postgres",
             "host=localhost dbname=postgres sslmode=require",
         ] {
-            PostgresDataSource::connect_with_tls(
+            PostgresConnector::connect_with_tls(
                 url,
                 "t",
                 schema(),

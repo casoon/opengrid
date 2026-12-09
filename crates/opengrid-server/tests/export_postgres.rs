@@ -3,7 +3,7 @@
 //! client that goes away in the middle.
 //!
 //! Skips itself without a database, like the PostgreSQL tests of
-//! `opengrid-datasource-postgres`; CI's `postgres` job runs it. The table has
+//! `opengrid-connector-postgres`; CI's `postgres` job runs it. The table has
 //! 200 000 rows, so an export is many pieces and a client can leave between
 //! them.
 
@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 use axum::body::Body;
 use axum::http::{Request, StatusCode, header};
 use http_body_util::BodyExt;
-use opengrid_datasource_postgres::PostgresDataSource;
+use opengrid_connector_postgres::PostgresConnector;
 use opengrid_server::{RowFilter, Server, ServerBuilder, SourcePolicy};
 use opengrid_types::Schema;
 use tower::ServiceExt;
@@ -135,7 +135,7 @@ async fn app_with(
         ] }"#,
     )
     .unwrap();
-    let source = PostgresDataSource::connect(&named(&connection(), application), table, schema)
+    let source = PostgresConnector::connect(&named(&connection(), application), table, schema)
         .expect("a source");
     let server = Server::builder()
         .max_export_rows(150_000)

@@ -101,7 +101,7 @@ pub async fn read_proposal(
             opengrid_connector_sqlite::read_tables(&connection)
                 .map_err(|e| ConfigError(e.to_string()))?
         }
-        Database::Postgres => opengrid_datasource_postgres::read_tables(connection, namespace)
+        Database::Postgres => opengrid_connector_postgres::read_tables(connection, namespace)
             .await
             .map_err(|e| ConfigError(e.to_string()))?,
         Database::MySql => opengrid_connector_mysql::read_tables(connection)

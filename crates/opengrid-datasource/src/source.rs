@@ -3,14 +3,18 @@ use opengrid_types::Schema;
 
 use crate::{DataSourceCapabilities, DataSourceError, QueryResult};
 
-/// A queryable source of tabular data.
+/// A queryable source of tabular data, for code that drives a source
+/// directly: the planner, `opengrid-pivot`'s generic path, the conformance
+/// runner. Its futures need not be `Send`, so it works in the browser (WASM).
+/// The local engine implements it (`LocalDataSource`, in `opengrid-engine`,
+/// because the columns live there), and so does `PostgresConnector` besides
+/// being a connector. A browser reaches a server through the JavaScript
+/// provider `createRestProvider`, not through this trait.
 ///
-/// The single interface the UI and the planner work against. Implementations:
-/// the local engine
-/// (`LocalDataSource`, point 09 — in `opengrid-engine`, because the columns
-/// live there) and PostgreSQL (`PostgresDataSource`, point 24/26). A browser
-/// reaches a server through the JavaScript provider `createRestProvider`, not
-/// through this trait.
+/// A source **the server** answers for implements
+/// `opengrid_connector::Connector` instead: object-safe and `Send`, with the
+/// pivot, the tree and the export on top of the query. `FromSource` and
+/// `AsSource` in that crate turn one into the other.
 ///
 /// # `Send` and no `Send`
 ///

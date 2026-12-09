@@ -1,6 +1,6 @@
 //! TLS to the database (issue #220).
 //!
-//! [`PostgresDataSource::connect_with_tls`](crate::PostgresDataSource::connect_with_tls)
+//! [`PostgresConnector::connect_with_tls`](crate::PostgresConnector::connect_with_tls)
 //! takes any `tokio-postgres` TLS connector, so an application may bring
 //! `native-tls` or its own. With the `tls` feature the crate also builds the
 //! ready-made one: [`rustls_connector`], `rustls` with the `ring` provider (it
@@ -60,7 +60,7 @@ impl Canceller {
     }
 }
 
-/// A TLS connector for [`PostgresDataSource::connect_with_tls`](crate::PostgresDataSource::connect_with_tls):
+/// A TLS connector for [`PostgresConnector::connect_with_tls`](crate::PostgresConnector::connect_with_tls):
 /// `rustls` with the `ring` provider, trusting the Mozilla root certificates.
 ///
 /// `extra_roots_pem` adds the certificates of a private certificate authority

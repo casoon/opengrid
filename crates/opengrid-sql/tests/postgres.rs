@@ -16,7 +16,7 @@ use opengrid_query::{ValidatedFilter, ValidatedQuery};
 use opengrid_sql::{CompiledQuery, Compiler, Postgres, QueryCompiler};
 use opengrid_types::{DataType, Schema, Value};
 
-/// The compiler in its PostgreSQL dialect, as `opengrid-datasource-postgres` builds it.
+/// The compiler in its PostgreSQL dialect, as `opengrid-connector-postgres` builds it.
 type PostgresCompiler = Compiler<Postgres>;
 
 /// The conformance suite's directory.

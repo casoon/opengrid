@@ -137,7 +137,7 @@ async fn postgres_of(
             .expect("the rows");
     }
     Some(Arc::new(
-        opengrid_datasource_postgres::PostgresDataSource::connect(&url, &table, schema)
+        opengrid_connector_postgres::PostgresConnector::connect(&url, &table, schema)
             .expect("a source")
             .with_tree_pushdown(pushdown),
     ))

@@ -10,9 +10,9 @@ use opengrid_connector::{
 };
 use opengrid_datasource::SendDataSource;
 
-use crate::{ExportCanceller, PostgresDataSource, PostgresExport};
+use crate::{ExportCanceller, PostgresConnector, PostgresExport};
 
-impl Connector for PostgresDataSource {
+impl Connector for PostgresConnector {
     fn schema(&self) -> BoxFuture<'_, Result<Schema, DataSourceError>> {
         Box::pin(SendDataSource::schema(self))
     }
@@ -50,7 +50,7 @@ impl Connector for PostgresDataSource {
     ) -> BoxFuture<'a, Result<Box<dyn ExportRows + 'a>, DataSourceError>> {
         Box::pin(async move {
             let export: Box<dyn ExportRows + 'a> =
-                Box::new(PostgresDataSource::export(self, query, idle_limit).await?);
+                Box::new(PostgresConnector::export(self, query, idle_limit).await?);
             Ok(export)
         })
     }

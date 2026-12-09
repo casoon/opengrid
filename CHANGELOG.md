@@ -19,6 +19,13 @@ Two things belong in every release entry and are easy to leave out:
 
 ## [Unreleased]
 
+### Changed
+
+- **Rust:** the PostgreSQL crate is `opengrid-connector-postgres` now, and its type
+  `PostgresConnector`, named like the SQLite and MySQL connectors. 0.25 is the last version of
+  `opengrid-datasource-postgres` and `PostgresDataSource`; only the names change
+  ([#677](https://github.com/casoon/opengrid/issues/677)).
+
 ### Added
 
 - **Rust:** `opengrid_connector::rows_query` and `engine_answer`, the engine's answer over rows a

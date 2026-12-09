@@ -26,8 +26,8 @@
 use std::time::{Duration, Instant};
 
 use opengrid_connector::Connector;
+use opengrid_connector_postgres::PostgresConnector;
 use opengrid_connector_sqlite::{Connection, SqliteConnector, create_table};
-use opengrid_datasource_postgres::PostgresDataSource;
 use opengrid_server::{Server, SourcePolicy};
 use opengrid_types::Schema;
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
@@ -185,7 +185,7 @@ fn size(bytes: usize) -> String {
 }
 
 /// `bench_orders_<rows>` in the database `DATABASE_URL` names, made once.
-async fn postgres(rows: u64, schema: Schema) -> Result<PostgresDataSource, Error> {
+async fn postgres(rows: u64, schema: Schema) -> Result<PostgresConnector, Error> {
     let url = std::env::var("DATABASE_URL")
         .unwrap_or_else(|_| "host=localhost dbname=opengrid_dev".to_owned());
     let table = format!("bench_orders_{rows}");
@@ -223,7 +223,7 @@ async fn postgres(rows: u64, schema: Schema) -> Result<PostgresDataSource, Error
             .batch_execute(&format!("VACUUM ANALYZE {table}"))
             .await?;
     }
-    Ok(PostgresDataSource::connect(&url, &table, schema)?)
+    Ok(PostgresConnector::connect(&url, &table, schema)?)
 }
 
 /// `target/bench-orders-<rows>.sqlite`, made once, in the connector's layout:
