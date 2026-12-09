@@ -22,8 +22,8 @@
 
 use opengrid_json::{Json as Value, json};
 
-use opengrid_web_core::element::{LABEL_ATTRIBUTE, mirror_label};
-use opengrid_web_core::patch::{NodeAllocator, NodeId, Patch, PatchBuffer};
+use crate::dom::element::{LABEL_ATTRIBUTE, mirror_label};
+use crate::dom::patch::{NodeAllocator, NodeId, Patch, PatchBuffer};
 
 use crate::shared::element;
 
@@ -724,7 +724,10 @@ mod tests {
                 .any(|patch| matches!(patch, Patch::SetText { text, .. } if text == "Alpha")),
             "cells carry their text"
         );
-        assert!(!buffer.is_empty(), "the whole table is one patch list");
+        assert!(
+            !buffer.patches().is_empty(),
+            "the whole table is one patch list"
+        );
     }
 
     /// The skeleton of point 13 is unchanged: table plus caption, no cells.

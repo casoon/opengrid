@@ -13,7 +13,7 @@ mod host {
     use std::collections::HashMap;
     use std::rc::Rc;
 
-    use opengrid_web_core::host::{id as host_id, on_release};
+    use crate::dom::host::{id as host_id, on_release};
     use web_sys::HtmlElement;
 
     use super::ColumnLayout;

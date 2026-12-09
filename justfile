@@ -21,7 +21,7 @@ check:
     cargo test --workspace --all-features
 
 # Die Crates, die für wasm32-unknown-unknown gebaut werden.
-WASM_CRATES := "-p opengrid-types -p opengrid-query -p opengrid-columns -p opengrid-engine -p opengrid-datasource -p opengrid-wasm -p opengrid-web-core -p opengrid-web-components -p opengrid-grid -p opengrid-export -p opengrid-xlsx -p opengrid-collation"
+WASM_CRATES := "-p opengrid-types -p opengrid-query -p opengrid-columns -p opengrid-engine -p opengrid-datasource -p opengrid-wasm -p opengrid-web-components -p opengrid-grid -p opengrid-export -p opengrid-xlsx -p opengrid-collation"
 
 # Build aller wasm-fähigen Crates für wasm32-unknown-unknown.
 wasm-check:

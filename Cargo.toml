@@ -14,7 +14,6 @@ members = [
     "crates/opengrid-wasm",
     "crates/opengrid-xlsx",
     "crates/opengrid-collation",
-    "crates/opengrid-web-core",
     "crates/opengrid-web-components",
     "crates/opengrid-grid",
     "crates/opengrid-server",

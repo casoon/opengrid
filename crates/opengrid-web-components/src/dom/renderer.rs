@@ -13,7 +13,7 @@
 
 use std::collections::HashMap;
 
-use crate::patch::{NodeId, Patch, PatchBuffer};
+use crate::dom::patch::{NodeId, Patch, PatchBuffer};
 
 /// The DOM operations the grid needs.
 ///
@@ -61,7 +61,7 @@ pub trait Renderer {
 ///
 /// The root is bound to [`NodeId::ROOT`]; every other node is created by a
 /// [`Patch::CreateElement`]. Applying a buffer in order is enough because patch
-/// computation emits parents before children (see [`crate::patch`]).
+/// computation emits parents before children (see [`crate::dom::patch`]).
 pub struct Dom<R: Renderer> {
     renderer: R,
     nodes: HashMap<NodeId, R::Node>,
@@ -132,17 +132,8 @@ impl<R: Renderer> Dom<R> {
             .unwrap_or_else(|| panic!("patch references uncreated node {}", id.index()))
     }
 
-    /// The renderer, for reading.
-    pub fn renderer(&self) -> &R {
-        &self.renderer
-    }
-
-    /// The renderer, for browser-only setup.
-    pub fn renderer_mut(&mut self) -> &mut R {
-        &mut self.renderer
-    }
-
     /// Consumes the tree and answers its renderer.
+    #[cfg(test)]
     pub fn into_renderer(self) -> R {
         self.renderer
     }
@@ -225,7 +216,7 @@ pub use web::WebRenderer;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::patch::{NodeAllocator, NodeId, Patch, PatchBuffer};
+    use crate::dom::patch::{NodeAllocator, NodeId, Patch, PatchBuffer};
 
     /// A renderer that only records what it was asked to do; node handles are
     /// plain integers. This is how the batching logic is tested on the host.
@@ -300,7 +291,7 @@ mod tests {
         dom.apply_buffer(&buffer);
         let renderer = dom.into_renderer();
 
-        assert_eq!(renderer.calls.len(), buffer.len());
+        assert_eq!(renderer.calls.len(), buffer.patches().len());
         assert_eq!(renderer.calls[0], "create table");
         assert_eq!(renderer.calls[1], "set 0 aria-label=Orders");
         assert_eq!(renderer.calls.last().unwrap(), "append 99 0");

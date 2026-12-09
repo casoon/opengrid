@@ -1,6 +1,6 @@
 //! The `web-sys` renderer (browser only).
 //!
-//! A thin glue layer: it turns the abstract [`Patch`](crate::patch::Patch)
+//! A thin glue layer: it turns the abstract [`Patch`](crate::dom::patch::Patch)
 //! operations into real DOM calls but makes no decisions of its own
 //! (plan/spezifikation/08-rendering.md §DOM-Brücke).
 
@@ -10,7 +10,7 @@ use web_sys::{Document, Node};
 use wasm_bindgen::JsCast;
 
 use super::Renderer;
-use crate::patch::Patch;
+use crate::dom::patch::Patch;
 
 /// A [`Renderer`] over a real document.
 ///
@@ -19,7 +19,7 @@ use crate::patch::Patch;
 /// operations narrow to `Element` where the DOM requires it.
 pub struct WebRenderer {
     document: Document,
-    /// The nodes of the tree by their [`NodeId`](crate::patch::NodeId) index,
+    /// The nodes of the tree by their [`NodeId`](crate::dom::patch::NodeId) index,
     /// for the one call that applies a whole frame: the frame names nodes by
     /// index and the table is what turns them back into nodes in JavaScript.
     table: js_sys::Array,
@@ -31,14 +31,6 @@ pub struct WebRenderer {
 }
 
 impl WebRenderer {
-    /// A renderer for the current document.
-    pub fn new() -> Result<Self, wasm_bindgen::JsValue> {
-        let document = web_sys::window()
-            .and_then(|window| window.document())
-            .ok_or_else(|| wasm_bindgen::JsValue::from_str("no document"))?;
-        Ok(Self::from_document(document))
-    }
-
     /// A renderer for a given document (e.g. an element's owner document).
     pub fn from_document(document: Document) -> Self {
         Self {
@@ -47,11 +39,6 @@ impl WebRenderer {
             ops: Vec::new(),
             text: String::new(),
         }
-    }
-
-    /// The document elements are created in.
-    pub fn document(&self) -> &Document {
-        &self.document
     }
 }
 

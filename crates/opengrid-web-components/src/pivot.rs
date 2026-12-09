@@ -17,8 +17,8 @@
 use opengrid_json::{Json as Value, json};
 use opengrid_pivot::Calc;
 
-use opengrid_web_core::element::{LABEL_ATTRIBUTE, mirror_label};
-use opengrid_web_core::patch::{NodeAllocator, NodeId, Patch, PatchBuffer};
+use crate::dom::element::{LABEL_ATTRIBUTE, mirror_label};
+use crate::dom::patch::{NodeAllocator, NodeId, Patch, PatchBuffer};
 
 use crate::shared::element;
 

@@ -219,8 +219,8 @@ fn surface() -> String {
 /// Computed rather than listed: a part that exists only in the renderer is one
 /// a page can already style, and a hand-kept list would not know about it.
 fn parts() -> Vec<String> {
+    use crate::dom::patch::{NodeAllocator, Patch, PatchBuffer};
     use opengrid_types::{DataType, Field, FieldName, Schema};
-    use opengrid_web_core::patch::{NodeAllocator, Patch, PatchBuffer};
 
     let schema = Schema::new(vec![
         Field::new(FieldName::new("customer").unwrap(), DataType::Utf8),

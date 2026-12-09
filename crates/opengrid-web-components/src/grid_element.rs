@@ -69,15 +69,15 @@ use web_sys::{
     ShadowRoot,
 };
 
+use crate::dom::element::{
+    ARIA_LABEL_ATTRIBUTE, LABEL_ATTRIBUTE, attach_open_shadow_root, define, mirror_label,
+};
+use crate::dom::host;
+use crate::dom::patch::{NodeAllocator, PatchBuffer};
+use crate::dom::provider::provider;
 use opengrid_grid::{CellRef, GridState, GridStatus, Patch as GridPatch, RowKind, Window};
 use opengrid_query::{CmpOp, FilterExpr, Sort, SortDirection};
 use opengrid_types::{DataType, Value};
-use opengrid_web_core::element::{
-    ARIA_LABEL_ATTRIBUTE, LABEL_ATTRIBUTE, attach_open_shadow_root, define, mirror_label,
-};
-use opengrid_web_core::host;
-use opengrid_web_core::patch::{NodeAllocator, PatchBuffer};
-use opengrid_web_core::provider::provider;
 
 use crate::columns::{self, Pin, WIDTH_STEP};
 use crate::formats::{CellFormat, Formatter, formats};
@@ -124,7 +124,7 @@ mod toolbar_items;
 mod tree_path;
 mod validate;
 mod view;
-use opengrid_web_core::renderer::{Dom, WebRenderer};
+use crate::dom::renderer::{Dom, WebRenderer};
 
 use crate::element::{
     MenuAct, answer_size, clear_root, describe, dispatch_query, menu_items, menu_key, now,
@@ -812,7 +812,7 @@ fn effective_aggregates(
 /// ask through [`ask_uncounted`].
 async fn ask(
     host: &HtmlElement,
-    provider: &Rc<dyn opengrid_web_core::provider::DataProvider>,
+    provider: &Rc<dyn crate::dom::provider::DataProvider>,
     runtime: &Rc<RefCell<GridRuntime>>,
     query: &str,
     mode: &str,
@@ -828,7 +828,7 @@ async fn ask(
 /// element as `opengrid-query`.
 async fn ask_uncounted(
     host: &HtmlElement,
-    provider: &Rc<dyn opengrid_web_core::provider::DataProvider>,
+    provider: &Rc<dyn crate::dom::provider::DataProvider>,
     query: &str,
     mode: &str,
 ) -> Result<opengrid_datasource::QueryResult, String> {

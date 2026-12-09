@@ -1,8 +1,8 @@
 //! Patching the rows of one kind: added, action, group and tree rows, and the
 //! cells of a subtree.
 
+use crate::dom::patch::{Patch, PatchBuffer};
 use opengrid_grid::{CellRef, GridState, RowKind};
-use opengrid_web_core::patch::{Patch, PatchBuffer};
 
 use super::patch::{patch_row_muted, tabindex_for};
 use super::{

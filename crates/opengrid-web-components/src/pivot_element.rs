@@ -25,10 +25,10 @@ use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::{JsFuture, spawn_local};
 use web_sys::{Element, Event, HtmlElement};
 
-use opengrid_web_core::element::{LABEL_ATTRIBUTE, attach_open_shadow_root, define};
-use opengrid_web_core::host::{existing_id, id as host_id, on_release};
-use opengrid_web_core::patch::{NodeAllocator, PatchBuffer};
-use opengrid_web_core::provider::provider;
+use crate::dom::element::{LABEL_ATTRIBUTE, attach_open_shadow_root, define};
+use crate::dom::host::{existing_id, id as host_id, on_release};
+use crate::dom::patch::{NodeAllocator, PatchBuffer};
+use crate::dom::provider::provider;
 
 use crate::element::{
     MenuAct, answer_size, apply_into, describe, dispatch, dispatch_query, is_latest, menu_items,

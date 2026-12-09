@@ -7,10 +7,10 @@
 //! built and asserted on the host, without a browser.
 //!
 //! Node identity is a [`NodeId`], an opaque handle that only means something
-//! together with the [`Dom`](crate::renderer::Dom) that created it. Patch
+//! together with the [`Dom`](crate::dom::renderer::Dom) that created it. Patch
 //! computation therefore never holds a `web_sys` type.
 
-/// A handle for a node the [`Dom`](crate::renderer::Dom) knows about.
+/// A handle for a node the [`Dom`](crate::dom::renderer::Dom) knows about.
 ///
 /// [`NodeId::ROOT`] is reserved for the render root (the shadow root of a
 /// custom element). [`NodeAllocator`] hands out every other id.
@@ -31,7 +31,7 @@ impl NodeId {
 ///
 /// Applied in order; the order inside a buffer is the order the operations must
 /// run in (create a parent before its child). See
-/// [`Dom::apply_buffer`](crate::renderer::Dom::apply_buffer).
+/// [`Dom::apply_buffer`](crate::dom::renderer::Dom::apply_buffer).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Patch {
     /// Creates an element and binds it to `node`.
@@ -71,29 +71,9 @@ impl PatchBuffer {
         self.patches.push(patch);
     }
 
-    /// Number of patches in this frame.
-    pub fn len(&self) -> usize {
-        self.patches.len()
-    }
-
-    /// Whether this frame is empty (nothing to apply).
-    pub fn is_empty(&self) -> bool {
-        self.patches.is_empty()
-    }
-
     /// The patches in application order.
     pub fn patches(&self) -> &[Patch] {
         &self.patches
-    }
-
-    /// Empties the buffer, keeping its allocation for the next frame.
-    pub fn clear(&mut self) {
-        self.patches.clear();
-    }
-
-    /// Consumes the buffer and answers its patches.
-    pub fn into_patches(self) -> Vec<Patch> {
-        self.patches
     }
 }
 
@@ -106,7 +86,7 @@ impl Extend<Patch> for PatchBuffer {
 /// Hands out [`NodeId`]s for one render tree.
 ///
 /// Starts at 1 because [`NodeId::ROOT`] (0) is the render root the
-/// [`Dom`](crate::renderer::Dom) is created with.
+/// [`Dom`](crate::dom::renderer::Dom) is created with.
 #[derive(Debug)]
 pub struct NodeAllocator {
     next: u32,
@@ -184,7 +164,7 @@ mod tests {
 
         // Elements: table + thead + header row + 2 th + tbody + 2 rows + 4 td = 12.
         // Patches: one create and one append per element, plus one text per data cell.
-        assert_eq!(buffer.len(), 2 * 12 + 4);
+        assert_eq!(buffer.patches().len(), 2 * 12 + 4);
         assert!(matches!(
             buffer.patches().first(),
             Some(Patch::CreateElement { node, tag }) if node.index() == 1 && tag == "table"
@@ -213,10 +193,9 @@ mod tests {
             });
         }
 
-        assert_eq!(buffer.len(), 101);
         // Nothing was applied here: the buffer is data, the DOM is untouched
         // until `Dom::apply_buffer` runs once.
-        assert_eq!(buffer.into_patches().len(), 101);
+        assert_eq!(buffer.patches().len(), 101);
     }
 
     /// Ids never collide with the reserved root id.
@@ -225,17 +204,5 @@ mod tests {
         let mut nodes = NodeAllocator::new();
         assert_ne!(nodes.alloc(), NodeId::ROOT);
         assert_eq!(nodes.alloc().index(), 2);
-    }
-
-    /// `clear` keeps the frame usable for the next cycle.
-    #[test]
-    fn clear_empties_the_frame() {
-        let mut buffer = PatchBuffer::new();
-        buffer.push(Patch::RemoveAttribute {
-            node: NodeId::ROOT,
-            name: "aria-label".to_owned(),
-        });
-        buffer.clear();
-        assert!(buffer.is_empty());
     }
 }
