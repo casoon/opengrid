@@ -12,8 +12,8 @@ mod pg;
 
 use std::time::{Duration, Instant};
 
+use opengrid_connector_postgres::PostgresConnector;
 use opengrid_datasource::SendDataSource;
-use opengrid_datasource_postgres::PostgresDataSource;
 use opengrid_query::{Limits, Query};
 use opengrid_types::{DataType, Field, FieldName, Schema};
 use tokio_postgres::NoTls;
@@ -45,7 +45,7 @@ async fn a_dropped_request_cancels_its_statement() {
         Field::required(FieldName::new("id").unwrap(), DataType::Int64),
         Field::new(FieldName::new("v").unwrap(), DataType::Utf8),
     ]);
-    let source = PostgresDataSource::connect(&url, VIEW, schema.clone()).expect("a source");
+    let source = PostgresConnector::connect(&url, VIEW, schema.clone()).expect("a source");
     let query: Query =
         opengrid_json::from_str(&format!(r#"{{"source":"{VIEW}","select":["id","v"]}}"#))
             .expect("a query");

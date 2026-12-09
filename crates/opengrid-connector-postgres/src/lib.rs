@@ -1,4 +1,4 @@
-//! `opengrid-datasource-postgres` — the PostgreSQL side of opengrid.
+//! `opengrid-connector-postgres` — the PostgreSQL side of opengrid.
 //!
 //! Point 25 builds the compiler: a `ValidatedQuery` becomes **parameterized** SQL
 //! that reproduces the semantics S1–S14 exactly, checked against snapshots rather
@@ -28,6 +28,6 @@ mod tree;
 pub type PostgresCompiler = opengrid_sql::Compiler<opengrid_sql::Postgres>;
 pub use export::{ExportCanceller, PostgresExport};
 pub use introspect::read_tables;
-pub use source::{PoolOptions, PostgresDataSource};
+pub use source::{PoolOptions, PostgresConnector};
 #[cfg(feature = "tls")]
 pub use tls::rustls_connector;

@@ -22,8 +22,6 @@ use std::collections::BTreeMap;
 use opengrid_datasource::QueryResult;
 use opengrid_types::{DataType, Schema};
 
-use crate::plain;
-
 /// How a CSV is written.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CsvOptions {
@@ -188,7 +186,7 @@ pub(crate) fn cell(
     text_column: bool,
     options: &CsvOptions,
 ) -> String {
-    match plain(value) {
+    match value.to_wire_string() {
         Some(text) => text_cell(text, text_column, options),
         None => options.null.clone(),
     }

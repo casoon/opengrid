@@ -12,12 +12,12 @@ use opengrid_types::DataType;
 use tokio_postgres::IsolationLevel;
 use tokio_postgres::types::ToSql;
 
-use crate::PostgresDataSource;
+use crate::PostgresConnector;
 use crate::lease::Lease;
 use crate::source::{backend, compile, data, text_params, texts, value_from_text};
 use opengrid_sql::CompiledQuery;
 
-impl PostgresDataSource {
+impl PostgresConnector {
     /// Answers one level of a tree in PostgreSQL.
     pub(crate) async fn execute_tree(
         &self,

@@ -99,7 +99,7 @@ jobs:
           done
           echo "OPENGRID_TEST_PG_TLS=host=localhost port=55432 user=postgres password=postgres dbname=postgres" >> "$GITHUB_ENV"
           echo "OPENGRID_TEST_PG_TLS_ROOT=$PWD/ca.pem" >> "$GITHUB_ENV"
-      - run: cargo test -p opengrid-datasource-postgres --features tls
+      - run: cargo test -p opengrid-connector-postgres --features tls
       # The export endpoint against the same database (issue #2): the tenant
       # filter in SQL, the count before the first byte, a client that leaves.
       - run: cargo test -p opengrid-server --test export_postgres

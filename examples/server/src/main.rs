@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use opengrid_connector::{Connector, LocalConnector};
-use opengrid_datasource_postgres::PostgresDataSource;
+use opengrid_connector_postgres::PostgresConnector;
 use opengrid_server::{RowFilter, Server, ServerBuilder, SourcePolicy};
 use opengrid_types::Schema;
 
@@ -123,7 +123,7 @@ fn postgres_orders() -> Result<Orders, Error> {
     let url = std::env::var("DEMO_DATABASE_URL")
         .unwrap_or_else(|_| "host=localhost dbname=postgres".to_owned());
     let schema: Schema = opengrid_json::from_str(&std::fs::read_to_string(fixture_schema_path())?)?;
-    let connector = PostgresDataSource::connect(&url, "opengrid_demo_orders", schema)?;
+    let connector = PostgresConnector::connect(&url, "opengrid_demo_orders", schema)?;
     let allowed = vec!["id", "customer", "country", "amount", "qty", "ordered_on"];
     Ok(Orders {
         connector: Arc::new(connector),

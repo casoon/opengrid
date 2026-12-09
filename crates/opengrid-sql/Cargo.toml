@@ -17,6 +17,8 @@ workspace = true
 opengrid-types = { workspace = true }
 opengrid-query = { workspace = true }
 opengrid-pivot = { workspace = true }
+# Reading a cell of text back through the wire's parser (`read`).
+opengrid-json = { workspace = true }
 
 [dev-dependencies]
 # The conformance cases are the queries the snapshot compiles.

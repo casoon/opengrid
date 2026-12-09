@@ -466,6 +466,30 @@ impl Value {
             _ => coerce_str(text, data_type),
         }
     }
+
+    /// The value as text in the wire notation, `None` for NULL: what a CSV
+    /// cell holds and what a text parameter sends. A float is the shortest
+    /// text that reads back to the same number, and `NaN`, `Infinity` and
+    /// `-Infinity` are spelled as the wire spells them (E13); a decimal is
+    /// exact (S8), a timestamp ISO-8601 in UTC (S9), a list the JSON array it
+    /// is on the wire. [`Value::from_wire_str`] reads every string spelling
+    /// back.
+    pub fn to_wire_string(&self) -> Option<String> {
+        Some(match self {
+            Value::Null => return None,
+            Value::Bool(flag) => flag.to_string(),
+            Value::Int64(number) => number.to_string(),
+            Value::Float64(number) => match non_finite_name(*number) {
+                Some(name) => name.to_owned(),
+                None => opengrid_json::write_f64(*number),
+            },
+            Value::Decimal(decimal) => decimal.to_string(),
+            Value::Utf8(text) => text.clone(),
+            Value::Date(date) => date.to_string(),
+            Value::Timestamp(timestamp) => timestamp.to_string(),
+            Value::List(_) => opengrid_json::ToJson::to_json(self).to_string(),
+        })
+    }
 }
 
 /// The JSON shapes a typed value can be read from.
@@ -591,6 +615,51 @@ fn coerce_str(s: &str, data_type: &DataType) -> Result<Value, ValueError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_wire_string_reads_back() {
+        let cases = [
+            (Value::Float64(f64::INFINITY), DataType::Float64, "Infinity"),
+            (
+                Value::Float64(f64::NEG_INFINITY),
+                DataType::Float64,
+                "-Infinity",
+            ),
+            (
+                Value::Decimal(Decimal::new(1250, 2)),
+                DataType::Decimal {
+                    precision: 12,
+                    scale: 2,
+                },
+                "12.50",
+            ),
+            (
+                Value::Date(Date::parse("2026-01-31").unwrap()),
+                DataType::Date,
+                "2026-01-31",
+            ),
+            (
+                Value::List(vec![Value::Utf8("a, b".to_owned())]),
+                DataType::ListUtf8,
+                "[\"a, b\"]",
+            ),
+        ];
+        for (value, data_type, text) in cases {
+            assert_eq!(value.to_wire_string().as_deref(), Some(text));
+            assert_eq!(Value::from_wire_str(text, &data_type).unwrap(), value);
+        }
+        assert_eq!(Value::Null.to_wire_string(), None);
+        assert_eq!(
+            Value::Float64(f64::NAN).to_wire_string().as_deref(),
+            Some("NaN")
+        );
+        // The shortest text that reads back, as JSON writes it.
+        assert_eq!(Value::Float64(0.1).to_wire_string().as_deref(), Some("0.1"));
+        assert_eq!(
+            Value::Float64(1e16).to_wire_string().as_deref(),
+            Some("1e+16")
+        );
+    }
 
     /// Issue #429: the by-position reading of a timestamp gives what the general reading gives
     /// — the same instant, or a refusal — for valid text, every one-byte change of it, and noise.

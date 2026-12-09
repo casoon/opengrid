@@ -33,19 +33,21 @@ use tokio_postgres::{NoTls, Socket};
 
 use opengrid_pivot::{PivotResult, ValidatedPivotQuery};
 
-use opengrid_sql::{CompileError, CompiledQuery, GROUPING_PREFIX, QueryCompiler, quote_ident};
+use opengrid_sql::{CompileError, CompiledQuery, GROUPING_PREFIX, QueryCompiler};
 
 use crate::PostgresCompiler;
 use crate::lease::Lease;
 use crate::tls::Canceller;
 
-/// A table in a PostgreSQL database, behind the `DataSource` contract.
-pub struct PostgresDataSource {
+/// A table in a PostgreSQL database, answered by PostgreSQL: a
+/// [`Connector`](opengrid_connector::Connector) for the server, and a
+/// [`SendDataSource`] for code that drives a source directly.
+pub struct PostgresConnector {
     pub(crate) pool: Pool,
     pub(crate) compiler: PostgresCompiler,
     pub(crate) schema: Schema,
     /// A tree's level in SQL rather than in the engine (issue #132); off
-    /// unless asked for, see [`PostgresDataSource::with_tree_pushdown`].
+    /// unless asked for, see [`PostgresConnector::with_tree_pushdown`].
     tree_pushdown: bool,
     /// Sends the cancel request of a dropped request (issue #217), over TLS
     /// when the connections use it (issue #220).
@@ -69,7 +71,7 @@ pub struct PoolOptions {
     pub recycle_timeout: Option<std::time::Duration>,
 }
 
-impl PostgresDataSource {
+impl PostgresConnector {
     /// Connects to `url` (a libpq connection string) for `table`.
     ///
     /// The schema comes from the configuration, not from the catalogue: it is the
@@ -270,17 +272,27 @@ pub(crate) fn columns_of(
     rows: Vec<Vec<Option<String>>>,
     output: &[(String, DataType)],
 ) -> Result<Vec<Vec<Value>>, DataSourceError> {
-    let mut columns = vec![Vec::with_capacity(rows.len()); output.len()];
-    for row in rows {
-        for (index, cell) in row.into_iter().enumerate() {
-            let (name, data_type) = &output[index];
-            columns[index].push(value_from_text(cell.as_deref(), *data_type, name)?);
-        }
-    }
-    Ok(columns)
+    opengrid_sql::columns_of(rows, output).map_err(backend)
 }
 
-impl SendDataSource for PostgresDataSource {
+/// Reads one cell of PostgreSQL's text, through the wire's parser.
+pub(crate) fn value_from_text(
+    text: Option<&str>,
+    data_type: DataType,
+    column: &str,
+) -> Result<Value, DataSourceError> {
+    opengrid_sql::value_from_text(text, data_type, column).map_err(backend)
+}
+
+/// Wraps a compiled statement so every column comes back as text or NULL.
+pub(crate) fn wrap_for_reading(
+    sql: &str,
+    output: &[(String, DataType)],
+) -> Result<String, CompileError> {
+    opengrid_sql::wrap_for_reading(&opengrid_sql::Postgres, sql, output)
+}
+
+impl SendDataSource for PostgresConnector {
     fn schema(&self) -> impl Future<Output = Result<Schema, DataSourceError>> + Send {
         let schema = self.schema.clone();
         async move { Ok(schema) }
@@ -310,100 +322,9 @@ impl SendDataSource for PostgresDataSource {
     }
 }
 
-/// Wraps a compiled statement so every column comes back as text or NULL.
-///
-/// The names are quoted by the compiler's own `quote_ident`, so this is safe
-/// whatever reached it — not only because the compiler ran first and would
-/// have refused the same name.
-pub(crate) fn wrap_for_reading(
-    sql: &str,
-    output: &[(String, DataType)],
-) -> Result<String, CompileError> {
-    let mut projection = Vec::with_capacity(output.len());
-    for (name, data_type) in output {
-        let column = quote_ident(name)?;
-        projection.push(match data_type {
-                // PostgreSQL writes the value; the same parser the wire format
-                // uses reads it back, so there is one notation in the project.
-                DataType::Bool
-                | DataType::Int64
-                | DataType::Float64
-                | DataType::Utf8
-                | DataType::Decimal { .. }
-                | DataType::Date => format!("{column}::text AS {column}"),
-                // S9: ISO-8601 in UTC with microseconds, not PostgreSQL's default
-                // `2026-01-01 00:00:00+00`.
-                DataType::Timestamp => format!(
-                    "to_char({column} AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS {column}"
-                ),
-                // A list comes back as the JSON array it is on the wire; an array
-                // literal's quoting is PostgreSQL's, JSON's is ours (issue #185).
-                DataType::ListUtf8 | DataType::ListInt64 => {
-                    format!("to_json({column})::text AS {column}")
-                }
-        });
-    }
-    Ok(format!(
-        "SELECT {} FROM ({sql}) AS \"result\"",
-        projection.join(", ")
-    ))
-}
-
 /// Every parameter as text or NULL — the cast in the statement gives it its type.
 pub(crate) fn text_params(values: &[Value]) -> Vec<Option<String>> {
-    values.iter().map(text_of).collect()
-}
-
-/// The text form of a value, the same one the wire format uses.
-fn text_of(value: &Value) -> Option<String> {
-    match value {
-        Value::Null => None,
-        Value::Bool(flag) => Some(flag.to_string()),
-        Value::Int64(number) => Some(number.to_string()),
-        Value::Float64(number) => Some(number.to_string()),
-        Value::Decimal(decimal) => Some(decimal.to_string()),
-        Value::Utf8(text) => Some(text.clone()),
-        Value::Date(date) => Some(date.to_string()),
-        Value::Timestamp(timestamp) => Some(timestamp.to_string()),
-        Value::List(_) => Some(opengrid_json::ToJson::to_json(value).to_string()),
-    }
-}
-
-/// Reads one cell, through the same parser the wire format uses.
-pub(crate) fn value_from_text(
-    text: Option<&str>,
-    data_type: DataType,
-    column: &str,
-) -> Result<Value, DataSourceError> {
-    let Some(text) = text else {
-        return Ok(Value::Null);
-    };
-    // A JSON string is what `deserialize_typed` reads for every type whose text
-    // form is a string; for numbers and booleans the raw token is the JSON.
-    let json = match data_type {
-        DataType::Int64 | DataType::Float64 | DataType::Bool => {
-            // PostgreSQL writes `t`/`f` for booleans in text form.
-            match (data_type, text) {
-                (DataType::Bool, "t") => "true".to_owned(),
-                (DataType::Bool, "f") => "false".to_owned(),
-                // NaN and ±Infinity come back as those words (E13).
-                (DataType::Float64, "NaN" | "Infinity" | "-Infinity") => {
-                    format!("\"{text}\"")
-                }
-                _ => text.to_owned(),
-            }
-        }
-        // The text is the JSON array `to_json` wrote.
-        DataType::ListUtf8 | DataType::ListInt64 => text.to_owned(),
-        _ => opengrid_json::Json::from(text).to_string(),
-    };
-
-    let parsed = opengrid_json::Json::parse(&json).map_err(|error| DataSourceError::Backend {
-        message: format!("column {column:?}: {text:?} is not a {data_type:?}: {error}"),
-    })?;
-    Value::from_json_typed(&parsed, &data_type).map_err(|error| DataSourceError::Backend {
-        message: format!("column {column:?}: {text:?} is not a {data_type:?}: {error}"),
-    })
+    values.iter().map(Value::to_wire_string).collect()
 }
 
 pub(crate) fn backend(error: impl std::fmt::Display) -> DataSourceError {
@@ -425,7 +346,7 @@ pub(crate) fn compile(error: CompileError) -> DataSourceError {
     }
 }
 
-impl PostgresDataSource {
+impl PostgresConnector {
     /// [`execute`](SendDataSource::execute), with the count of the rows before
     /// paging already known (issue #457): the second statement is not sent.
     pub(crate) async fn execute_with_count(
@@ -445,12 +366,7 @@ impl PostgresDataSource {
             None => {}
         }
         {
-            let output: Vec<(String, DataType)> = query
-                .output_schema
-                .fields()
-                .iter()
-                .map(|field| (field.name.as_str().to_owned(), field.data_type))
-                .collect();
+            let output = opengrid_sql::output_of(&query);
 
             let compiled = self.compiler.compile(&query).map_err(compile)?;
             let rows = self.rows(&compiled, &output).await?;
@@ -464,11 +380,7 @@ impl PostgresDataSource {
                 let counted = self
                     .rows(&counting, &[("total_count".to_owned(), DataType::Int64)])
                     .await?;
-                counted
-                    .first()
-                    .and_then(|row| row.first().cloned().flatten())
-                    .and_then(|text| text.parse().ok())
-                    .unwrap_or(rows.len() as u64)
+                opengrid_sql::count_of_rows(&counted, rows.len() as u64)
             };
 
             let columns = columns_of(rows, &output)?;
@@ -624,7 +536,7 @@ mod tests {
                 value,
                 "reading {from_pg:?}"
             );
-            assert!(text_of(&value).is_some());
+            assert!(value.to_wire_string().is_some());
         }
         assert_eq!(
             value_from_text(None, DataType::Int64, "x").unwrap(),
