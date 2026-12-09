@@ -1518,7 +1518,6 @@ name = "opengrid-connector-mysql"
 version = "0.25.0"
 dependencies = [
  "mysql_async",
- "opengrid-columns",
  "opengrid-conformance",
  "opengrid-connector",
  "opengrid-datasource",

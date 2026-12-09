@@ -176,23 +176,13 @@ impl MySqlConnector {
     /// say — and the engine answers the query over them.
     async fn engine_answers(&self, query: &ValidatedQuery) -> Result<QueryResult, DataSourceError> {
         let schema = self.schema.materialized();
-        let mut rows = ValidatedQuery {
-            source: query.source.clone(),
-            select: schema
-                .fields()
-                .iter()
-                .map(|field| field.name.clone())
-                .collect(),
-            filter: query.filter.clone(),
-            group: Vec::new(),
-            aggregate: Vec::new(),
-            sort: Vec::new(),
-            offset: None,
-            // One more than may be held, to know that there are more.
-            limit: Some(self.max_engine_rows.saturating_add(1)),
-            tree: None,
-            output_schema: schema.clone(),
-        };
+        // One more than may be held, to know that there are more.
+        let mut rows = opengrid_connector::rows_query(
+            query,
+            &schema,
+            query.filter.clone(),
+            Some(self.max_engine_rows.saturating_add(1)),
+        );
         let compiled = match self.compiler.compile(&rows) {
             Err(CompileError::Unsupported { .. }) => {
                 rows.filter = None;
@@ -212,15 +202,7 @@ impl MySqlConnector {
                 ),
             });
         }
-        let table = opengrid_columns::Table::from_values(&schema, &columns_of(cells, &output)?)
-            .map_err(|message| DataSourceError::Backend { message })?;
-        let answer =
-            opengrid_engine::execute::execute(&table, query).map_err(DataSourceError::from)?;
-        Ok(QueryResult::new(
-            query.output_schema.clone(),
-            answer.table.to_values(),
-            answer.total_count,
-        ))
+        opengrid_connector::engine_answer(&schema, &columns_of(cells, &output)?, query)
     }
 }
 

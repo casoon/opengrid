@@ -118,36 +118,11 @@ pub trait Connector: Send + Sync {
                 return self.execute(query.clone()).await;
             };
             let schema = self.schema().await?.materialized();
-            let rows = ValidatedQuery {
-                source: query.source.clone(),
-                select: schema
-                    .fields()
-                    .iter()
-                    .map(|field| field.name.clone())
-                    .collect(),
-                // Only the scope here: the ancestors of T5 do not pass the
-                // filter and still belong to the answer.
-                filter: tree.scope.clone(),
-                group: Vec::new(),
-                aggregate: Vec::new(),
-                sort: Vec::new(),
-                offset: None,
-                limit: None,
-                tree: None,
-                output_schema: schema.clone(),
-            };
+            // Only the scope here: the ancestors of T5 do not pass the
+            // filter and still belong to the answer.
+            let rows = rows_query(query, &schema, tree.scope.clone(), None);
             let answer = self.execute(rows).await?;
-            let table = opengrid_columns::Table::from_values(&answer.schema, &answer.columns)
-                .map_err(|message| DataSourceError::Backend { message })?;
-            let result =
-                opengrid_engine::execute::execute(&table, query).map_err(DataSourceError::from)?;
-            let mut level = QueryResult::new(
-                query.output_schema.clone(),
-                result.table.to_values(),
-                result.total_count,
-            );
-            level.tree = result.tree;
-            Ok(level)
+            engine_answer(&answer.schema, &answer.columns, query)
         })
     }
 
@@ -259,6 +234,53 @@ impl<C: Connector + ?Sized> SendDataSource for AsSource<'_, C> {
     fn capabilities(&self) -> DataSourceCapabilities {
         self.0.capabilities()
     }
+}
+
+/// The query for the rows the engine answers `query` over, when a source
+/// cannot answer it by itself: every column of `schema` (the source's,
+/// materialized), the rows that pass `filter`, at most `limit` of them, in no
+/// particular order (plan point 122). The answer goes to [`engine_answer`].
+pub fn rows_query(
+    query: &ValidatedQuery,
+    schema: &Schema,
+    filter: Option<opengrid_query::ValidatedFilter>,
+    limit: Option<u64>,
+) -> ValidatedQuery {
+    ValidatedQuery {
+        source: query.source.clone(),
+        select: schema
+            .fields()
+            .iter()
+            .map(|field| field.name.clone())
+            .collect(),
+        filter,
+        group: Vec::new(),
+        aggregate: Vec::new(),
+        sort: Vec::new(),
+        offset: None,
+        limit,
+        tree: None,
+        output_schema: schema.clone(),
+    }
+}
+
+/// Answers `query` with the engine over the rows a [`rows_query`] fetched,
+/// column-oriented in `schema`'s order — a tree's level and paths included.
+pub fn engine_answer(
+    schema: &Schema,
+    columns: &[Vec<Value>],
+    query: &ValidatedQuery,
+) -> Result<QueryResult, DataSourceError> {
+    let table = opengrid_columns::Table::from_values(schema, columns)
+        .map_err(|message| DataSourceError::Backend { message })?;
+    let result = opengrid_engine::execute::execute(&table, query).map_err(DataSourceError::from)?;
+    let mut answer = QueryResult::new(
+        query.output_schema.clone(),
+        result.table.to_values(),
+        result.total_count,
+    );
+    answer.tree = result.tree;
+    Ok(answer)
 }
 
 /// The default export: counted with `limit` 0, read with one query.
