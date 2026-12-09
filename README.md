@@ -63,7 +63,7 @@ as the npm package, so give every `opengrid-*` crate the same one:
 ```toml
 [dependencies]
 opengrid-server = "0.25"           # the gateway, as a library
-opengrid-connector-sqlite = "0.25" # or opengrid-datasource-postgres
+opengrid-connector-sqlite = "0.25" # or opengrid-connector-postgres
 opengrid-engine = "0.25"           # the engine alone, native
 ```
 

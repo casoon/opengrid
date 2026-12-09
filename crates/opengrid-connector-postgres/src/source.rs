@@ -39,13 +39,15 @@ use crate::PostgresCompiler;
 use crate::lease::Lease;
 use crate::tls::Canceller;
 
-/// A table in a PostgreSQL database, behind the `DataSource` contract.
-pub struct PostgresDataSource {
+/// A table in a PostgreSQL database, answered by PostgreSQL: a
+/// [`Connector`](opengrid_connector::Connector) for the server, and a
+/// [`SendDataSource`] for code that drives a source directly.
+pub struct PostgresConnector {
     pub(crate) pool: Pool,
     pub(crate) compiler: PostgresCompiler,
     pub(crate) schema: Schema,
     /// A tree's level in SQL rather than in the engine (issue #132); off
-    /// unless asked for, see [`PostgresDataSource::with_tree_pushdown`].
+    /// unless asked for, see [`PostgresConnector::with_tree_pushdown`].
     tree_pushdown: bool,
     /// Sends the cancel request of a dropped request (issue #217), over TLS
     /// when the connections use it (issue #220).
@@ -69,7 +71,7 @@ pub struct PoolOptions {
     pub recycle_timeout: Option<std::time::Duration>,
 }
 
-impl PostgresDataSource {
+impl PostgresConnector {
     /// Connects to `url` (a libpq connection string) for `table`.
     ///
     /// The schema comes from the configuration, not from the catalogue: it is the
@@ -290,7 +292,7 @@ pub(crate) fn wrap_for_reading(
     opengrid_sql::wrap_for_reading(&opengrid_sql::Postgres, sql, output)
 }
 
-impl SendDataSource for PostgresDataSource {
+impl SendDataSource for PostgresConnector {
     fn schema(&self) -> impl Future<Output = Result<Schema, DataSourceError>> + Send {
         let schema = self.schema.clone();
         async move { Ok(schema) }
@@ -344,7 +346,7 @@ pub(crate) fn compile(error: CompileError) -> DataSourceError {
     }
 }
 
-impl PostgresDataSource {
+impl PostgresConnector {
     /// [`execute`](SendDataSource::execute), with the count of the rows before
     /// paging already known (issue #457): the second statement is not sent.
     pub(crate) async fn execute_with_count(

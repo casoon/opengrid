@@ -442,14 +442,14 @@ impl SourceConfig {
             Database::Postgres => {
                 let source = match &self.namespace {
                     Some(namespace) => {
-                        opengrid_datasource_postgres::PostgresDataSource::connect_in_schema(
+                        opengrid_connector_postgres::PostgresConnector::connect_in_schema(
                             connection,
                             namespace,
                             &self.table,
                             self.schema.clone(),
                         )
                     }
-                    None => opengrid_datasource_postgres::PostgresDataSource::connect(
+                    None => opengrid_connector_postgres::PostgresConnector::connect(
                         connection,
                         &self.table,
                         self.schema.clone(),

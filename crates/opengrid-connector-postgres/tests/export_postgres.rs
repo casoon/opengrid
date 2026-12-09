@@ -8,8 +8,8 @@ mod pg;
 
 use std::time::{Duration, Instant};
 
+use opengrid_connector_postgres::PostgresConnector;
 use opengrid_datasource::{QueryResult, SendDataSource};
-use opengrid_datasource_postgres::PostgresDataSource;
 use opengrid_query::{Limits, Query, ValidatedQuery};
 use opengrid_types::{Schema, Value};
 
@@ -50,7 +50,7 @@ async fn backends(client: &tokio_postgres::Client, name: &str) -> Vec<String> {
 
 /// Every piece of an export, in order, until the short one.
 async fn drain(
-    export: &mut opengrid_datasource_postgres::PostgresExport,
+    export: &mut opengrid_connector_postgres::PostgresExport,
     rows: usize,
 ) -> (Vec<usize>, Vec<Vec<Value>>) {
     let mut sizes = Vec::new();
@@ -82,7 +82,7 @@ async fn the_pieces_are_the_rows_the_query_answers() {
     };
     let schema = pg::schema();
     let table = pg::create_fixture(&client, &schema, "opengrid_export_pieces").await;
-    let source = PostgresDataSource::connect(&url, &table, schema.clone()).expect("a source");
+    let source = PostgresConnector::connect(&url, &table, schema.clone()).expect("a source");
 
     for json in [
         // Every type the data set has, NULLs and NaN included.
@@ -140,7 +140,7 @@ async fn an_export_dropped_half_way_leaves_nothing_open() {
     let table = pg::create_fixture(&client, &schema, "opengrid_export_dropped").await;
     let name = "opengrid_export_dropped_test";
     let source =
-        PostgresDataSource::connect(&named(&url, name), &table, schema.clone()).expect("a source");
+        PostgresConnector::connect(&named(&url, name), &table, schema.clone()).expect("a source");
     let query = validate(
         r#"{"source":"orders","select":["id"],"sort":[{"field":"id","direction":"asc"}]}"#,
         &schema,
@@ -198,7 +198,7 @@ async fn a_closed_export_gives_its_connection_back() {
     let table = pg::create_fixture(&client, &schema, "opengrid_export_closed").await;
     let name = "opengrid_export_closed_test";
     let source =
-        PostgresDataSource::connect(&named(&url, name), &table, schema.clone()).expect("a source");
+        PostgresConnector::connect(&named(&url, name), &table, schema.clone()).expect("a source");
     let query = validate(
         r#"{"source":"orders","select":["id"],"sort":[{"field":"id","direction":"asc"}]}"#,
         &schema,
@@ -226,7 +226,7 @@ async fn an_export_left_idle_is_ended_by_the_database() {
     let table = pg::create_fixture(&client, &schema, "opengrid_export_idle").await;
     let name = "opengrid_export_idle_test";
     let source =
-        PostgresDataSource::connect(&named(&url, name), &table, schema.clone()).expect("a source");
+        PostgresConnector::connect(&named(&url, name), &table, schema.clone()).expect("a source");
     let query = validate(
         r#"{"source":"orders","select":["id"],"sort":[{"field":"id","direction":"asc"}]}"#,
         &schema,

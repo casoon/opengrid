@@ -50,7 +50,7 @@ opengrid-conformance = { path = "../opengrid-conformance" }
 # the conformance fixture, and PostgreSQL (issue #49 — no database driver in
 # the server itself).
 opengrid-engine = { path = "../opengrid-engine" }
-opengrid-datasource-postgres = { path = "../opengrid-datasource-postgres" }
+opengrid-connector-postgres = { path = "../opengrid-connector-postgres" }
 # The tree through every reference connector (plan point 122).
 opengrid-connector-sqlite = { path = "../opengrid-connector-sqlite" }
 # The PostgreSQL export tests (issue #2) make their table and watch

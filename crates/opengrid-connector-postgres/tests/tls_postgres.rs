@@ -15,8 +15,8 @@ mod pg;
 
 use std::time::{Duration, Instant};
 
+use opengrid_connector_postgres::{PoolOptions, PostgresConnector, rustls_connector};
 use opengrid_datasource::SendDataSource;
-use opengrid_datasource_postgres::{PoolOptions, PostgresDataSource, rustls_connector};
 use opengrid_query::{Limits, Query};
 use opengrid_types::{DataType, Field, FieldName, Schema};
 
@@ -73,7 +73,7 @@ async fn there_is_no_fallback_to_clear_text() {
         .expect("the view");
 
     let tls = rustls_connector(None).expect("a connector");
-    let source = PostgresDataSource::connect_with_tls(
+    let source = PostgresConnector::connect_with_tls(
         &url,
         FAST_PLAIN,
         schema(),
@@ -117,7 +117,7 @@ async fn a_query_and_a_cancel_run_over_tls() {
         .expect("the views");
 
     // A query runs, and every connection the pool made is encrypted.
-    let fast = PostgresDataSource::connect_with_tls(
+    let fast = PostgresConnector::connect_with_tls(
         &url,
         FAST,
         schema(),
@@ -145,7 +145,7 @@ async fn a_query_and_a_cancel_run_over_tls() {
         Field::required(FieldName::new("id").unwrap(), DataType::Int64),
         Field::new(FieldName::new("v").unwrap(), DataType::Utf8),
     ]);
-    let slow = PostgresDataSource::connect_with_tls(
+    let slow = PostgresConnector::connect_with_tls(
         &url,
         SLOW,
         slow_schema.clone(),
@@ -199,7 +199,7 @@ async fn a_certificate_from_an_unknown_authority_is_refused() {
     };
     let tls = rustls_connector(None).expect("a connector");
     let source =
-        PostgresDataSource::connect_with_tls(&url, FAST, schema(), PoolOptions::default(), tls)
+        PostgresConnector::connect_with_tls(&url, FAST, schema(), PoolOptions::default(), tls)
             .expect("a source");
     let answered = source.execute(query(FAST)).await;
     assert!(answered.is_err(), "the unknown authority must be refused");

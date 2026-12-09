@@ -7,8 +7,8 @@ use axum::body::Body;
 use axum::http::{Request, StatusCode, header};
 use http_body_util::BodyExt;
 use opengrid_connector::LocalConnector;
+use opengrid_connector_postgres::PostgresConnector;
 use opengrid_datasource::wire::{ErrorCode, WireError, result_from_json};
-use opengrid_datasource_postgres::PostgresDataSource;
 use opengrid_export::{CsvOptions, CsvWriter, JsonWriter};
 use opengrid_query::Limits;
 use opengrid_server::{RowFilter, Server, SourcePolicy};
@@ -386,7 +386,7 @@ async fn a_browser_on_an_allowed_origin_may_read_the_name_and_the_count() {
 #[tokio::test]
 async fn the_default_leaves_half_of_every_pool_to_queries() {
     let schema = opengrid_conformance::fixture_schema();
-    let source = PostgresDataSource::connect(
+    let source = PostgresConnector::connect(
         "host=localhost dbname=opengrid_never_connected",
         "orders",
         schema,

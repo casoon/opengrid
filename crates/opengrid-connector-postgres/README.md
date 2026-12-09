@@ -1,6 +1,6 @@
-# opengrid-datasource-postgres
+# opengrid-connector-postgres
 
-PostgreSQL compiler and data source for opengrid.
+PostgreSQL as a connector for opengrid-server.
 
 Part of [opengrid](https://github.com/casoon/opengrid), a portable Rust data and
 query engine with an accessible data grid on top. The crates and the npm package

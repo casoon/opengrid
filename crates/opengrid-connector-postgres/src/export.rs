@@ -48,7 +48,7 @@ use tokio_postgres::CancelToken;
 use tokio_postgres::types::ToSql;
 
 use crate::source::{
-    PostgresDataSource, backend, columns_of, compile, text_params, texts, wrap_for_reading,
+    PostgresConnector, backend, columns_of, compile, text_params, texts, wrap_for_reading,
 };
 use crate::tls::Canceller;
 use opengrid_sql::{CompiledQuery, QueryCompiler};
@@ -89,7 +89,7 @@ impl ExportCanceller {
     }
 }
 
-impl PostgresDataSource {
+impl PostgresConnector {
     /// Starts an export of `query`: a connection from the pool and a read-only
     /// `REPEATABLE READ` transaction. Nothing is counted or read yet, so the
     /// caller holds the [`ExportCanceller`] before anything long runs.

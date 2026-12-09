@@ -19,8 +19,8 @@ mod pg;
 
 use opengrid_conformance::{RowOrder, Table, block_on, compare};
 use opengrid_connector::AsSource;
+use opengrid_connector_postgres::PostgresConnector;
 use opengrid_datasource::{QueryResult, SendDataSource};
-use opengrid_datasource_postgres::PostgresDataSource;
 
 /// A result as the suite's comparison sees it.
 fn as_table(result: &QueryResult) -> Table {
@@ -47,7 +47,7 @@ async fn postgresql_answers_every_conformance_case() {
 
     // Through the contract the server uses (issue #45) and the suite's own
     // runner for connector authors (issue #47).
-    let source = PostgresDataSource::connect(&url, &table, schema).expect("a source");
+    let source = PostgresConnector::connect(&url, &table, schema).expect("a source");
     let report = opengrid_conformance::check_source(&AsSource(&source)).await;
     let (ran, failures) = (report.cases, report.failures);
 
@@ -88,7 +88,7 @@ async fn both_engines_answer_the_same_thing() {
     };
     let schema = pg::schema();
     let table = pg::create_fixture(&client, &schema, "opengrid_conformance_diff").await;
-    let remote = PostgresDataSource::connect(&url, &table, schema.clone()).expect("a source");
+    let remote = PostgresConnector::connect(&url, &table, schema.clone()).expect("a source");
 
     let local = pg::local_source(&schema);
 
@@ -172,7 +172,7 @@ async fn postgresql_folds_case_like_the_engine() {
     let table =
         pg::create_fixture_of(&client, &schema, "opengrid_conformance_words", "words.csv").await;
 
-    let source = PostgresDataSource::connect(&url, &table, schema).expect("a source");
+    let source = PostgresConnector::connect(&url, &table, schema).expect("a source");
     let report = opengrid_conformance::check_words(&AsSource(&source)).await;
 
     client
@@ -196,7 +196,7 @@ async fn postgresql_answers_every_list_case() {
     let table =
         pg::create_fixture_of(&client, &schema, "opengrid_conformance_lists", "lists.csv").await;
 
-    let source = PostgresDataSource::connect(&url, &table, schema).expect("a source");
+    let source = PostgresConnector::connect(&url, &table, schema).expect("a source");
     let report = opengrid_conformance::check_lists(&AsSource(&source)).await;
 
     client
@@ -225,7 +225,7 @@ async fn postgresql_sorts_by_a_locale_like_the_engine() {
     )
     .await;
 
-    let source = PostgresDataSource::connect(&url, &table, schema).expect("a source");
+    let source = PostgresConnector::connect(&url, &table, schema).expect("a source");
     let report = opengrid_conformance::check_collation(&AsSource(&source)).await;
 
     client

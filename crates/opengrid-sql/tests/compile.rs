@@ -1,6 +1,6 @@
 //! The shared compiler under its dialects.
 //!
-//! PostgreSQL's statements are pinned by `opengrid-datasource-postgres`; the
+//! PostgreSQL's statements are pinned in `tests/postgres.rs`; the
 //! SQLite dialect's are pinned here, and the two meet in one query: the same
 //! `ValidatedQuery` compiles to the same shape, with each dialect's placeholders,
 //! collation and NULL handling.

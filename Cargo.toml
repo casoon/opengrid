@@ -17,7 +17,7 @@ members = [
     "crates/opengrid-web-components",
     "crates/opengrid-grid",
     "crates/opengrid-server",
-    "crates/opengrid-datasource-postgres",
+    "crates/opengrid-connector-postgres",
     "crates/opengrid-sql",
     "crates/opengrid-serve",
     "crates/opengrid-planner",

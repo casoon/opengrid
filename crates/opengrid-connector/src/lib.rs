@@ -61,6 +61,14 @@ pub use rows::{RowSource, RowStream, Rows};
 pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 
 /// A source of tabular data the server can answer for.
+///
+/// The server's contract: object-safe, so the server holds every source as
+/// `Arc<dyn Connector>`, and `Send`, with the pivot, the tree and the export
+/// on top of [`execute`](Self::execute). Code that drives a source directly —
+/// in the browser, in the planner — works against
+/// [`DataSource`](opengrid_datasource::DataSource), which needs neither.
+/// [`FromSource`] serves such a source; [`AsSource`] hands a connector to code
+/// written against it.
 pub trait Connector: Send + Sync {
     /// Every column the source has — the full schema, including columns only a
     /// row filter may name. The server narrows it for clients.
@@ -192,9 +200,9 @@ pub trait Cancel: Send + Sync {
     fn cancel(&self) -> BoxFuture<'_, ()>;
 }
 
-/// Any [`SendDataSource`] as a connector: the source answers queries, and pivot
-/// and export take the defaults. The bridge for sources written against the
-/// older trait.
+/// Any [`SendDataSource`] as a connector: the source answers queries, and the
+/// pivot, the tree and the export take the defaults. For a source written for
+/// the planner or the browser that the server should serve as well.
 pub struct FromSource<S>(pub S);
 
 impl<S: SendDataSource + Send + Sync> Connector for FromSource<S> {

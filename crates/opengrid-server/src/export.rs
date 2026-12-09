@@ -26,7 +26,7 @@
 //! rows than `max_export_rows` is a `413` then — **counted, not cut off**: a
 //! limit in the cursor would only notice after that many rows had been sent,
 //! too late for a status, and the file would end short without saying so. The
-//! count and the rows come from one snapshot (see `opengrid-datasource-postgres`),
+//! count and the rows come from one snapshot (see `opengrid-connector-postgres`),
 //! so the number in [`ROWS_HEADER`] is the number of rows that come.
 //!
 //! The timeout bounds the time to the first byte and then **each** fetch from
