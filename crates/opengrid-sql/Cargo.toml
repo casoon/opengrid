@@ -21,8 +21,7 @@ opengrid-pivot = { workspace = true }
 [dev-dependencies]
 # The conformance cases are the queries the snapshot compiles.
 opengrid-conformance = { path = "../opengrid-conformance" }
-# Snapshot of the SQLite dialect's statements; PostgreSQL's are pinned in
-# `opengrid-datasource-postgres`.
+# Snapshots of every dialect's statements.
 insta = "1"
 # Queries written as JSON for the MySQL dialect's refusals.
 opengrid-json = { path = "../opengrid-json" }
