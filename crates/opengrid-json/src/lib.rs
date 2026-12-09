@@ -77,11 +77,6 @@ impl Number {
             Number::Float(value) => value,
         })
     }
-
-    /// Whether the number was written as a float.
-    pub fn is_float(&self) -> bool {
-        matches!(self, Number::Float(_))
-    }
 }
 
 impl fmt::Display for Number {

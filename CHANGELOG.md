@@ -19,6 +19,10 @@ Two things belong in every release entry and are easy to leave out:
 
 ## [Unreleased]
 
+### Removed
+
+- **Rust:** four public items that nothing used are gone: `DataType::is_decimal` and `DataType::is_exact` in `opengrid-types`, `Bitmap::all_set` in `opengrid-columns` and `Number::is_float` in `opengrid-json` ([#677](https://github.com/casoon/opengrid/issues/677)).
+
 ## [0.25.0] - 2026-12-05
 
 Not yet verified by a screen reader: no pass with assistive technology has been recorded for this

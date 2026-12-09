@@ -44,11 +44,6 @@ impl DataType {
         Ok(DataType::Decimal { precision, scale })
     }
 
-    /// True for any `Decimal` variant.
-    pub fn is_decimal(&self) -> bool {
-        matches!(self, DataType::Decimal { .. })
-    }
-
     /// True for the list types.
     pub fn is_list(&self) -> bool {
         matches!(self, DataType::ListUtf8 | DataType::ListInt64)
@@ -61,11 +56,6 @@ impl DataType {
             DataType::ListInt64 => Some(DataType::Int64),
             _ => None,
         }
-    }
-
-    /// True for types ordered exactly (everything except `Float64`).
-    pub fn is_exact(&self) -> bool {
-        !matches!(self, DataType::Float64)
     }
 }
 
