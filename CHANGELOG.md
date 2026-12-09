@@ -21,6 +21,9 @@ Two things belong in every release entry and are easy to leave out:
 
 ### Added
 
+- **Rust:** `opengrid_connector::rows_query` and `engine_answer`, the engine's answer over rows a
+  source sends when it cannot answer a query by itself. `Connector::tree`'s default and the MySQL
+  connector use them instead of a copy each ([#677](https://github.com/casoon/opengrid/issues/677)).
 - **Rust:** `Value::to_wire_string`, a value as text in the wire notation (`None` for NULL). The
   export, the PostgreSQL parameters and MySQL's text parameters use it instead of a copy each
   ([#677](https://github.com/casoon/opengrid/issues/677)).
