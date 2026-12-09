@@ -50,11 +50,11 @@ pub struct GridNodes {
     /// The recycled pool: one entry per slot.
     pub rows: Vec<GridRowNodes>,
     /// The paging controls below the table (`part="pager"`), hidden while the
-    /// grid virtualizes (plan point 38).
+    /// grid virtualizes.
     pub pager: PagerNodes,
-    /// One checkbox per declared column (`part="columns"`, plan point 36).
+    /// One checkbox per declared column (`part="columns"`).
     pub columns: ColumnsNodes,
-    /// The empty state (point 68).
+    /// The empty state.
     pub empty: NodeId,
 }
 
@@ -112,7 +112,7 @@ pub struct GridHeaderNodes {
     pub index: NodeId,
 }
 
-/// The nodes of the filter row (plan point 18).
+/// The nodes of the filter row.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FilterNodes {
     /// The row container (`part="filter"`).
@@ -129,7 +129,7 @@ pub struct FilterColumnNodes {
     /// The operator button inside the field. It opens a menu of the
     /// comparisons the column's type allows; which those are is written onto
     /// it per frame (`data-ops`), because the type only arrives with the first
-    /// result (point 23). The chosen one is its `data-op`.
+    /// result. The chosen one is its `data-op`.
     pub operator: NodeId,
     /// The value `<input>`; hidden for a boolean column.
     pub input: NodeId,
@@ -181,9 +181,9 @@ impl GridNodes {
 /// Everything the skeleton is built from, in one place.
 ///
 /// A struct rather than eight parameters, and not only because clippy counts:
-/// the skeleton is what every later feature of phase F adds to — a selection
-/// column (61), group rows (62), a column menu (64) — and each of those would
-/// otherwise be one more positional argument at every call site.
+/// the skeleton is what every later feature adds to — a selection column, group
+/// rows, a column menu — and each of those would otherwise be one more
+/// positional argument at every call site.
 pub struct GridSkeleton<'a> {
     pub label: Option<&'a str>,
     pub schema: &'a Schema,
@@ -193,11 +193,11 @@ pub struct GridSkeleton<'a> {
     /// Declared columns with their visibility, for the column list.
     pub declared: &'a [(String, bool)],
     pub presentation: &'a crate::presentation::ColumnStyles,
-    /// Whether the selection column is shown (point 61).
+    /// Whether the selection column is shown.
     pub selection: bool,
-    /// Whether every header gets a column menu (point 64).
+    /// Whether every header gets a column menu.
     pub column_menu: bool,
-    /// Whether the toolbar is built (point 65).
+    /// Whether the toolbar is built.
     pub toolbar: bool,
     /// Whether the toolbar has the button of the filter builder (issue #324).
     pub filter_builder: bool,
@@ -208,9 +208,9 @@ pub struct GridSkeleton<'a> {
     /// Whether the toolbar has the switch for editing (issue #527), and whether
     /// editing is on now: `Some(pressed)`.
     pub edit_toggle: Option<bool>,
-    /// Whether the facet sidebar is built (point 66).
+    /// Whether the facet sidebar is built.
     pub facets: bool,
-    /// Whether the search field is built (point 67).
+    /// Whether the search field is built.
     pub search: bool,
     /// The page's actions, one trailing column each (issue #189).
     pub actions: &'a [Action],

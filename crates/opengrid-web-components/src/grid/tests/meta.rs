@@ -382,7 +382,7 @@ fn a_scaled_column_has_a_decimal_filter_field() {
 
 /// Every status has its own sentence; only `Ready` shows the count. The
 /// wording comes from the texts, so the same state reads differently once a
-/// page overrides them (point 48).
+/// page overrides them.
 #[test]
 fn the_status_line_has_one_sentence_per_state() {
     let texts = GridTexts::default();
@@ -408,7 +408,7 @@ fn the_status_line_has_one_sentence_per_state() {
     assert_eq!(status_text(&german, &GridStatus::Empty, 0), "Keine Treffer");
 }
 
-/// The result arrives **typed** (point 23): a decimal is a decimal, and a
+/// The result arrives **typed**: a decimal is a decimal, and a
 /// null is a null — not both of them text.
 #[test]
 fn a_result_keeps_the_types_of_its_columns() {

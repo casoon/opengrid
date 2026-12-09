@@ -1,9 +1,9 @@
-//! `<opengrid-pivot>` — the browser glue (plan point 32).
+//! `<opengrid-pivot>` — the browser glue.
 //!
 //! The same lifecycle as the table: an open shadow root, a whole render per
 //! answer, and the engine never named — only the provider's JSON-in/JSON-out
 //! Promise. What differs is what travels: a pivot request, and the pivot wire
-//! form of point 53 coming back.
+//! form coming back.
 //!
 //! There is no interaction to preserve here, so a failure simply becomes the
 //! status line's text. That is the point of Table Mode: nothing to lose.
@@ -497,7 +497,7 @@ impl PivotLook for HostLook {
     fn text(&self, name: &str, value: &opengrid_json::Json) -> String {
         let plain = pivot::plain(value).unwrap_or_default();
         let Some(function) = self.formats.function(name) else {
-            // No format for this name: no boundary crossing (R1).
+            // No format for this name: no boundary crossing.
             return plain;
         };
         let json = js_sys::JSON::parse(&value.to_string()).unwrap_or(JsValue::NULL);

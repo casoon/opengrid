@@ -1,4 +1,4 @@
-//! The engine's tree on the host (plan point 121): every tree conformance case.
+//! The engine's tree on the host: every tree conformance case.
 
 mod tree_cases;
 

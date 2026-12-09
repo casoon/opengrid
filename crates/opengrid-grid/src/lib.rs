@@ -3,7 +3,7 @@
 //! The crate holds what the grid shows (schema, sort, filter, focus, the virtual
 //! window and the loaded page) and turns every transition into a minimal
 //! [`Patch`] list — the data the renderer applies to the DOM. The rendering itself
-//! arrives in point 16; this crate stays free of it.
+//! lives in `opengrid-web-components`; this crate stays free of it.
 //!
 //! ```no_run
 //! use opengrid_grid::{CellRef, GridState, Patch, Window};
@@ -35,7 +35,7 @@
 //! * **Minimal patches**: a no-op transition yields an empty list, a single cell
 //!   change yields a single [`Patch::Cell`]. Patch order is deterministic (schema
 //!   order), so snapshots stay stable.
-//! * **Status is state** (point 41): loading, an empty result and a failed query
+//! * **Status is state**: loading, an empty result and a failed query
 //!   are a [`GridStatus`] the state machine owns, not something the renderer
 //!   invents, so the visible status line and its announcement agree by
 //!   construction.

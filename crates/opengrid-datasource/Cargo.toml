@@ -20,7 +20,7 @@ opengrid-query = { workspace = true }
 # (decision E5). Build-time only: a proc macro
 # does not reach the wasm bundle.
 trait-variant = "0.1"
-# The wire form of results and errors (plan point 23), through the one JSON
+# The wire form of results and errors, through the one JSON
 # codec of browser and server (issue #41). The wire module walks the document
 # itself, because reading a value needs its column type first and JSON object
 # keys have no order.

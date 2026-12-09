@@ -40,7 +40,7 @@ const ORDERS_SCHEMA: &str = include_str!("../../opengrid-conformance/data/orders
 /// drift apart.
 const DEMO_QUERY: &str = include_str!("queries/demo_default.json");
 
-/// The original example of `02-query-modell.md` — valid, but no `DE` row in the
+/// The specification's original example query — valid, but no `DE` row in the
 /// fixture exceeds 100, so it answers zero rows.
 const SPEC_EXAMPLE: &str = include_str!("queries/spec_example.json");
 
@@ -116,7 +116,7 @@ fn demo_default_query_is_sorted_by_revenue_descending() {
     }
 }
 
-/// The original example of `02-query-modell.md` runs in the browser too — it is
+/// The specification's original example query runs in the browser too — it is
 /// valid and, on this fixture, answers zero rows (see `demo_query.rs`).
 #[wasm_bindgen_test]
 fn spec_example_runs_and_matches_no_row() {

@@ -235,7 +235,7 @@ pub(super) fn read_filter_entries(root: &ShadowRoot, columns: &[String]) -> Vec<
 /// window and re-runs the query without moving focus (it stays in the control
 /// the user typed into).
 ///
-/// An input the column cannot hold does **not** become a query (point 51). It
+/// An input the column cannot hold does **not** become a query. It
 /// lands in the status line instead, which is announced — the user typed it, so
 /// the user hears about it, rather than the engine answering with a validation
 /// error about a value nobody can see.
@@ -382,7 +382,7 @@ fn apply_filters_with(host: &HtmlElement, typing: bool) {
         runtime.state.set_filter(filter);
         runtime.state.set_window(Window::new(0, pool));
     }
-    // A filter changes which rows exist, so the selection is gone (point 35).
+    // A filter changes which rows exist, so the selection is gone.
     announce_if_cleared(host, &runtime);
     run_query(host, QueryKind::Data, false);
     dispatch_view(host);
@@ -406,7 +406,7 @@ pub(super) fn on_filter_change(event: Event) {
     let Ok(host) = root.host().dyn_into::<HtmlElement>() else {
         return;
     };
-    // A column-visibility checkbox (point 36): ordinary form behaviour, so the
+    // A column-visibility checkbox: ordinary form behaviour, so the
     // keyboard needs nothing special.
     if let Some(target) = event
         .target()
@@ -492,14 +492,14 @@ impl Decorated {
 
 /// Moves a column's operator control onto an operator its type allows.
 ///
-/// The options are built before the types are known (point 51), so the default
+/// The options are built before the types are known, so the default
 /// selection can be one the column does not offer — `contains` on a number.
 /// Patches can disable that option, but the *selection* is a DOM property, so it
 /// is corrected here, after the frame landed.
-/// Writes the presentation markers of point 60 onto the header and the pool.
+/// Writes the presentation markers onto the header and the pool.
 ///
 /// The same reason `fix_operator_choices` exists next to it: the skeleton is
-/// built at connect, from the **display schema** of point 23 where every column
+/// built at connect, from the **display schema** where every column
 /// is `Utf8` — and the real types only arrive with the first result. An
 /// alignment derived at build time would say "text, so left" about every
 /// column, including the numbers, and would stay wrong for the life of the
@@ -608,7 +608,7 @@ pub(super) fn on_filter_clear(event: Event) {
     else {
         return;
     };
-    // The column list opens and closes from its own button (point 36), as a
+    // The column list opens and closes from its own button, as a
     // panel under it (issue #101).
     if let Ok(Some(button)) = target.closest("button[part=\"columns-toggle\"]")
         && let Some(root) = current_shadow_root(&event)
@@ -664,7 +664,7 @@ pub(super) fn on_filter_clear(event: Event) {
         return;
     }
 
-    // The same listener serves the paging buttons (point 38); keyboard
+    // The same listener serves the paging buttons; keyboard
     // activation fires a click too, so `Enter`/`Space` on them works natively.
     if let Ok(host) = root.host().dyn_into::<HtmlElement>()
         && on_pager_click(&host, &target)
@@ -672,8 +672,8 @@ pub(super) fn on_filter_clear(event: Event) {
         return;
     }
 
-    // The empty state's reset (point 68): the same as "Remove all" (65), not
-    // a second way with its own behaviour.
+    // The empty state's reset: the same as "Remove all", not a second way with
+    // its own behaviour.
     if target
         .closest("[data-empty-reset]")
         .ok()
@@ -699,7 +699,7 @@ pub(super) fn on_filter_clear(event: Event) {
         return;
     }
 
-    // A suggestion of the search field (point 67).
+    // A suggestion of the search field.
     if let Ok(Some(option)) = target.closest("[part=\"search-list\"] [role=\"option\"]")
         && let Ok(host) = root.host().dyn_into::<HtmlElement>()
     {
@@ -707,7 +707,7 @@ pub(super) fn on_filter_clear(event: Event) {
         return;
     }
 
-    // The facet sidebar (point 66): its switch, its pills, its reset.
+    // The facet sidebar: its switch, its pills, its reset.
     if let Ok(host) = root.host().dyn_into::<HtmlElement>() {
         // The switch for editing (issue #527) sets and removes `edit-locked`.
         if target
@@ -811,7 +811,7 @@ pub(super) fn on_filter_clear(event: Event) {
         }
     }
 
-    // The toolbar and the chips (point 65).
+    // The toolbar and the chips.
     if let Ok(host) = root.host().dyn_into::<HtmlElement>() {
         if target
             .closest("[data-toolbar=\"filter-row\"]")
@@ -848,7 +848,7 @@ pub(super) fn on_filter_clear(event: Event) {
         }
     }
 
-    // The column menu (point 64): its trigger opens it, its entries act.
+    // The column menu: its trigger opens it, its entries act.
     if let Ok(host) = root.host().dyn_into::<HtmlElement>() {
         if let Ok(Some(item)) = target.closest("[part=\"column-menu\"] [data-action]") {
             activate_menu_item(&host, &item);
@@ -880,7 +880,7 @@ pub(super) fn on_filter_clear(event: Event) {
         }
     }
 
-    // A group row (point 62): a click anywhere on it opens or closes it — the
+    // A group row: a click anywhere on it opens or closes it — the
     // pointer path to what `Enter` does.
     if let Ok(Some(row)) = target.closest("tr[data-kind=\"group\"]")
         && let Ok(host) = root.host().dyn_into::<HtmlElement>()
@@ -907,7 +907,7 @@ pub(super) fn on_filter_clear(event: Event) {
         return;
     }
 
-    // The selection column (point 61). The mouse path only: the keys already
+    // The selection column. The mouse path only: the keys already
     // reach it through the grid matrix, and a `click` here would otherwise fire
     // a second time for the keyboard activation.
     if let Ok(Some(cell)) = target.closest("[data-select]")

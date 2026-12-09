@@ -32,7 +32,7 @@ pub fn schema() -> Schema {
     load_schema(&data_path("orders.schema.json")).expect("the dataset schema")
 }
 
-/// The dataset as a CSV table, read through ingest (point 06).
+/// The dataset as a CSV table, read through ingest.
 pub fn csv_table_with(options: CsvOptions) -> Table {
     load_csv(&data("orders.csv"), &schema(), options).expect("the CSV loads")
 }

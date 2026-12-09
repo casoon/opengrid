@@ -6,7 +6,7 @@
 
 use super::*;
 
-/// The tree's counterpart of [`run_grouped`] (issue #135, plan point 123).
+/// The tree's counterpart of [`run_grouped`] (issue #135).
 ///
 /// 1. the roots, when they are not loaded or the filter or order changed;
 /// 2. the children of every open node that is shown and has none yet — a

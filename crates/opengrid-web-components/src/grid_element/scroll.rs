@@ -185,7 +185,7 @@ pub(super) fn on_scroll(event: Event) {
         orientation::edges(&root);
     }
     // While paging there is nothing to scroll into: the sizer is the page, and
-    // the window belongs to the pager (point 38).
+    // the window belongs to the pager.
     if is_paging(&host) {
         return;
     }
@@ -227,7 +227,7 @@ pub(super) fn on_scroll(event: Event) {
             viewport.set_scroll_top(scroll_top);
         }
         borrowed.scroll.shift = placed.shift;
-        // Remembered for the return: a browser forgets it (point 74).
+        // Remembered for the return: a browser forgets it.
         borrowed.scroll.scroll_top = scroll_top;
         (
             placed.shift != previous.shift,

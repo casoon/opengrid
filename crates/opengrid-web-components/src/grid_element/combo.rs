@@ -520,7 +520,7 @@ fn pick(host: &HtmlElement, editor: &Element, option: &Element) {
     validate::show(editor, None);
 }
 
-/// Said in the status line (point 41): the one live region.
+/// Said in the status line: the one live region.
 fn say(host: &HtmlElement, sentence: String) {
     if let Some(runtime) = runtime(host) {
         runtime.borrow_mut().state.set_notice(sentence);

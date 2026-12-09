@@ -9,7 +9,7 @@ use super::*;
 /// sets it, and once when the first result brings the real schema. A page that
 /// configures before attaching a provider — which is the ordinary order, exactly
 /// as `set_texts` documents — would otherwise be checked against the display
-/// schema of point 23, where every column is `Utf8` and `sum` on a number would
+/// schema, where every column is `Utf8` and `sum` on a number would
 /// be refused for being a sum on text.
 pub(super) fn recolumn(host: &HtmlElement) {
     recolumn_from(host, None);
@@ -76,7 +76,7 @@ fn recolumn_from(host: &HtmlElement, mut before: Option<Arrangement>) {
             // shows the same column), so a new presentation is a new skeleton
             // — around the same state: the columns are the same, and a view
             // applied before the first result must not be thrown away with the
-            // old skeleton (point 88). The aggregates and facets the
+            // old skeleton. The aggregates and facets the
             // presentation names are asked for again, as the rebuild did.
             {
                 let mut borrowed = runtime.borrow_mut();

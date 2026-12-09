@@ -1,9 +1,9 @@
-//! The pivot rules P1–P8 as executable cases (plan points 30 and 52).
+//! The pivot rules P1–P8 as executable cases.
 //!
 //! The cases live next to the dataset they are written against
 //! (`crates/opengrid-conformance/pivot-cases/`), and they are run here against
-//! the local engine. Point 31 runs the very same files against PostgreSQL —
-//! that comparison is the question MVP D asks.
+//! the local engine. `opengrid-connector-postgres` runs the very same files
+//! against PostgreSQL (`tests/pivot_postgres.rs`).
 //!
 //! A case names a pivot and the whole answer: the generated columns with the
 //! values they stand for, every row including its subtotals, and the level of
@@ -192,7 +192,7 @@ fn differences(case: &PivotCase, result: &PivotResult) -> Vec<String> {
     problems
 }
 
-/// **The point of point 52:** every rule, answered by the local engine.
+/// **The point:** every rule, answered by the local engine.
 #[test]
 fn the_local_engine_answers_every_pivot_case() {
     let schema = schema();
@@ -234,7 +234,8 @@ fn the_local_engine_answers_every_pivot_case() {
     );
 }
 
-/// One query per level and not one more — the number point 31 drives to 1.
+/// One query per level and not one more — on PostgreSQL the whole pivot is one
+/// `GROUPING SETS` statement.
 #[test]
 fn a_pivot_costs_one_query_per_level() {
     let schema = schema();

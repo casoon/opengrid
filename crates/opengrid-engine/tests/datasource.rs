@@ -1,4 +1,4 @@
-//! The `DataSource` adapter over the local engine (point 09).
+//! The `DataSource` adapter over the local engine.
 //!
 //! The suite runner next door proves the answers are *right*; this file pins down
 //! the adapter's own contract — the schema it reports, the column-oriented result
@@ -16,7 +16,7 @@ use opengrid_types::{Schema, Value};
 /// The schema comes from the data: ingest built it against exactly this schema.
 ///
 /// **Materialized**, because a derived column stops being derived once ingest has
-/// computed it (point 54): the table really holds those values, and the source
+/// computed it: the table really holds those values, and the source
 /// reports what it holds. Where they came from is the loader's business.
 #[test]
 fn the_schema_comes_from_the_table() {
@@ -31,8 +31,7 @@ fn the_schema_comes_from_the_table() {
     );
 }
 
-/// Everything runs in WASM, so the local source claims every capability
-/// (point 09, step 3).
+/// Everything runs in WASM, so the local source claims every capability.
 #[test]
 fn every_capability_is_reported() {
     let source = LocalDataSource::new(common::csv_table());
@@ -125,7 +124,7 @@ fn a_page_beyond_the_end_keeps_its_columns() {
 
 /// The coercion path E14 names: a [`QueryResult`] becomes data again.
 ///
-/// This is what makes hybrid execution possible (plan point 28) — the source's
+/// This is what makes hybrid execution possible — the source's
 /// partial answer has to go back into the engine without losing a value on the
 /// way. Every column type of the dataset travels, NULLs and the non-finite
 /// floats of E13 included.

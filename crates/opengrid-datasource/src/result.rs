@@ -4,8 +4,8 @@ use opengrid_types::{DataType, Schema, Value};
 ///
 /// Decision E14: Arrow-free and column-oriented, like the wire format of E6 — one
 /// `Vec<Value>` per output column, in schema order, and `total_count` alongside.
-/// The grid renders a page from it and asks for the next one; the server of
-/// point 24 answers with the same type.
+/// The grid renders a page from it and asks for the next one; the server answers with the same
+/// type.
 ///
 /// Invariant: `columns.len()` equals `schema.fields().len()` and every column has
 /// the same length. The producers of this crate's users build it from a batch

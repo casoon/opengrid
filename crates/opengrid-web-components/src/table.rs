@@ -1,10 +1,10 @@
 //! The `<opengrid-table>` model: query building, result parsing and the native
 //! `<table>` as pure patch data.
 //!
-//! Point 14 fills the empty skeleton of point 13 with real columns and rows.
-//! Everything in this module is portable data: the query JSON is built from the
-//! host attributes, the engine's result JSON is parsed into a [`TableModel`] and
-//! the markup is computed as [`Patch`]es. The same functions run on the host in
+//! The empty skeleton is filled with real columns and rows. Everything in this
+//! module is portable data: the query JSON is built from the host attributes,
+//! the engine's result JSON is parsed into a [`TableModel`] and the markup is
+//! computed as [`Patch`]es. The same functions run on the host in
 //! unit tests and in the browser through the renderer.
 //!
 //! Table mode stays native HTML with maximum semantics: `<caption>`,
@@ -201,7 +201,7 @@ pub fn parse_result_bytes(bytes: &[u8]) -> Result<opengrid_datasource::QueryResu
 
 /// The visible sort mark for an `aria-sort` token, empty when unsorted.
 ///
-/// The same glyphs as the grid (point 49), from the same place, so the two
+/// The same glyphs as the grid, from the same place, so the two
 /// elements cannot drift apart. The leading no-break space is the separator:
 /// table mode ships **no** stylesheet — the page styles a native table — so
 /// there is nowhere to put a margin without making the table's first shadow
@@ -220,7 +220,7 @@ pub(crate) fn direction_mark(aria_sort: &str) -> String {
 ///
 /// Table mode has no status area — it renders a result, not an interactive grid
 /// — so a failure replaces it with this alert. `message` is the finished
-/// sentence from the component's texts (point 48) and `lang` its language, which
+/// sentence from the component's texts and `lang` its language, which
 /// is written onto the paragraph so it is announced in that language; an empty
 /// `lang` leaves the document's.
 pub fn build_error(buffer: &mut PatchBuffer, nodes: &mut NodeAllocator, message: &str, lang: &str) {
@@ -245,7 +245,7 @@ pub fn build_error(buffer: &mut PatchBuffer, nodes: &mut NodeAllocator, message:
 
 /// Appends the table to `buffer` and answers its nodes.
 ///
-/// Without a model this is the empty skeleton of point 13 (`<table>` and
+/// Without a model this is the empty skeleton (`<table>` and
 /// `<caption>` only), marked `aria-busy` (issue #86): a table without rows says
 /// it is still being filled, rather than being taken for an empty one. With a model it adds `<thead>` with one sortable
 /// `<th scope="col">` per column and the `<tbody>` rows. `sort` names the one
@@ -333,8 +333,8 @@ pub fn build_table(
             // The name lives in its own span so the direction mark can sit
             // beside it without joining the button's accessible name — the
             // direction reaches assistive technology through `aria-sort` on the
-            // `<th>`, and must not be announced a second time (point 50, the
-            // pattern of point 49).
+            // `<th>`, and must not be announced a second time (the
+            // pattern).
             let name = element(buffer, nodes, Some(button), "span");
             buffer.push(Patch::SetText {
                 node: name,
@@ -387,8 +387,7 @@ mod tests {
     use super::*;
 
     /// The sorted column shows its direction; the others show nothing, and the
-    /// name stays in its own span so the button's accessible name is the column
-    /// (point 50).
+    /// name stays in its own span so the button's accessible name is the column.
     #[test]
     fn the_sorted_header_shows_its_direction() {
         let model = TableModel {
@@ -506,7 +505,7 @@ mod tests {
     }
 
     /// The alert carries the language of the sentence, and only when there is
-    /// one to carry (point 48).
+    /// one to carry.
     #[test]
     fn the_error_declares_the_language_of_its_sentence() {
         let lang_of = |lang: &str| -> Option<String> {
@@ -727,7 +726,7 @@ mod tests {
         );
     }
 
-    /// The skeleton of point 13 is unchanged: table plus caption, no cells.
+    /// The skeleton is unchanged: table plus caption, no cells.
     #[test]
     fn a_model_without_data_is_still_the_skeleton() {
         let mut nodes = NodeAllocator::new();

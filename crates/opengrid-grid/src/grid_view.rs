@@ -1,4 +1,4 @@
-//! The view as a value (plan point 59).
+//! The view as a value.
 //!
 //! # Why this exists before anything that fills it
 //!
@@ -9,20 +9,18 @@
 //! line `docs/api.md` already draws for editing: *the component edits, the page
 //! saves.*
 //!
-//! So this module comes **first**, before grouping (62), facets (66) or the
-//! search bar (67), for the reason point 35 fixed the event contract before
-//! anything else fired an event: whoever needs a contract first writes it, and
-//! everything after hangs off it. The alternative is ten features each
-//! inventing its own way to remember and report itself.
+//! So this module comes **first**, before grouping, facets or the search bar,
+//! for the reason the event contract was fixed before anything else fired an
+//! event: whoever needs a contract first writes it, and everything after hangs
+//! off it. The alternative is ten features each inventing its own way to
+//! remember and report itself.
 //!
 //! # What is in a view, and what is not
 //!
 //! In: everything the reader chose about *what is shown and how* — sort,
 //! filters, column order, hidden columns, column widths, pinned columns,
-//! density. The fields
-//! nothing fills yet (`group`, `expanded`, `facets`) are declared here anyway,
-//! because later points should add content to one structure rather than
-//! structure of their own.
+//! density, grouping (`group`, `expanded`) and facets (`facets`). Each feature
+//! adds content to this one structure rather than structure of its own.
 //!
 //! **The selection is in it where it names records** (issue #322): `selected`
 //! holds the keys of the selected records — of a grid with a `row-key`, or of
@@ -66,16 +64,16 @@ pub struct GridView {
     pub columns: ColumnLayout,
     /// `compact`, `normal` or `comfortable`.
     pub density: String,
-    /// The columns grouped by, outermost first (point 62).
+    /// The columns grouped by, outermost first.
     pub group: Vec<String>,
-    /// The open groups, each as its path of keys in wire JSON (point 62).
+    /// The open groups, each as its path of keys in wire JSON.
     pub expanded: Vec<Vec<Value>>,
     /// The reader's aggregate per column, as `(column, fn)`, sorted by column
-    /// so the same choice always serialises the same way (point 63).
+    /// so the same choice always serialises the same way.
     pub aggregates: Vec<(String, String)>,
-    /// Whether the filter row shows (point 65). On unless turned off.
+    /// Whether the filter row shows. On unless turned off.
     pub filter_row: bool,
-    /// The facet selections, `{ column: selection }` (point 66).
+    /// The facet selections, `{ column: selection }`.
     pub facets: Value,
     /// The keys of the selected records (issue #322), in the one order
     /// [`selected_keys`] gives them — empty where the grid selects by
@@ -284,7 +282,7 @@ impl GridView {
     /// **Nothing is dropped silently.** A view that mentions an unknown column
     /// is a page bug or a view saved against a different data source, and
     /// either way the reader has to be told — the alternative is a grid that
-    /// looks restored and is not (the rule from point 56 §Das Modell §2).
+    /// looks restored and is not.
     pub fn from_json(value: &Value, declared: &[String]) -> Result<Self, Vec<ViewProblem>> {
         let mut problems = Vec::new();
         let Some(object) = value.as_object() else {
@@ -717,8 +715,8 @@ mod tests {
         assert_eq!(back, view);
     }
 
-    /// `facets` is written before point 66 fills it, so a view stored today
-    /// still reads afterwards; `group` and `expanded` carry point 62's state.
+    /// `group`, `expanded` and `facets` are always part of a view: `group` and
+    /// `expanded` carry the grouping state, `facets` the facet selections.
     #[test]
     fn the_later_fields_are_already_there() {
         let json = filled().to_json();

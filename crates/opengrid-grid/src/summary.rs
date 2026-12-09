@@ -1,9 +1,9 @@
-//! What a group row or the total shows for a column (point 63) — the token a
+//! What a group row or the total shows for a column — the token a
 //! page and a view name it with. Portable since issue #144.
 
 use opengrid_query::AggregateFn;
 
-/// What a group row shows for a column (points 63 and F7).
+/// What a group row shows for a column.
 ///
 /// One of the query model's aggregates, or a **range**: the smallest and the
 /// largest value, shown as "from – to" (F7, decided 2026-09-24 — the prototype

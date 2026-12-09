@@ -1,15 +1,14 @@
 //! The `<opengrid-pivot>` model: query building, result parsing and the native
-//! `<table>` as pure patch data (plan point 32).
+//! `<table>` as pure patch data.
 //!
 //! # Why Table Mode
 //!
-//! 09-accessibility.md says it outright: not every table is forced into a
-//! complex ARIA grid. A two-level column header made of `colspan` and
-//! `scope="colgroup"` is solved HTML that every screen reader knows, while a
-//! **virtual** pivot with spanning headers is, by 06-pivot.md's own reckoning,
-//! the riskiest thing in the project (R5). V1 therefore renders the whole pivot
-//! — no virtualization, no paging — and the limits of point 30 are what make
-//! that safe: 256 columns, 2000 rows, and an error beyond them.
+//! Not every table is forced into a complex ARIA grid. A two-level column
+//! header made of `colspan` and `scope="colgroup"` is solved HTML that every
+//! screen reader knows, while a **virtual** pivot with spanning headers is the
+//! riskiest thing in the project. V1 therefore renders the whole pivot — no
+//! virtualization, no paging — and the limits are what make that safe: 256
+//! columns, 2000 rows, and an error beyond them.
 //!
 //! Everything here is portable data, so the same functions run in unit tests on
 //! the host and in the browser through the renderer.

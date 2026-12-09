@@ -1,4 +1,4 @@
-//! The endpoint, driven through the real HTTP stack (plan point 24).
+//! The endpoint, driven through the real HTTP stack.
 //!
 //! `oneshot` runs the router exactly as `axum::serve` would — routing,
 //! extractors, handler, response — without binding a socket, so the tests stay
@@ -96,7 +96,7 @@ async fn a_valid_query_answers_in_the_wire_form() {
     let result = result_from_json(&answer).expect("the body is a result");
     assert_eq!(result.row_count(), 3);
     assert_eq!(result.total_count, 50, "total_count counts before paging");
-    // The types come with it (point 23), so the client does not have to guess.
+    // The types come with it, so the client does not have to guess.
     assert_eq!(result.schema.len(), 2);
     assert_eq!(
         result.schema.field("id").unwrap().data_type,
@@ -287,7 +287,7 @@ async fn describe(app: axum::Router, source: &str, token: Option<&str>) -> (Stat
     (status, String::from_utf8(bytes.to_vec()).unwrap())
 }
 
-/// What a browser-side planner needs before it can split anything (point 28).
+/// What a browser-side planner needs before it can split anything.
 #[tokio::test]
 async fn a_source_describes_its_schema_and_capabilities() {
     let (status, body) = describe(app(true).await, "orders", Some(TOKEN)).await;
@@ -303,7 +303,7 @@ async fn a_source_describes_its_schema_and_capabilities() {
     assert_eq!(flags.len(), 10, "the declaration is complete: {flags:?}");
     // The engine behind this source has ICU's collations (S4a, #391).
     assert_eq!(described["capabilities"]["collation"], true);
-    // Every source answers a tree through the server (plan point 122).
+    // Every source answers a tree through the server.
     assert_eq!(described["capabilities"]["tree"], true);
 
     let fields: Vec<String> = described["schema"]["fields"]
@@ -331,7 +331,7 @@ async fn describing_a_source_needs_a_token() {
     assert_eq!(error_of(&body).code, ErrorCode::UnknownSource);
 }
 
-/// A derived column is a column for the client — and only that (point 54).
+/// A derived column is a column for the client — and only that.
 ///
 /// The gateway computes it; the client sees an `int64` it can filter, group and
 /// sort by, and the schema it is handed says nothing about where the values come
@@ -578,7 +578,7 @@ async fn a_source_describes_its_pivot_limits() {
 }
 
 /// A tree query (E38): answered with its tree part, and past the mandatory
-/// row filter too — which is the tree's scope then (plan point 122, the
+/// row filter too — which is the tree's scope then (the
 /// tenant rule in `tests/tree.rs`).
 #[tokio::test]
 async fn a_tree_is_answered_past_the_row_filter() {

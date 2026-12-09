@@ -138,7 +138,7 @@ fn install(
 
 /// Other rows are shown: the first window, what is selected by position gone
 /// (by key it stays), the facets' values listed anew — the rule of every filter
-/// change (point 35).
+/// change.
 fn rows_changed(host: &HtmlElement, runtime: &Rc<RefCell<GridRuntime>>) {
     let pool = pool_of(host);
     {

@@ -1,8 +1,8 @@
 //! Loading and checking of conformance cases (`cases/*.json`).
 //!
 //! The dataset schema is a small JSON format owned by this crate — the engines
-//! get their schema from the datasource configuration or from ingest (points 06,
-//! 24), so nothing outside the suite needs to read it:
+//! get their schema from the datasource configuration or from ingest, so nothing outside the
+//! suite needs to read it:
 //!
 //! ```json
 //! { "fields": [ { "name": "id", "type": "int64", "nullable": false } ] }
@@ -153,7 +153,7 @@ impl std::error::Error for CaseError {
 
 /// Loads the dataset schema.
 pub fn load_schema(path: &Path) -> Result<Schema, CaseError> {
-    // Since point 23 `Schema` reads itself: this file's shape *is* the canonical
+    // `Schema` reads itself: this file's shape *is* the canonical
     // JSON form, and the hand-written reader that used to live here was the only
     // thing keeping the two in step.
     let schema: Schema =
@@ -162,7 +162,7 @@ pub fn load_schema(path: &Path) -> Result<Schema, CaseError> {
             source,
         })?;
     // A derived column that cannot work is a broken schema, not a column full of
-    // NULL discovered later (plan point 54).
+    // NULL discovered later.
     schema.check().map_err(|error| CaseError::Schema {
         path: path.to_path_buf(),
         message: error.to_string(),

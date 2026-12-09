@@ -133,7 +133,7 @@ pub(crate) fn prepare_print(host: &HtmlElement) -> js_sys::Promise {
     print::prepare(host)
 }
 
-/// The query of the current view without a window (plan point 82).
+/// The query of the current view without a window.
 ///
 /// Built from the same parts as [`run_query`] — so it cannot say something the
 /// grid does not ask — with one addition for a grouped grid: the rows come in
@@ -272,7 +272,7 @@ pub(crate) fn write_view(host: &HtmlElement, value: &JsValue, notice: Option<Str
 
     // A literal a typed column cannot hold is said, and the view is not
     // applied — the same rule as an unknown column: a grid that looks restored
-    // and is not is the worse failure (point 88). Only columns a result has
+    // and is not is the worse failure. Only columns a result has
     // typed can be checked here; the others are checked when the types arrive.
     let checked = grid::known_schema(&declared, &runtime.borrow().query.known);
     if let Err(problems) = grid::filter_expr(&view.filters, &checked) {
@@ -354,13 +354,13 @@ pub(super) fn apply_view(
     //
     // The focus comes back only if it was in the grid: a page that applies a
     // view from its own control — a tab, a menu — keeps the focus there. Taking
-    // it would break that control's keyboard pattern (point 69).
+    // it would break that control's keyboard pattern.
     let had_focus = host
         .shadow_root()
         .is_some_and(|root| root.active_element().is_some());
     // The selection goes with the old state, and the view's comes instead
     // (issue #322): the keys it holds, where this grid selects by key — none
-    // otherwise. One that is dropped is not dropped silently (point 73): the
+    // otherwise. One that is dropped is not dropped silently: the
     // fresh state is told, so the result that follows says "Selection cleared"
     // like a sort would. A tree's selection counts with the nodes it hides
     // (issue #135), a grouped grid's with the rows of closed groups.
@@ -467,7 +467,7 @@ pub(super) fn apply_view(
         let filter = grid::filter_expr(&entries, &schema).ok().flatten();
         let mut borrowed = runtime.borrow_mut();
         // A literal on a column no result has typed yet is text for now; the
-        // query that follows asks for the types first (point 88). An entry
+        // query that follows asks for the types first. An entry
         // without a value — empty, or a null test — needs no type.
         borrowed.query.retype_filter = entries.iter().any(|entry| {
             grid::takes_value(entry.op.as_str())
@@ -702,7 +702,7 @@ async fn known_ids(
 
 /// Fires `opengrid-view-change`, unless a view is being applied.
 ///
-/// The same contract as the other two events (point 35): on the host, `bubbles`
+/// The same contract as the other two events: on the host, `bubbles`
 /// and `composed` — without `composed` it would not leave a shadow root the page
 /// wrapped the element in — and not `cancelable`, because it reports what has
 /// already happened.

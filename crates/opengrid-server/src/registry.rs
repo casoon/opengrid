@@ -72,7 +72,7 @@ impl RowFilter {
 pub struct Registry {
     sources: BTreeMap<String, Arc<Source>>,
     pub limits: Limits,
-    /// The bounds a pivot must stay inside (plan point 30).
+    /// The bounds a pivot must stay inside.
     pub pivot_limits: PivotLimits,
 }
 
@@ -150,7 +150,7 @@ impl Source {
         policy: SourcePolicy,
     ) -> Result<Self, RegistryError> {
         // A broken derivation is a startup failure like every other
-        // configuration mistake (plan point 54): a gateway that came up with
+        // configuration mistake: a gateway that came up with
         // one would serve a column full of NULL and nobody would notice.
         full_schema
             .check()
@@ -171,7 +171,7 @@ impl Source {
 
 /// The schema reduced to `allowed_fields`, in the schema's own order.
 ///
-/// **A derivation never leaves the server** (plan point 54), the same way the
+/// **A derivation never leaves the server**, the same way the
 /// mandatory row filter does not (E16): the client schema says `ordered_year` is
 /// an `int64`, which is all a client can do anything with, and where the values
 /// come from stays here. That also keeps the narrowed schema sound on its own —
@@ -226,7 +226,7 @@ pub enum PrepareError {
 impl Source {
     /// What this source answers, as the server answers it: the connector's
     /// capabilities, and a tree whatever the connector — one that cannot
-    /// answers it through [`Connector::tree`] (plan point 122).
+    /// answers it through [`Connector::tree`].
     pub fn capabilities(&self) -> opengrid_datasource::DataSourceCapabilities {
         opengrid_datasource::DataSourceCapabilities {
             tree: true,
@@ -251,7 +251,7 @@ impl Source {
 
         let query = match &self.row_filter {
             None => query,
-            // A tree (plan point 122): the row filter decides which rows the
+            // A tree: the row filter decides which rows the
             // tree consists of — not which rows match. Another tenant's row is
             // then neither a match nor context nor a child, and a node whose
             // parent belongs to one is an orphan. On the query's filter it
@@ -330,7 +330,7 @@ impl Source {
             .map_err(|error| error.to_string())
     }
 
-    /// The same two validations for a pivot (plan point 53).
+    /// The same two validations for a pivot.
     ///
     /// The mandatory row filter (E16) is added **before** the grouping sets are
     /// built, so it lands on every level — the grand total included. A filter

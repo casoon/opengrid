@@ -1,9 +1,9 @@
-//! `opengrid-export` — a query result as CSV or JSON (plan point 83, E33), and on
+//! `opengrid-export` — a query result as CSV or JSON, and on
 //! the server as XLSX (feature `xlsx`, issue #72).
 //!
 //! One implementation of the notation for every place that exports: the
-//! server streams through it (point 85), the browser calls it through the
-//! element module (point 84). It writes **pieces** — a header, then rows per
+//! server streams through it, the browser calls it through the
+//! element module. It writes **pieces** — a header, then rows per
 //! result — so a million rows never have to be one string.
 //!
 //! **Raw values, in the notation of the wire form** (E33): a decimal exact as

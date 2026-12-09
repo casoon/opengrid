@@ -13,16 +13,15 @@
 //!    `allowed_fields`: a forbidden column is indistinguishable from a typo.
 //! 4. **The mandatory row filter** is added (E16) and the result validated
 //!    against the full schema — this is what runs.
-//! 5. **Execution**, with the configured timeout, and the answer in the wire form
-//!    of point 23.
+//! 5. **Execution**, with the configured timeout, and the answer in the wire form.
 //!
 //! `POST /export/{source}` takes the same path through steps 1–4 (see
 //! `admit`) and then streams every row of the answer as a file — the
 //! `export` module.
 //!
 //! `GET /source/{source}` answers what a *planner* needs before it can ask
-//! anything: the client schema and the capabilities of the backend (plan point
-//! 28). It is the same token and the same narrowing — a column outside
+//! anything: the client schema and the capabilities of the backend. It is the same token and
+//! the same narrowing — a column outside
 //! `allowed_fields` is not in the answer, because it does not exist for this
 //! caller.
 //!
@@ -322,7 +321,7 @@ async fn query(
     )?;
 
     // A tree goes to a connector that answers trees as it is, and to any
-    // other through its tree path (plan point 122).
+    // other through its tree path.
     let tree = validated.tree.is_some();
     if tree {
         within_tree_bound(&state, &source, &validated).await?;
@@ -603,7 +602,7 @@ fn prepare_failed(error: PrepareError, reporter: &Reporter) -> Failure {
     .into()
 }
 
-/// `POST /pivot/{source}` — a whole pivot in one request (plan point 53).
+/// `POST /pivot/{source}` — a whole pivot in one request.
 ///
 /// The same door as `/query`: token, payload limit, the source from the path,
 /// validation against the client schema, then the mandatory row filter (E16) —

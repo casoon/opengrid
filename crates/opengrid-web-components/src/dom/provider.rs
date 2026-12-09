@@ -1,24 +1,22 @@
 //! The async data interface the custom elements consume.
 //!
-//! The plan pins the timing: the Worker arrives late (point 19), but the data
-//! interface is asynchronous **from the start**, so moving the engine off the
-//! main thread later only swaps the implementation. This module is
-//! that interface, one layer above the `DataSource` trait (plan point 09, E5):
-//! it speaks JSON in and JSON out, so it stays engine-agnostic.
+//! The data interface is asynchronous **throughout**, so moving the engine off
+//! the main thread only swaps the implementation. This module is that
+//! interface, one layer above the `DataSource` trait: it speaks JSON in and
+//! JSON out, so it stays engine-agnostic.
 //!
 //! `DataProvider` is the Promise-based contract the components use. The
-//! page-owned provider object is wrapped by `JsProvider` (point 14); whether it
-//! answers on the spot, from a Worker (point 19) or from a server, the
+//! page-owned provider object is wrapped by `JsProvider`; whether it
+//! answers on the spot, from a Worker or from a server, the
 //! signature is the same.
 //!
 //! A provider can be attached to a host element with `set_provider` and read
-//! back with `provider`; point 14 fills the element with the actual query.
+//! back with `provider`; the element runs its actual query through it.
 
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen::JsValue;
 
-/// The Promise-based provider the components consume (point 19 will implement it
-/// over a Worker).
+/// The Promise-based provider the components consume.
 #[cfg(target_arch = "wasm32")]
 pub trait DataProvider {
     /// Runs a query JSON and answers a promise that resolves with the result
@@ -26,7 +24,7 @@ pub trait DataProvider {
     ///
     /// `mode` is the element's `mode` attribute, or `""` when it has none. A
     /// provider that runs the whole query in one place ignores it; a provider
-    /// that splits the work between a source and the engine (plan point 28)
+    /// that splits the work between a source and the engine
     /// reads it, and that is the only reason it travels this far.
     fn execute(&self, query_json: &str, mode: &str) -> js_sys::Promise;
 
@@ -59,8 +57,8 @@ pub trait DataProvider {
 /// The page owns the engine: it hands the component a plain JS object whose
 /// `execute` answers a Promise (or a value, which is wrapped in a resolved
 /// Promise). This keeps `opengrid-web-components` engine-agnostic — the fixture
-/// wraps the local engine, point 19 wraps the Worker, and both look identical
-/// from here.
+/// wraps the local engine, a Worker provider wraps the Worker, and both look
+/// identical from here.
 #[cfg(target_arch = "wasm32")]
 pub struct JsProvider {
     object: JsValue,
@@ -85,7 +83,7 @@ impl DataProvider for JsProvider {
 
     /// The mode goes along as a second argument. A provider that does not take
     /// one simply ignores it — that is how JavaScript calls work, and it is why
-    /// the seam did not have to change shape for point 28.
+    /// the seam did not have to change shape for the `mode` attribute.
     fn execute(&self, query_json: &str, mode: &str) -> js_sys::Promise {
         self.call("execute", query_json, mode).unwrap_or_else(|| {
             js_sys::Promise::reject(&JsValue::from_str(
@@ -139,7 +137,7 @@ pub use host::{provider, set_provider};
 
 /// Per-host storage of the data provider.
 ///
-/// **On the host, not in a Rust table** (point 74). The provider is the
+/// **On the host, not in a Rust table**. The provider is the
 /// page's object, and a page's object may well reach the host — a closure over
 /// a component's ref is the everyday case. Held from WASM, that would be a
 /// cycle through a root the garbage collector cannot see through, and a grid

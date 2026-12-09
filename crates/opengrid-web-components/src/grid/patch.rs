@@ -27,7 +27,7 @@ use crate::texts::GridTexts;
 /// the focus. Every other slot gets its new `aria-rowindex`, `data-row`, text
 /// and `translateY` — no node is created or removed.
 ///
-/// `sorts` is the whole sort list in order (point 18): a column's `aria-sort`
+/// `sorts` is the whole sort list in order: a column's `aria-sort`
 /// reflects its key and, when more than one key is active, its 1-based position
 /// is shown in the header's `aria-hidden` index span.
 #[allow(clippy::too_many_arguments)]
@@ -73,7 +73,7 @@ pub fn patch_grid(
 
     // **The one place the role is decided** (F2): a grouped grid is a
     // `treegrid`, an ungrouped one a `grid`. Kept here, and nowhere else, so
-    // that the screen-reader run of point 71 can turn it back with one line if
+    // that the screen-reader run can turn it back with one line if
     // the switch at run time turns out to be louder than the lie it avoids.
     buffer.push(Patch::SetAttribute {
         node: nodes.table,
@@ -123,7 +123,7 @@ pub fn patch_grid(
     }
     patch_pager(buffer, &nodes.pager, paging, total_count, texts);
 
-    // The select-all header, in its three states (point 61).
+    // The select-all header, in its three states.
     if let Some(mark) = nodes.select_all_mark {
         let all = match picked {
             // By key the selection counts records, and "all" is every row
@@ -175,7 +175,7 @@ pub fn patch_grid(
 
     // The filter row follows the schema: which operators a column offers and what
     // kind of input it takes are decided by its type, which only exists once a
-    // result has arrived (point 51).
+    // result has arrived.
     for (col, column) in nodes.filter.columns.iter().enumerate() {
         let Some(field) = fields.get(col) else {
             continue;
@@ -308,7 +308,7 @@ pub fn patch_grid(
             name: "tabindex".to_owned(),
             value: tabindex_for(active == ActiveCell::Header { col }).to_owned(),
         });
-        // The aggregate a column shows in groups (point 63), drawn as a glyph
+        // The aggregate a column shows in groups, drawn as a glyph
         // next to the name — the cells themselves say the word.
         let aggregate = grouping.and_then(|grouping| {
             fields.get(col).and_then(|field| {
@@ -381,9 +381,9 @@ pub fn patch_grid(
                     });
                 }
                 // A group header is exactly what the focus stands on when it is
-                // toggled — the fourth time the pin of point 17 meets a feature
-                // (phase E (i)). Its own label and `aria-expanded` are rewritten;
-                // its position and identity are not, so the focus stays.
+                // toggled — the fourth time the pin meets a feature. Its own
+                // label and `aria-expanded` are rewritten; its position and
+                // identity are not, so the focus stays.
                 if let Some(grouping) = grouping
                     && let Some(
                         item @ (crate::grouping::Item::Group { .. }
@@ -410,7 +410,7 @@ pub fn patch_grid(
                     });
                     // The mark is decoration: the row already carries
                     // `aria-selected`, and a second voice per row would double
-                    // every announcement (point 61).
+                    // every announcement.
                     buffer.push(Patch::SetText {
                         node: mark,
                         text: check_glyph(if selected {
@@ -436,7 +436,7 @@ pub fn patch_grid(
                 });
                 // Under grouping a position is a group header or a data row, and
                 // the same pooled `<tr>` draws either — so scrolling still adds
-                // no node, grouped or not (point 17's promise, kept).
+                // no node, grouped or not (the virtualization's promise, kept).
                 let item = grouping.and_then(|grouping| grouping.item_at(row));
                 if let (
                     Some(grouping),
@@ -543,7 +543,7 @@ pub fn patch_grid(
                 }
                 // Selection is per **logical** row, so a recycled slot picks up
                 // the state of whatever row it now shows — that is what makes a
-                // selection survive scrolling (point 35). `data-selected` is the
+                // selection survive scrolling. `data-selected` is the
                 // styling hook; `aria-selected` is the announcement.
                 let selected = state.is_selected(row);
                 selection_attributes(buffer, row_nodes.row, selected, offered);
@@ -556,7 +556,7 @@ pub fn patch_grid(
                     });
                     // The mark is decoration: the row already carries
                     // `aria-selected`, and a second voice per row would double
-                    // every announcement (point 61).
+                    // every announcement.
                     buffer.push(Patch::SetText {
                         node: mark,
                         text: check_glyph(if selected {
@@ -571,7 +571,7 @@ pub fn patch_grid(
                 let kind = state.row_kind(row);
                 patch_added_row(buffer, row_nodes, state, kind, texts);
                 // An added row waits for the page; its cells are marked the way
-                // an edit nobody saved is (point 37).
+                // an edit nobody saved is.
                 let waiting = matches!(kind, RowKind::Added(place)
                     if state.added().rows()[place].state != opengrid_grid::RowState::Saved);
                 for (col, cell) in row_nodes.cells.iter().enumerate() {
@@ -599,7 +599,7 @@ pub fn patch_grid(
                     });
                     // A cell the reader changed but nobody saved is marked —
                     // the grid shows what was typed and does not pretend it is
-                    // stored (point 37).
+                    // stored.
                     if state.is_changed(reference) || waiting {
                         buffer.push(Patch::SetAttribute {
                             node: *cell,
@@ -709,7 +709,7 @@ pub fn patch_grid(
                     if state.editing() == Some(reference) {
                         continue;
                     }
-                    // Display only (point 42): the value behind it is what the
+                    // Display only: the value behind it is what the
                     // filter and the sort keep working on.
                     let text = state
                         .cell(reference)
@@ -814,8 +814,8 @@ pub fn selection_ranges(rows: &[u64]) -> Vec<(u64, u64)> {
 ///
 /// **"All" means all matching rows, not the loaded page.** The grid holds one
 /// window at a time; a header that said "all" about what happens to be on
-/// screen would be a different promise from `Ctrl`+`A`, which has selected
-/// every matching row since point 35.
+/// screen would be a different promise from `Ctrl`+`A`, which selects every
+/// matching row.
 pub fn select_all_state(selected: usize, total_count: u64) -> CheckState {
     if total_count == 0 || selected == 0 {
         CheckState::Off
@@ -962,7 +962,7 @@ pub(super) fn sort_position(sorts: &[(String, &str)], name: &str) -> Option<usiz
     sorts.iter().position(|(field, _)| field == name)
 }
 
-/// The visible glyph for a sort direction (point 49), empty for an unknown one.
+/// The visible glyph for a sort direction, empty for an unknown one.
 pub(super) fn direction_glyph(direction: &str) -> &'static str {
     match direction {
         "asc" => ASCENDING_GLYPH,
@@ -985,7 +985,7 @@ pub(super) fn tabindex_for(is_active: bool) -> &'static str {
     if is_active { "0" } else { "-1" }
 }
 
-/// Marks `node` as being written in the texts' language (point 48).
+/// Marks `node` as being written in the texts' language.
 ///
 /// Only the elements that carry the component's **own** texts get it — the
 /// filter row, the status line, the pager and the column disclosure's toggle.
@@ -999,9 +999,9 @@ pub(super) fn tabindex_for(is_active: bool) -> &'static str {
 ///
 /// * `part="columns"`, the disclosure, holds one checkbox per column and every
 ///   label there is a **column name**.
-/// * `part="filter"`, the filter row, *contains* that disclosure (point 37 moved
-///   it there so the list would stop taking height), so its `lang` reached the
-///   column names too.
+/// * `part="filter"`, the filter row, *contains* that disclosure (it sits there
+///   so the list does not take height), so its `lang` reached the column names
+///   too.
 ///
 /// So neither container is tagged. The language sits on the nodes whose whole
 /// subtree is ours: the disclosure's toggle button, each operator `select` (its
@@ -1013,7 +1013,7 @@ pub(super) fn tabindex_for(is_active: bool) -> &'static str {
 /// value controls: `operatorLabel`/`valueLabel` splice a column name into one of
 /// our words (`"{column} Operator"`), so the attribute is mixed by construction.
 /// Whether that is audible is a question for a real screen reader — it is in the
-/// point 55 protocol (S11), not decided here.
+/// screen-reader protocol (S11), not decided here.
 pub(super) fn set_lang(buffer: &mut PatchBuffer, node: NodeId, texts: &GridTexts) {
     if texts.lang.trim().is_empty() {
         return;

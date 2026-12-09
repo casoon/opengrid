@@ -1,17 +1,16 @@
-//! `<opengrid-table>` — the registered element (points 13/14, browser only).
+//! `<opengrid-table>` — the registered element (browser only).
 //!
 //! The lifecycle is the one from [`crate::dom::element`]: on connect it
 //! attaches an **open** shadow root, renders the empty table skeleton as one
-//! patch list and mirrors the host `label` to the table's `aria-label` (E8/R6).
+//! patch list and mirrors the host `label` to the table's `aria-label` (E8).
 //! `attributeChangedCallback` keeps the caption and the ARIA label in sync when
 //! the host label changes.
 //!
-//! Point 14 adds the data path. The host attributes `datasource` and `columns`
-//! build the query (`docs/protocol.md`), a
-//! provider attached with the exported [`set_provider`] executes it, and the
-//! result is rendered as one patch list. Header `<button>`s sort the single
-//! column asc → desc → none and re-run the query; `aria-sort` lives on the
-//! `<th>`.
+//! The data path: the host attributes `datasource` and `columns` build the
+//! query (`docs/protocol.md`), a provider attached with the exported
+//! [`set_provider`] executes it, and the result is rendered as one patch list.
+//! Header `<button>`s sort the single column asc → desc → none and re-run the
+//! query; `aria-sort` lives on the `<th>`.
 //!
 //! The engine itself is never named here: only
 //! [`crate::dom::provider`]'s JSON-in/JSON-out Promise is.
@@ -61,7 +60,7 @@ pub fn register() -> Result<(), JsValue> {
     Ok(())
 }
 
-/// Attaches a data provider to a host element (points 14/16).
+/// Attaches a data provider to a host element.
 ///
 /// `provider` is a JS object with an `execute(queryJson)` method that answers a
 /// Promise (or a value). Exported as `set_provider` from the components module,
@@ -87,7 +86,7 @@ pub fn set_provider(host: &HtmlElement, provider: JsValue) {
     }
 }
 
-/// Sets the per-column display formats (plan point 42).
+/// Sets the per-column display formats.
 ///
 /// `formats` is a plain JS object keyed by column name. A value is either a
 /// **function** `(text, value) => string` — `text` is what the component would
@@ -114,7 +113,7 @@ pub fn set_formats(host: &HtmlElement, formats: JsValue) {
     }
 }
 
-/// Sets the choices a column's editor offers (plan point 37).
+/// Sets the choices a column's editor offers.
 ///
 /// `choices` is a plain JS object keyed by column name, each value a list of
 /// strings, numbers or `{ value, label }` pairs. A column with choices gets a
@@ -228,7 +227,7 @@ pub fn set_row_state(host: &HtmlElement, provisional_key: &str, state: &str, det
     crate::grid_element::write_row_state(host, provisional_key, state, &detail);
 }
 
-/// Sets how each column is presented (plan point 60).
+/// Sets how each column is presented.
 ///
 /// ```js
 /// loader.module.set_columns(host, {
@@ -272,7 +271,7 @@ pub fn set_columns(host: &HtmlElement, columns: JsValue) {
     }
 }
 
-/// Reads the whole view as a plain JS object (plan point 59).
+/// Reads the whole view as a plain JS object.
 ///
 /// Sort, filters, column layout and density — everything the reader chose about
 /// what is shown and how. **Not the selection**: it names positions, the grid
@@ -298,7 +297,7 @@ pub fn get_view(host: &HtmlElement) -> JsValue {
     }
 }
 
-/// The query of the current view, without a window (plan point 82).
+/// The query of the current view, without a window.
 ///
 /// Exactly what the grid asks its provider for — the filter row, the facets and
 /// the free-text search and-ed together, the sort, the shown columns in their
@@ -376,7 +375,7 @@ pub fn get_pivot(host: &HtmlElement, options: JsValue) -> Result<JsValue, JsErro
     crate::pivot_element::read_pivot(host, &options)
 }
 
-/// Applies a whole view at once (plan point 59).
+/// Applies a whole view at once.
 ///
 /// **One query, not one per field.** Restoring a view field by field would flash
 /// through five intermediate results and announce each of them; the reader would
@@ -384,7 +383,7 @@ pub fn get_pivot(host: &HtmlElement, options: JsValue) -> Result<JsValue, JsErro
 ///
 /// A view that names a column this grid does not have is reported in the status
 /// line and **not** applied in part — a grid that looks restored and is not is
-/// the worse failure (point 56 §Das Modell §2).
+/// the worse failure.
 ///
 /// A pivot takes `{ rows, columns, values }` and writes them to its attributes
 /// at once (issue #106).
@@ -453,7 +452,7 @@ pub fn set_values(host: &HtmlElement, values: JsValue) {
     }
 }
 
-/// Overrides the texts a component writes itself (point 48).
+/// Overrides the texts a component writes itself.
 ///
 /// `texts` is a plain JS object with any subset of the keys `lang`, `loading`,
 /// `matchesOne`, `matchesOther`, `empty`, `error`, `errorUnknown`,
@@ -537,7 +536,7 @@ fn on_source_replaced(event: Event) {
 
 /// Nothing to tear down: the root and its listener die with the host, and what
 /// the table keeps in Rust goes once the host is collected
-/// (`crate::dom::host`, point 74).
+/// (`crate::dom::host`).
 fn on_disconnected(_host: HtmlElement) {}
 
 /// Re-mirrors `label`, re-runs the query when the data attributes change.
@@ -605,8 +604,8 @@ fn run_query(
         sort.as_ref()
             .map(|(field, direction)| (field.as_str(), *direction)),
     );
-    // The table has no `mode`: it is the simple element, and point 28's split
-    // belongs to the grid.
+    // The table has no `mode`: it is the simple element, and the split of where
+    // a query runs belongs to the grid.
     let promise = provider.execute(&query, "");
     let request = next_request(host);
 
@@ -668,9 +667,9 @@ fn render_data(
 ///
 /// Table mode has no status area: it renders a result, not an interactive grid,
 /// so a failure replaces it with an alert. The grid takes the other path — its
-/// status line (point 41) reports the failure without destroying the table the
+/// status line reports the failure without destroying the table the
 /// user is navigating. `cause` is the untranslated diagnosis; the sentence
-/// around it comes from the component's texts (point 48).
+/// around it comes from the component's texts.
 fn render_error(host: &HtmlElement, cause: &str) {
     let Some(root) = host.shadow_root() else {
         return;
@@ -687,7 +686,7 @@ fn render_error(host: &HtmlElement, cause: &str) {
     apply(&root, document, &buffer);
 }
 
-/// Applies a whole patch list to the shadow root in one pass (risk R1).
+/// Applies a whole patch list to the shadow root in one pass.
 pub(crate) fn apply(root: &ShadowRoot, document: Document, buffer: &PatchBuffer) {
     let root_node: Node = root.clone().unchecked_into();
     let mut dom = Dom::new(WebRenderer::from_document(document), root_node);
@@ -791,7 +790,7 @@ fn focus_header(root: &ShadowRoot, column: &str) {
 /// from the worker message and the local engine throws a `JsError`, which is how
 /// the engine's `DataSourceError` text reaches the component at all. Reading
 /// `.message` is therefore the normal path — without it every backend failure
-/// collapsed into the generic fallback, and point 41 needs the cause. A rejected
+/// collapsed into the generic fallback, and the status line needs the cause. A rejected
 /// value that is neither a string nor carries a usable `message` falls back to a
 /// sentence rather than to `[object Object]`.
 /// What a provider's `execute` resolved to: the result JSON, or the binary

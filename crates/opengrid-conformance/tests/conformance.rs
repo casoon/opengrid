@@ -1,11 +1,11 @@
 //! Runs the conformance suite over the fixture dataset.
 //!
-//! Point 05 has no engine yet, so this is **validation mode**: every case must
+//! This crate holds no engine, so this is **validation mode**: every case must
 //! load, its query must validate against the dataset schema, and its expected
-//! table must be readable against the query's output types. The two checks that
-//! would compare an engine's result against the expectation arrive with the
-//! engines in points 07, 08 and 26 — the comparison itself is already
-//! implemented and unit-tested in `opengrid_conformance::compare`.
+//! table must be readable against the query's output types. The checks that
+//! compare an engine's result against the expectation run with the engines
+//! (`opengrid-engine`, `opengrid-connector-postgres`) — the comparison itself
+//! is implemented and unit-tested in `opengrid_conformance::compare`.
 
 use std::path::PathBuf;
 
@@ -16,7 +16,7 @@ use opengrid_datasource::{DataSource, DataSourceCapabilities, DataSourceError, Q
 use opengrid_query::ValidatedQuery;
 use opengrid_types::Schema;
 
-/// The rules the specification lists in 02-query-modell.md §Semantik-Regeln.
+/// The semantics rules S1–S14 (`docs/guides/query-semantics.mdx`).
 const RULES: [&str; 14] = [
     "S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "S10", "S11", "S12", "S13", "S14",
 ];
@@ -35,7 +35,7 @@ fn every_case_validates_and_is_typed() {
 
     assert!(
         checked.len() >= 40,
-        "point 05 asks for at least 40 cases, found {}",
+        "the suite needs at least 40 cases, found {}",
         checked.len()
     );
 
@@ -72,7 +72,7 @@ fn dataset_matches_the_schema_and_carries_the_special_values() {
     let table = parse_csv(&text);
 
     // The file holds the **stored** columns; `ordered_year` and its two siblings
-    // are computed while reading it (plan point 54) and must not be in here.
+    // are computed while reading it and must not be in here.
     let stored = schema.stored();
     let header = &table[0];
     let expected: Vec<&str> = stored
@@ -96,7 +96,7 @@ fn dataset_matches_the_schema_and_carries_the_special_values() {
         );
     }
 
-    // "NULL in jeder Spalte" (point 05, step 2): every nullable column has one.
+    // A NULL in every column: each nullable column has one.
     for (column, field) in stored.fields().iter().enumerate() {
         if !field.nullable {
             continue;
@@ -120,7 +120,7 @@ fn dataset_matches_the_schema_and_carries_the_special_values() {
         rows.iter().map(|row| row[column].as_str()).collect()
     };
 
-    // The special values point 05 asks the dataset to contain.
+    // The special values the dataset has to contain.
     let note = values("note");
     for needle in ["", "\u{00e4}", "z", "Z", "\u{00e9}", "e\u{0301}"] {
         assert!(note.contains(&needle), "no row has note {needle:?}");
@@ -155,7 +155,7 @@ fn dataset_matches_the_schema_and_carries_the_special_values() {
 
 #[test]
 fn the_engine_docking_point_is_usable() {
-    /// A stand-in for the engines of points 07, 08 and 26.
+    /// A stand-in for the engines.
     ///
     /// It implements the **base** trait, the browser variant without `Send` — the
     /// server variant is generated from it (E5), and a local engine implements the

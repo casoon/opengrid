@@ -1,9 +1,9 @@
-//! The conformance suite over the **hybrid** path (plan point 28, step 7).
+//! The conformance suite over the **hybrid** path.
 //!
-//! Point 26 showed that a database answers the same thing as the engine. This
-//! shows the third way of answering: a source that cannot do everything, with
-//! the local engine finishing the rest — and the same 48 cases must still come
-//! out identical, whichever capability is missing.
+//! The PostgreSQL run shows that a database answers the same thing as the
+//! engine. This shows the third way of answering: a source that cannot do
+//! everything, with the local engine finishing the rest — and the same 48 cases
+//! must still come out identical, whichever capability is missing.
 //!
 //! The partial source is deliberately strict: it *refuses* an operation it does
 //! not declare. A planner that pushed too much would not get a wrong answer
@@ -275,7 +275,7 @@ fn the_count_belongs_to_the_final_result() {
     assert!(hybrid.total_count > hybrid.row_count() as u64);
 }
 
-/// The three explicit modes stay enforceable (plan point 28, step 5).
+/// The three explicit modes stay enforceable.
 #[test]
 fn the_explicit_modes_override_what_auto_would_do() {
     use opengrid_query::{Limits, Query};

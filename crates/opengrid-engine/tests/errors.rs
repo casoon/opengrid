@@ -21,7 +21,7 @@ fn json(bytes: &str) -> Result<Table, IngestError> {
     load_json(bytes.as_bytes(), &schema())
 }
 
-/// The closure of point 06: a broken record is reported with its line.
+/// The closure: a broken record is reported with its line.
 #[test]
 fn a_broken_value_reports_its_line() {
     let error = csv("id,note\n1,a\n2,b\n3,c\nnope,d\n").unwrap_err();
@@ -193,7 +193,7 @@ fn without_a_header_the_records_start_at_line_one() {
 
 /// An input without records is an empty *table*, not a missing one: the table
 /// carries the columns, so a query can still be answered against it (rule S11
-/// needs that — point 08).
+/// needs that).
 #[test]
 fn input_without_records_yields_an_empty_table() {
     for table in [

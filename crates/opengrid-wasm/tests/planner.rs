@@ -1,4 +1,4 @@
-//! The browser planner's API, driven on the host (plan point 28).
+//! The browser planner's API, driven on the host.
 //!
 //! `Planner` is what a page uses to split a query between a remote source and
 //! the engine in the tab. The loop is three steps — plan, send, finish — and it

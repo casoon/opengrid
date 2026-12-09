@@ -12,7 +12,7 @@
  * The fallback is intentionally the same empty skeleton the Rust element
  * renders; the Rust element replaces it once the table carries data.
  *
- * Point 19 adds the two providers. Both expose the same tiny shape the elements
+ * There are two providers. Both expose the same tiny shape the elements
  * consume (`load`, `execute`, `terminate`), so a page switches between the
  * Worker and the main thread without touching the grid:
  *

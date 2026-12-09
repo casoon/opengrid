@@ -1,8 +1,8 @@
-//! Point 07/08 closure: the **whole** conformance suite against the local engine,
-//! driven through the `DataSource` trait it implements (point 09).
+//! The **whole** conformance suite against the local engine, driven through the
+//! `DataSource` trait it implements.
 //!
-//! Since point 08 this runner skips nothing: grouping and aggregation are part of
-//! the engine, and the run counts what it answered against what the suite holds.
+//! This runner skips nothing: grouping and aggregation are part of the engine,
+//! and the run counts what it answered against what the suite holds.
 
 mod common;
 
@@ -22,8 +22,8 @@ fn cases_dir() -> PathBuf {
 
 /// The local engine as a [`DataSource`], over the dataset.
 ///
-/// Point 09 binds data and engine: the source holds the table and answers with
-/// the column-free result, so no adapter lives in the test any more.
+/// Data and engine meet in the source: it holds the table and answers with the
+/// column-free result, so no adapter lives in the test.
 fn source() -> LocalDataSource {
     LocalDataSource::new(common::csv_table())
 }

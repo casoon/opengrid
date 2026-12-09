@@ -1,15 +1,15 @@
 //! The local query executor: filter, grouping and aggregation, sort, paging and
 //! projection.
 //!
-//! Plan points 07 and 08, the pipeline of the local engine:
-//! filter → group/aggregate → sort → offset/limit → projection. Grouping and
-//! aggregation live in the `aggregate` module.
+//! The pipeline of the local engine: filter → group/aggregate → sort →
+//! offset/limit → projection. Grouping and aggregation live in the `aggregate`
+//! module.
 //!
 //! Two field namespaces meet here, and the contract is explicit about which is
 //! which: `filter` names *input* columns, `sort` names *output* columns. For a
 //! query without grouping the output columns are the selected input columns, so
 //! both resolve in the same batch. The projection therefore runs *before* the
-//! sort (point 44): it only
+//! sort: it only
 //! picks column references, and the sort then copies the page of the columns
 //! the query returns rather than every row of every input column. The result is
 //! the one the documented order describes.
@@ -30,8 +30,8 @@ use opengrid_types::{DataType, Schema};
 /// What the executor returns.
 ///
 /// The shape is what the grid needs (`total_count` drives `aria-rowcount` and
-/// "showing 1–50 of 312") and what the wire protocol of point 23 carries, so
-/// the server of point 24 can answer with the same type.
+/// "showing 1–50 of 312") and what the wire protocol carries, so
+/// the server can answer with the same type.
 #[derive(Clone, Debug)]
 pub struct QueryResult {
     /// The result rows, in the columns of the query's output schema.
@@ -154,7 +154,7 @@ pub fn execute(table: &Table, query: &ValidatedQuery) -> Result<QueryResult, Exe
 /// Keeps the output columns, in the order the query declares them.
 ///
 /// The order comes from the validated query's `output_schema`, not from
-/// `select`: with aggregation (point 08) `select` no longer lists every output
+/// `select`: with aggregation `select` no longer lists every output
 /// column, and the schema is the authority both sides already agreed on.
 fn project(table: &Table, output: &Schema) -> Result<Table, ExecuteError> {
     for field in output.fields() {

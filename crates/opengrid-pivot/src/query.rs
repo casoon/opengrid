@@ -205,7 +205,7 @@ impl ToJson for PivotQuery {
     }
 }
 
-/// The bounds a pivot must stay inside (plan point 30).
+/// The bounds a pivot must stay inside.
 ///
 /// Exceeding one is an **error**, never a shortened answer: a pivot missing
 /// columns shows totals that do not add up, and nobody can see that it is

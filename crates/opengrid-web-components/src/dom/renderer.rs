@@ -6,9 +6,9 @@
 //! host with a recording renderer, while the browser uses
 //! `WebRenderer` over `web-sys`.
 //!
-//! [`Dom`] owns the renderer plus the mapping from [`NodeId`] to real nodes and
-//! applies a whole [`PatchBuffer`] in one call — the single WASM↔DOM crossing per
-//! frame (risk R1).
+//! [`Dom`] owns the renderer plus the mapping from [`NodeId`] to real nodes
+//! and applies a whole [`PatchBuffer`] in one call — the single WASM↔DOM
+//! crossing per frame.
 
 use std::collections::HashMap;
 

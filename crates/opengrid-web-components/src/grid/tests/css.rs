@@ -6,7 +6,7 @@ use super::support::*;
 /// A control that takes its text colour from the theme takes its background
 /// from it too. Otherwise the background is the system's `ButtonFace` or
 /// `Field`, which follows the page's `color-scheme` and not the theme: the
-/// light ink of a dark theme on a mid-grey button read at 4.34:1 (point 69).
+/// light ink of a dark theme on a mid-grey button read at 4.34:1.
 #[test]
 fn a_themed_control_colour_comes_with_its_background() {
     let styles = grid_css();
@@ -92,7 +92,7 @@ fn the_stylesheet_declares_every_custom_property() {
     assert!(styles.contains("prefers-reduced-motion: reduce"));
 }
 
-/// The unfolding of a truncated value (point 47) is three rules that only
+/// The unfolding of a truncated value is three rules that only
 /// work together: wrapping, breaking a word without spaces, and a raised,
 /// opaque row to grow over the ones below.
 #[test]

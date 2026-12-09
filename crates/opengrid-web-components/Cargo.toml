@@ -14,7 +14,7 @@ workspace = true
 # test harness and for reuse by later components.
 crate-type = ["cdylib", "rlib"]
 
-# Which elements this module carries (plan point 40).
+# Which elements this module carries.
 #
 # `<opengrid-table>` is always in: it is the base element and costs almost
 # nothing. `grid` and `pivot` are separable, and the default builds both — a
@@ -29,9 +29,9 @@ pivot = ["dep:opengrid-grid", "dep:opengrid-query"]
 [dependencies]
 opengrid-datasource = { path = "../opengrid-datasource" }
 opengrid-types = { path = "../opengrid-types" }
-# Grid mode (point 16) drives the portable `GridState` of point 15.
+# Grid mode drives the portable `GridState`.
 opengrid-grid = { path = "../opengrid-grid", optional = true }
-# Point 18 builds the filter `FilterExpr` of the query AST.
+# The grid builds the filter `FilterExpr` of the query AST.
 opengrid-query = { path = "../opengrid-query", optional = true }
 # Query/result JSON of the table model, views and texts — the one codec of
 # browser and server (issue #41); portable, so the model is host-testable.
@@ -44,12 +44,12 @@ opengrid-columns = { path = "../opengrid-columns" }
 # host-testable.
 opengrid-pivot = { path = "../opengrid-pivot" }
 
-# Pinned to the CLI that builds the modules (E4/R7).
+# Pinned to the CLI that builds the modules (E4).
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 wasm-bindgen = "=0.2.126"
 wasm-bindgen-futures = "0.4"
 js-sys = "0.3"
-# CSV and JSON of a result for an export (point 83): one notation for the
+# CSV and JSON of a result for an export: one notation for the
 # browser and the server.
 opengrid-export = { path = "../opengrid-export" }
 web-sys = { version = "0.3", features = [
@@ -60,7 +60,7 @@ web-sys = { version = "0.3", features = [
     "CssStyleSheet",
     "CssStyleDeclaration",
     "CustomElementRegistry",
-    # The event seam of point 35.
+    # The event seam.
     "CustomEvent",
     "CustomEventInit",
     "DataTransfer",

@@ -78,7 +78,7 @@ pub(super) fn set(host: &HtmlElement, filter: Option<FilterExpr>) {
     }
     let before = std::mem::replace(&mut runtime.borrow_mut().query.nested, filter.clone());
     apply_facets(host);
-    // After the query, so the sentence rides with its result only (phase E (j)).
+    // After the query, so the sentence rides with its result only.
     let texts = texts(host);
     let said = match (&filter, &before) {
         (Some(filter), _) => texts.filter_applied(&words(host, filter)),

@@ -1,8 +1,8 @@
-//! `opengrid-server` — the data gateway, as a library (plan point 24, issue #45,
+//! `opengrid-server` — the data gateway, as a library (issue #45,
 //! E36).
 //!
 //! Browser → HTTPS → this server → a data source. It accepts **only** the query
-//! AST of `opengrid-query`, never SQL, and answers in the wire form of point 23
+//! AST of `opengrid-query`, never SQL, and answers in the wire form
 //! or the binary form of E35.
 //!
 //! **It knows no database.** The application builds it with [`Server::builder`]
@@ -10,7 +10,7 @@
 //! Configuration is code: there is no configuration file and no binary here;
 //! `examples/server` shows a program around it.
 //!
-//! Two promises the endpoint keeps, decided in point 22 (E15, E16):
+//! Two promises the endpoint keeps (E15, E16):
 //!
 //! * **A bearer token** guards every request, compared in constant time. The
 //!   token carries a context.

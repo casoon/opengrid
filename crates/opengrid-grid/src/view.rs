@@ -3,8 +3,7 @@
 //! These are deliberately **logical**, not DOM coordinates: a [`CellRef`] names a
 //! row of the whole result (not of the loaded page) so focus survives scrolling,
 //! and a [`Window`] names a slice of logical rows. Mapping them onto recycled DOM
-//! rows and the 1-based, header-counting `aria-rowindex` is the renderer's job
-//! (points 16/17).
+//! rows and the 1-based, header-counting `aria-rowindex` is the renderer's job.
 
 /// A logical cell.
 ///
@@ -28,9 +27,9 @@ impl CellRef {
 
 /// The virtual window: the slice of logical rows the grid renders.
 ///
-/// Point 15 only tracks it as state; recycling DOM rows from it is point 17. The
-/// window is not clamped to `total_count` — while a page is being reloaded the
-/// two can disagree, and the state must not invent rows that do not exist.
+/// The state only tracks it; recycling DOM rows from it is the renderer's job.
+/// The window is not clamped to `total_count` — while a page is being reloaded
+/// the two can disagree, and the state must not invent rows that do not exist.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Window {
     /// First logical row of the window.

@@ -6,26 +6,23 @@
 //! `<table role="grid">` whose cells are focusable and whose header cells toggle
 //! the sort. Everything in this module is portable data — the query JSON is
 //! built from the host attributes, the engine's result JSON is parsed into the
-//! [`GridState`] of point 15, a key is mapped onto the next focused cell, the
+//! [`GridState`], a key is mapped onto the next focused cell, the
 //! virtual window is derived from a scroll offset, and the markup is computed as
 //! [`Patch`]es. The same functions run on the host in unit tests and in the
 //! browser through the renderer.
 //!
-//! # Display schema (Phase B)
+//! # Display schema
 //!
-//! The provider result JSON carries only column names, not types: the typed
-//! schema wire form is point 23. The grid therefore builds a **display schema**
-//! whose fields are all [`DataType::Utf8`] from the result's column names, purely
-//! for view bookkeeping (column order, count, header text). This is deliberate
-//! and temporary — point 23 replaces it with the real types, at which point the
-//! values can be formatted per type. Until then every value travels as its
-//! display text (the wire notation of E13, decimals already strings).
+//! Before a result has typed a column, the grid knows only its name. It
+//! therefore builds a **display schema** whose fields are all
+//! [`DataType::Utf8`] from the column names, purely for view bookkeeping
+//! (column order, count, header text). The result schema replaces it with the
+//! real types, and the values arrive typed.
 //!
-//! # Virtualization (point 17)
+//! # Virtualization
 //!
 //! At 100 000 logical rows the grid keeps a **fixed pool** of DOM rows and
-//! recycles them while scrolling; no new nodes appear per scroll step
-//! (risk R2).
+//! recycles them while scrolling; no new nodes appear per scroll step.
 //!
 //! * The **row pool** is [`DEFAULT_POOL_SIZE`] rows by default (the host
 //!   `window-size` overrides it), each row a `<tr>` with one `<td>` per column.
@@ -55,7 +52,7 @@
 //!   row outside the window is left untouched and stays rendered (its content may
 //!   be stale, which is invisible while it is scrolled out of view).
 //!
-//! # Counting rules (09)
+//! # Counting rules
 //!
 //! `aria-rowcount` is `total_count + 1` because the header row counts;
 //! `aria-colcount` is the number of columns. Every row carries `aria-rowindex`,
@@ -78,7 +75,7 @@
 //! no header row. The DOM glue focuses the matching node and scrolls it into
 //! view.
 //!
-//! # Status area (point 41)
+//! # Status area
 //!
 //! One line between the filter row and the viewport shows what the grid is
 //! doing — loading, the result count, "no matches" or the reason a query
@@ -88,7 +85,7 @@
 //! from the portable [`status_text`]; the [`GridStatus`] behind it is state, not
 //! a renderer flag.
 //!
-//! # Theming (point 20)
+//! # Theming
 //!
 //! The shadow stylesheet is the grid's whole appearance, and a page reshapes it
 //! from outside in two ways (decision E8): the custom properties declared on
@@ -115,7 +112,7 @@
 //!   trees an important declaration from the **inner** tree beats the outer
 //!   page, so the guarantee survives a theme that animates `::part(row)`.
 //!
-//! # Truncated values (point 47)
+//! # Truncated values
 //!
 //! A cell is one line with an ellipsis, because the virtualization needs a fixed
 //! row height. The full value is nevertheless in the DOM — only CSS shortens it,
@@ -182,7 +179,7 @@ pub const DATASOURCE_ATTRIBUTE: &str = "datasource";
 /// The host attribute listing the selected fields, comma-separated.
 pub const COLUMNS_ATTRIBUTE: &str = "columns";
 
-/// The host attribute choosing where the query runs (plan point 28).
+/// The host attribute choosing where the query runs.
 ///
 /// `local`, `remote`, `hybrid` or `auto`. The element does not interpret it —
 /// it hands it to the provider, which is the only thing that knows whether
@@ -190,8 +187,7 @@ pub const COLUMNS_ATTRIBUTE: &str = "columns";
 /// default.
 pub const MODE_ATTRIBUTE: &str = "mode";
 
-/// The host attribute that switches the grid from scrolling to **paging**
-/// (plan point 38).
+/// The host attribute that switches the grid from scrolling to **paging**.
 ///
 /// With it the grid shows exactly one page and offers controls; without it it
 /// virtualizes as before. The two are exclusive: a window inside a window would
@@ -200,9 +196,8 @@ pub const PAGE_SIZE_ATTRIBUTE: &str = "page-size";
 
 /// The host attribute for the recycled row pool (the query's `limit`).
 ///
-/// Point 16 paged with this attribute; point 17 reinterprets it as the
-/// **window/pool size** — how many rows are rendered and fetched at once while
-/// scrolling. Review renamed the attribute from its old paging name to
+/// It is the **window/pool size** — how many rows are rendered and fetched at
+/// once while scrolling. Review renamed the attribute from its old paging name to
 /// `window-size` to match that meaning.
 pub const WINDOW_SIZE_ATTRIBUTE: &str = "window-size";
 
@@ -253,7 +248,7 @@ pub const FILTER_HEIGHT: u64 = 40;
 /// The CSS custom property overriding [`FILTER_HEIGHT`].
 pub const FILTER_HEIGHT_PROPERTY: &str = "--og-filter-height";
 
-/// The pixel height of the status line (`part="status"`, point 41).
+/// The pixel height of the status line (`part="status"`).
 ///
 /// A **minimum**, not a fixed height: one line of status text is exactly this
 /// tall, which keeps the viewport below it — and with it the `PageUp`/`PageDown`
@@ -265,7 +260,7 @@ pub const STATUS_HEIGHT: u64 = 24;
 /// The CSS custom property overriding [`STATUS_HEIGHT`].
 pub const STATUS_HEIGHT_PROPERTY: &str = "--og-status-height";
 
-/// The CSS custom property for the header row's height (point 20).
+/// The CSS custom property for the header row's height.
 ///
 /// Defaults to [`ROW_HEIGHT_PROPERTY`] so a grid looks even out of the box. The
 /// header is sticky inside the viewport and sits outside the `<tbody>` sizer, so
@@ -273,11 +268,11 @@ pub const STATUS_HEIGHT_PROPERTY: &str = "--og-status-height";
 /// which the element has to resolve in Rust.
 pub const HEADER_HEIGHT_PROPERTY: &str = "--og-header-height";
 
-/// The CSS custom property for the width of the focus ring (point 20).
+/// The CSS custom property for the width of the focus ring.
 pub const FOCUS_WIDTH_PROPERTY: &str = "--og-focus-width";
 
 // ---------------------------------------------------------------------------
-// The appearance tokens (point 57)
+// The appearance tokens
 // ---------------------------------------------------------------------------
 //
 // Eleven properties a page sets, five the stylesheet computes from them. The
@@ -299,21 +294,21 @@ pub const FOCUS_WIDTH_PROPERTY: &str = "--og-focus-width";
 // * `--og-canvas` is the page's own background. The grid is the card that sits
 //   on it and uses [`SURFACE_PROPERTY`].
 // * `--og-font-mono` has nothing to apply to until a column can ask for it
-//   (point 60, `mono: true`). It arrives with the thing that uses it.
+//   (`mono: true`). It arrives with the thing that uses it.
 //
 // Three more of the prototype's tokens wait for their feature for the same
 // reason: `--og-on-accent` and `--og-accent-soft` until something is drawn *on*
-// the accent (points 61 and 65), `--og-faint` until a cell has a placeholder to
-// draw faintly (point 60).
+// the accent, `--og-faint` until a cell has a placeholder to
+// draw faintly.
 
 /// The font family of everything the grid draws. Defaults to `inherit`.
 pub const FONT_PROPERTY: &str = "--og-font";
 
-/// The face of a column a page marked `mono` (point 60) — values that line up
+/// The face of a column a page marked `mono` — values that line up
 /// character by character, such as ids and codes.
 pub const FONT_MONO_PROPERTY: &str = "--og-font-mono";
 
-/// The font size of everything the grid draws. Density drives it (point 58).
+/// The font size of everything the grid draws. Density drives it.
 pub const FONT_SIZE_PROPERTY: &str = "--og-font-size";
 
 /// The grid's own surface: rows, the body of the card.
@@ -328,8 +323,7 @@ pub const INK_PROPERTY: &str = "--og-ink";
 /// The colour of text that is there but not the point.
 pub const INK_MUTED_PROPERTY: &str = "--og-ink-muted";
 
-/// Text drawn **on** the accent — the tick of a checked selection box
-/// (point 61).
+/// Text drawn **on** the accent — the tick of a checked selection box.
 pub const ON_ACCENT_PROPERTY: &str = "--og-on-accent";
 
 /// The rules between rows and cells.
@@ -345,24 +339,24 @@ pub const ACCENT_PROPERTY: &str = "--og-accent";
 /// The corner radius of the grid's boxes.
 pub const RADIUS_PROPERTY: &str = "--og-radius";
 
-/// The horizontal padding inside a cell. Density drives it (point 58).
+/// The horizontal padding inside a cell. Density drives it.
 pub const PAD_PROPERTY: &str = "--og-pad";
 
 // ---------------------------------------------------------------------------
-// Density (point 58)
+// Density
 // ---------------------------------------------------------------------------
 
 /// The attribute that picks a density.
 pub const DENSITY_ATTRIBUTE: &str = "density";
 
-/// The columns a grid groups by, outermost first (point 62).
+/// The columns a grid groups by, outermost first.
 ///
 /// At most three. Setting it turns the `grid` into a `treegrid` for as long as it
 /// is set (F2, 2026-09-23): an expandable hierarchy is what `treegrid` exists
 /// for, and a `grid` with buttons in it would describe the structure worse.
 pub const GROUP_BY_ATTRIBUTE: &str = "group-by";
 
-/// The parent field of a tree (plan point 123, E38): `tree="parent_id"` shows
+/// The parent field of a tree: `tree="parent_id"` shows
 /// the rows as a tree, a level at a time.
 pub const TREE_ATTRIBUTE: &str = "tree";
 
@@ -378,7 +372,7 @@ pub const ROW_KEY_ATTRIBUTE: &str = "row-key";
 /// part `row-muted`. Presentation only: the row stays selectable and editable.
 pub const ROW_MUTED_ATTRIBUTE: &str = "row-muted";
 
-/// The boolean attribute that puts a toolbar above the grid (point 65): the
+/// The boolean attribute that puts a toolbar above the grid: the
 /// active filters as chips, a switch for the filter row, the column list and
 /// the density.
 ///
@@ -397,7 +391,7 @@ pub const TOOLBAR_SLOT: &str = "toolbar-end";
 /// (issue #525): one breakpoint for what a narrow grid is.
 pub const NARROW_TOOLBAR: u32 = 560;
 
-/// The boolean attribute that puts a search field above the grid (point 67):
+/// The boolean attribute that puts a search field above the grid:
 /// free text, or a filter written out (`country = DE and amount ≥ 10`).
 pub const SEARCH_ATTRIBUTE: &str = "search";
 /// The parts of the paste preview, which the element builds when a block is
@@ -439,7 +433,7 @@ pub const FILTER_MIN_CHARS_ATTRIBUTE: &str = "filter-min-chars";
 /// leads over it.
 pub const FILTER_CASE_SENSITIVE_ATTRIBUTE: &str = "filter-case-sensitive";
 
-/// The boolean attribute that shows the facet sidebar (point 66).
+/// The boolean attribute that shows the facet sidebar.
 ///
 /// The facets themselves are what a page configured with `set_columns`
 /// (`facet: "list" | "pills" | "range" | "period"`) — there is no facet per
@@ -447,7 +441,7 @@ pub const FILTER_CASE_SENSITIVE_ATTRIBUTE: &str = "filter-case-sensitive";
 /// over the ids would be a control nobody asked for.
 pub const FACETS_ATTRIBUTE: &str = "facets";
 
-/// The boolean attribute that gives every column header a menu (point 64).
+/// The boolean attribute that gives every column header a menu.
 ///
 /// Opt-in like the selection column: a grid that is read rather than worked
 /// with has no use for a menu in every header.
@@ -461,11 +455,11 @@ pub const COLUMN_MENU_ATTRIBUTE: &str = "column-menu";
 /// still opens the builder: what a reader can see, a reader can edit.
 pub const FILTER_BUILDER_ATTRIBUTE: &str = "filter-builder";
 
-/// The boolean attribute that shows the selection column (point 61).
+/// The boolean attribute that shows the selection column.
 ///
-/// **Opt-in, like every other piece of chrome in this phase** (`filter-row`,
-/// `facets`, `column-menu`). Selecting rows has worked from the keyboard since
-/// point 35 whether or not this is set; what the attribute adds is the column
+/// **Opt-in, like every other piece of chrome** (`filter-row`, `facets`,
+/// `column-menu`). Selecting rows works from the keyboard whether or not this
+/// is set; what the attribute adds is the column
 /// that *shows* it and the pointer path to it. A grid that is read rather than
 /// worked with should not pay for a column in its `aria-colcount`, and a reader
 /// should not be told there is a control where there is nothing to do.
@@ -496,7 +490,7 @@ pub const DENSITIES: &[(&str, u64, u64, &str)] = &[
 ];
 
 /// Computed: the accent as a background behind accented text — a pressed
-/// toolbar switch, a filter chip (point 65).
+/// toolbar switch, a filter chip.
 pub const ACCENT_SOFT_PROPERTY: &str = "--og-accent-soft";
 
 /// Computed: the accent as readable text on the surface.

@@ -518,7 +518,7 @@ pub const VIEW_ATTRIBUTES: [(&str, bool); 6] = [
 /// **The attributes are the view.** `rows`, `columns` and `values` say it on
 /// the element, so the view is read from them and written to them — there is
 /// no second copy to fall out of step. `sort`, `collapsed` and `filters` join
-/// it later (plan points 103, 104, 106).
+/// it later.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PivotView {
     pub rows: Vec<String>,
@@ -813,7 +813,7 @@ impl PivotModel {
     }
 }
 
-/// Reads the pivot wire form of point 53.
+/// Reads the pivot wire form.
 pub fn parse_result(json: &str) -> Result<PivotModel, String> {
     let body: Value = opengrid_json::from_str(json).map_err(|error| error.to_string())?;
 

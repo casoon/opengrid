@@ -110,8 +110,8 @@ pub async fn create_fixture_of(
     csv: &str,
 ) -> String {
     let table = table.to_owned();
-    // Only the **stored** columns become columns of the table. A derived one
-    // (plan point 54) is computed by PostgreSQL through the expression the
+    // Only the **stored** columns become columns of the table. A derived one is computed by
+    // PostgreSQL through the expression the
     // compiler writes — creating it here would prove nothing.
     let schema = &schema.stored();
     client

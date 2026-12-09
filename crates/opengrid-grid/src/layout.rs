@@ -1,4 +1,4 @@
-//! What the reader did to the columns: width, order, visibility (plan point 36).
+//! What the reader did to the columns: width, order, visibility.
 //!
 //! # Why this is not in `GridState`
 //!
@@ -375,7 +375,7 @@ impl ColumnLayout {
     }
 
     // ---------------------------------------------------------------------
-    // Reading and writing the layout as a whole (point 59)
+    // Reading and writing the layout as a whole
     // ---------------------------------------------------------------------
     //
     // A view is the reader's layout plus the rest of what they chose, so the

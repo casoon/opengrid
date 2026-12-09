@@ -7,7 +7,7 @@ use crate::DataType;
 /// `^[A-Za-z_][A-Za-z0-9_]{0,62}$` (63 characters max).
 ///
 /// The same rule governs field names, data source ids and — later — SQL
-/// identifiers (point 03).
+/// identifiers.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct InvalidIdentifier(pub String);
 
@@ -23,7 +23,7 @@ impl fmt::Display for InvalidIdentifier {
 
 impl Error for InvalidIdentifier {}
 
-/// A schema declares a derived column that cannot work (plan point 54).
+/// A schema declares a derived column that cannot work.
 ///
 /// Every one of these is a configuration mistake, caught where the schema is
 /// loaded — a gateway or a page that starts with a broken derivation would

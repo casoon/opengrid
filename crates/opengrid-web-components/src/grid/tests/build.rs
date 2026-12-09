@@ -55,7 +55,7 @@ fn the_skeleton_counts_rows_and_columns() {
     // The filter group, the column list, the status line and the pager —
     // both in the footer (issues #33, #75), below the rows in the DOM —
     // and the grid itself carry roles; the status line stays the single
-    // polite live region (point 41), and the three groups all sit outside
+    // polite live region, and the three groups all sit outside
     // `role="grid"` so the roving tabindex and the keyboard matrix are
     // untouched.
     assert_eq!(
@@ -64,7 +64,7 @@ fn the_skeleton_counts_rows_and_columns() {
     );
     assert_eq!(attributes("aria-live"), ["polite"]);
     // Three accessible names, and each names a different thing: the filter
-    // group, the selection column's header (point 61) and the grid itself.
+    // group, the selection column's header and the grid itself.
     // Asserted as a set, not by position — the order is where they happen
     // to be built, which is not a promise to anybody.
     // (The filter row adds an operator and a value name per column, so the
@@ -81,7 +81,7 @@ fn the_skeleton_counts_rows_and_columns() {
         attributes("aria-labelledby"),
         ["og-label-filter", "og-label-columns"]
     );
-    // Two columns, and no selection column: it is opt-in (point 61).
+    // Two columns, and no selection column: it is opt-in.
     assert_eq!(attributes("aria-colcount"), ["2"]);
     // Only the header row carries an index in the skeleton; the pool rows
     // get theirs from `patch_grid`.
@@ -106,7 +106,7 @@ fn the_skeleton_counts_rows_and_columns() {
     }
 }
 
-/// The exported parts are the theming contract (point 20): a page styles the
+/// The exported parts are the theming contract: a page styles the
 /// grid through them, so the skeleton must name every one of them.
 #[test]
 fn the_skeleton_exports_the_documented_parts() {

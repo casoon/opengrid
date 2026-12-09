@@ -26,7 +26,7 @@ opengrid-connector = { workspace = true }
 
 # Execution (decision E12). No decimal or date crate: every value travels as
 # text with the cast the compiler wrote, which is also what keeps an exact
-# decimal exact (point 26).
+# decimal exact.
 tokio-postgres = "0.7"
 deadpool-postgres = "0.14"
 # Already in the build through both; the lease spawns its cancel request

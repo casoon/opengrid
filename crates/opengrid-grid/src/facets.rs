@@ -1,11 +1,11 @@
-//! Facets (plan point 66): what a reader chose in the sidebar, as filters.
+//! Facets: what a reader chose in the sidebar, as filters.
 //!
 //! # The counting rule
 //!
 //! > A facet's counts are taken **without its own restriction**.
 //!
 //! Otherwise, after ticking "Alpha", every other customer counts 0 and the
-//! facet can only be undone, never used. This is the one rule of the point that
+//! facet can only be undone, never used. This is the one rule of facets that
 //! can be broken without anybody seeing it — so it lives here, in one function
 //! ([`effective`] with `except`), with a test that bites.
 //!
@@ -26,7 +26,7 @@ use opengrid_json::{Json as Value, Object as Map};
 use opengrid_query::{CmpOp, FilterExpr};
 use opengrid_types::{DataType, FieldName, Schema};
 
-/// How a column is offered as a facet (used by point 66).
+/// How a column is offered as a facet.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FacetKind {
     /// Checkboxes with counts.
@@ -290,7 +290,7 @@ mod tests {
 
     #[test]
     fn a_facet_counts_without_its_own_restriction() {
-        // The rule of the point: with "Alpha" ticked, the customer facet is
+        // The counting rule: with "Alpha" ticked, the customer facet is
         // counted under everything *but* that — or every other customer counts 0.
         let facets = vec![
             (

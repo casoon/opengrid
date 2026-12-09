@@ -1,10 +1,10 @@
-//! Per-column presentation (plan point 60): `set_columns`.
+//! Per-column presentation: `set_columns`.
 //!
 //! # The rule this module exists to enforce
 //!
 //! > The configuration **narrows**. It never widens.
 //!
-//! Three layers, and the order is also the right of way (point 56 §Das Modell):
+//! Three layers, and the order is also the right of way:
 //! the **schema** is the truth, the **configuration** narrows it, the reader's
 //! **view** is what they then chose. So a page may say "show `amount` right
 //! aligned, 150 pixels wide, summed in groups" — and may not say "sum this text
@@ -100,7 +100,7 @@ pub fn is_numeric(data_type: DataType) -> bool {
 
 pub use opengrid_grid::summary::{Summary, aggregate_from};
 
-/// The aggregates a type allows (used by point 63).
+/// The aggregates a type allows.
 ///
 /// `count` everywhere — counting rows is not a question about the type. `sum`
 /// and `avg` only where adding is defined. `min`/`max` — and the range made of
@@ -187,7 +187,7 @@ pub struct ColumnPresentation {
     /// field name stays the identifier: query, view, expressions, export.
     pub title: Option<String>,
     /// Starting width in pixels. The reader's resize leads after that — the
-    /// same attribute/value relationship the view has (point 59).
+    /// same attribute/value relationship the view has.
     pub width: Option<u32>,
     /// Overrides the alignment the type would give.
     pub align: Option<Align>,
@@ -198,9 +198,9 @@ pub struct ColumnPresentation {
     pub emphasis: bool,
     /// Draw the values in the muted ink: present, but not the point.
     pub muted: bool,
-    /// The aggregate this column starts with in groups (point 63).
+    /// The aggregate this column starts with in groups.
     pub aggregate: Option<Summary>,
-    /// How this column is offered as a facet (point 66).
+    /// How this column is offered as a facet.
     pub facet: Option<FacetKind>,
     /// What the page said about editing this column: `Some(true)` it fills
     /// the column (`set_values`, issue #153), `Some(false)` it opens the
@@ -364,7 +364,7 @@ pub fn validate(
         // A declared column missing from the schema is **hidden**, not unknown:
         // the result carries only what the query selected. Its type-dependent
         // checks wait until it is shown again — hiding a column is an ordinary
-        // thing to do (point 65), and a configuration that turned into an error
+        // thing to do, and a configuration that turned into an error
         // when the reader hid a column would be unusable.
         let data_type = field.map(|field| field.data_type);
         let mut column = ColumnPresentation {
@@ -708,7 +708,7 @@ impl ColumnStyles {
     }
 
     /// The starting width a page gave this column, if any.
-    /// The facets a page configured, in its order (point 66).
+    /// The facets a page configured, in its order.
     pub fn facets(&self) -> Vec<(String, FacetKind)> {
         self.by_name
             .iter()

@@ -12,8 +12,8 @@
 //! | S11 | — | `count(*)` and `count("field")` are different queries |
 //! | S12 | `sum(bigint)` → `numeric`, `avg` → `numeric` | `::bigint`, `::numeric(38,s)`, `::double precision` |
 //!
-//! The shape is the one `plan/conformance-pg-abgleich.py` ran against PostgreSQL
-//! 16 for all 48 conformance cases (48/48 exact, approved 2026-09-15).
+//! This shape was checked against PostgreSQL 16 for all 48 conformance cases
+//! (48/48 exact, approved 2026-09-15).
 
 use opengrid_query::{AggregateFn, CmpOp};
 use opengrid_types::{DataType, DatePart, Value};

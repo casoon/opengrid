@@ -1,5 +1,5 @@
 #![cfg(target_arch = "wasm32")]
-//! Browser benchmarks for the local engine (plan point 11, step 3).
+//! Browser benchmarks for the local engine.
 //!
 //! Same deterministic rows as the native benches (`crates/opengrid-engine/benches/engine.rs`):
 //! both call [`xtask::orders_csv`], so a number here is comparable to the native
@@ -12,7 +12,7 @@
 //! not microseconds.
 //!
 //! Covered: ingest, filter, sort, multi-sort, group + sum at 100k and 1M, and
-//! the 40-row windows the grid asks while scrolling a sorted list (point 44). The
+//! the 40-row windows the grid asks while scrolling a sorted list. The
 //! module footprint is reported from the 1M ingest setup (`memory_size`), which
 //! is the only place the numbers are collected; module *startup* is a page metric
 //! and stays out of the bench binary.
@@ -165,7 +165,7 @@ fn multi_sort_bench(_: &mut Criterion) {
 }
 
 /// A 40-row window from the middle of a sort, over every column the grid shows —
-/// what the grid asks on each scroll step (point 44).
+/// what the grid asks on each scroll step.
 fn window_query(schema: &Schema, sort: &str, offset: usize) -> ValidatedQuery {
     validate(
         &format!(
@@ -239,7 +239,7 @@ fn aggregate_bench(_: &mut Criterion) {
 }
 
 /// The WASM footprint after a 1M ingest, printed once so the number lands in the
-/// bench log (plan step 3, "WASM-Speichergröße").
+/// bench log.
 ///
 /// `memory_size` is the linear memory in 64 KiB pages — the whole module heap,
 /// not a per-allocation figure. The setup is outside the timed loop; the trivial

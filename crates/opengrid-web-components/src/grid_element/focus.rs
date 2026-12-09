@@ -122,7 +122,7 @@ fn focus_cell(root: &ShadowRoot, viewport: Option<&Element>, to: ActiveCell) {
     }
     let options = ScrollIntoViewOptions::new();
     // `nearest` scrolls the minimum. For a cell that unfolded past the height of
-    // the viewport (point 47) that still aligns its **top**, and the cells'
+    // the viewport that still aligns its **top**, and the cells'
     // `scroll-margin-top` keeps that top clear of the sticky header — so the
     // value is read from its first line and the rest is scrolled to. Measured,
     // not assumed: without the scroll margin the first lines end up above the
@@ -166,9 +166,9 @@ fn selector(active: ActiveCell) -> String {
     match active {
         // The selection column is addressed by `data-select`, not by a
         // `data-col` of its own: `data-col` means *schema column* everywhere
-        // else, and the selection column is not one (point 61).
+        // else, and the selection column is not one.
         // The cell is the target, the mark inside it is the widget that takes
-        // the focus — a `columnheader` may not be a checkbox (point 61).
+        // the focus — a `columnheader` may not be a checkbox.
         ActiveCell::SelectAll => "[data-select=\"all\"] > [part=\"select-mark\"]".to_owned(),
         ActiveCell::Select { row } => {
             format!("tr:has(td[data-row=\"{row}\"]) > td[data-select=\"row\"]")

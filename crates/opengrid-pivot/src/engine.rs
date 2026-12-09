@@ -1,4 +1,4 @@
-//! Running the grouping sets and stitching the matrix together (plan point 52).
+//! Running the grouping sets and stitching the matrix together.
 
 use std::collections::HashMap;
 
@@ -172,7 +172,7 @@ fn empty_cell(value: &Measure) -> Value {
 ///
 /// Public because there is more than one way to *get* the levels and only one
 /// way to arrange them: the generic path runs `n+1` queries, and the PostgreSQL
-/// pushdown (plan point 31) runs one `GROUPING SETS` statement and splits the
+/// pushdown runs one `GROUPING SETS` statement and splits the
 /// answer back into the same levels. Two assemblers would mean the differential
 /// test compared two reshapers instead of the database.
 ///

@@ -460,7 +460,7 @@ pub(crate) fn write_row_state(
     if placed.is_none() {
         return;
     }
-    // One live region (point 41), as `set_cell_state` has it: a failure is
+    // One live region, as `set_cell_state` has it: a failure is
     // said in the status line, politely, and the focus stays where it is.
     if state == opengrid_grid::RowState::Error
         && let Some(message) = detail.as_string()
@@ -483,13 +483,13 @@ pub(super) fn formatter(host: &HtmlElement, schema: &opengrid_types::Schema) -> 
         .with_scales(&styles, schema)
 }
 
-/// Opens the editor on the focused data cell (plan point 37).
+/// Opens the editor on the focused data cell.
 ///
 /// The editor is an ordinary form control inside the cell, typed after the
 /// column: `text`, a text field for a number that reads the page's notation
 /// ([`number`]), `date`, `checkbox`, or the type-ahead combobox when the page
-/// supplied choices ([`combo`]). The same derivation as the filter row (point
-/// 51) — one place decides what a column can hold.
+/// supplied choices ([`combo`]). The same derivation as the filter row — one
+/// place decides what a column can hold.
 ///
 /// `typed` is the character that opened it, if a character did: it **replaces**
 /// the value in a text or number field, as in a spreadsheet, and in a combobox
@@ -595,7 +595,7 @@ pub(super) fn focus_editor(editor: &Element) {
 
 /// The form control that edits a value of `data_type`: a `<select>` when the page
 /// supplied choices, otherwise an input typed after the column — the same
-/// derivation as the filter row (point 51), one place for the cell editor and
+/// derivation as the filter row, one place for the cell editor and
 /// the bulk one. `typed` is the character that opened it, if one did.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn build_editor(
@@ -665,7 +665,7 @@ pub(super) fn editor_text(editor: &Element) -> String {
     }
 }
 
-/// Closes the editor, optionally taking what it holds (plan point 37).
+/// Closes the editor, optionally taking what it holds.
 ///
 /// An input the column cannot hold is **refused and announced** — never
 /// silently rounded, never silently dropped. Whatever happens, the focus goes
@@ -827,7 +827,7 @@ pub(super) fn end_edit(host: &HtmlElement, commit: bool) -> bool {
 
     // **The element owns the editor node, so the element removes it.** The
     // edited cell sits in the focused row, and the focused slot is the one the
-    // renderer never touches (point 17) — waiting for a patch to clear it would
+    // renderer never touches — waiting for a patch to clear it would
     // wait forever.
     if let Ok(Some(td)) = root.query_selector(&format!(
         "td[data-row=\"{}\"][data-col=\"{}\"]",

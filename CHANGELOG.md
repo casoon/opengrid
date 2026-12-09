@@ -54,6 +54,9 @@ Two things belong in every release entry and are easy to leave out:
 - **Grid:** an event names an infinite float as `Infinity` or `-Infinity`, as the wire does, instead
   of `inf`, which a page's `Number()` reads as NaN; a cell without a format shows the same word
   ([#677](https://github.com/casoon/opengrid/issues/677)).
+- **Rust:** the API docs no longer point to numbered steps of an unpublished plan or to its
+  files; each comment says what the code does
+  ([#677](https://github.com/casoon/opengrid/issues/677)).
 
 ## [0.25.0] - 2026-12-05
 

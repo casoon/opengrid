@@ -148,7 +148,7 @@ fn the_bound_counts_what_is_held_not_what_is_read() {
     assert_eq!(page.columns[0].first(), Some(&Value::Int64(50)));
 }
 
-/// Every tree case (E38) through the rows tier (plan point 122): the rows of
+/// Every tree case (E38) through the rows tier: the rows of
 /// the tree's scope come in pieces of seven, and the engine answers the level
 /// once all of them are in.
 #[test]

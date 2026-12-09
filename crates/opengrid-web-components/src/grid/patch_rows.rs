@@ -100,8 +100,7 @@ pub(super) fn patch_actions(
 /// `aria-selected` is what assistive technology reads; `data-selected` is what a
 /// theme can shade. Both, because shading alone is not information
 /// (WCAG 1.4.1) and an ARIA state alone is invisible.
-/// Writes a group header — or the grand total — into a pooled row (points 62
-/// and 63).
+/// Writes a group header — or the grand total — into a pooled row.
 ///
 /// The label goes into the first data cell, as one sentence ("country: DE
 /// (52 rows)", "Total (200 rows)"). Every column with a chosen aggregate gets
@@ -392,7 +391,7 @@ pub(super) fn aggregate_text(
 ///
 /// NULL and the empty string are different groups (S10, S14) and get different
 /// words — an empty label is silence to a screen reader, the reason
-/// `noValue`/`emptyValue` exist since the pivot of point 32. Anything else goes
+/// `noValue`/`emptyValue` exist since the pivot. Anything else goes
 /// through the column's format, so a date key reads like the dates below it.
 pub fn group_value_text(
     value: &opengrid_types::Value,
@@ -437,7 +436,7 @@ pub(super) struct RowPlace<'a> {
     pub(super) panels: &'a Panels,
 }
 
-/// The attributes a tree's node carries (issue #135, plan point 123):
+/// The attributes a tree's node carries (issue #135):
 /// `aria-level` (its depth), `aria-posinset`/`aria-setsize` (its place among
 /// its siblings), `aria-expanded` when it has children — absent on a leaf, so
 /// a screen reader does not offer to open it — and `aria-busy` while its

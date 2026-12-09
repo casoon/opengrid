@@ -9,16 +9,14 @@
 //!
 //! `type` is a snake_case name — `bool`, `int64`, `float64`, `utf8`, `date`,
 //! `timestamp` — or the object form `{ "decimal": { "precision": 12, "scale": 2 } }`.
-//! `nullable` defaults to `false`, like a JSON Schema `required` field. Since
-//! point 54 a field may also carry `"from"` and be computed rather than stored.
+//! `nullable` defaults to `false`, like a JSON Schema `required` field. A field
+//! may also carry `"from"` and be computed rather than stored.
 //!
-//! **This is no longer a reader.** Until point 23 the module held its own structs,
-//! because `opengrid_types::Schema` had no JSON form of its own and the wire form was not
-//! decided yet; the doc comment said they would collapse into one once it was.
-//! E17 decided it, so what is left here is the thin part that was never shared:
-//! turning a parse failure into a sentence a person can act on, and checking the
-//! derivations (point 54) — a schema whose derivation is broken must not load at
-//! all, or the browser shows a column full of NULL and nobody notices.
+//! **This is not a reader.** `opengrid_types::Schema` reads its own JSON form
+//! (E17), so what is left here is the thin part that is not shared: turning a
+//! parse failure into a sentence a person can act on, and checking the
+//! derivations — a schema whose derivation is broken must not load at all, or
+//! the browser shows a column full of NULL and nobody notices.
 
 use opengrid_types::Schema;
 
@@ -54,7 +52,7 @@ mod tests {
         assert!(schema.field("customer").unwrap().nullable);
     }
 
-    /// Ten columns in the file, three computed from them (point 54).
+    /// Ten columns in the file, three computed from them.
     #[test]
     fn reads_the_derived_columns() {
         let schema = from_json(ORDERS).expect("the dataset schema parses");

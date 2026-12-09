@@ -79,8 +79,7 @@ pub(super) fn run_grouped(
             |message: String| settle(&host, generation, Err(message), focus, QueryKind::Data);
 
         // The typed schema, when the groups are asked again: which aggregates
-        // a column allows depends on its type, and the display schema of
-        // point 23 calls every column text.
+        // a column allows depends on its type, and the display schema calls every column text.
         let mut typed: Option<opengrid_types::Schema> = None;
 
         // 1. The level-1 groups, their aggregates, and the grand total.

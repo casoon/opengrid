@@ -1,4 +1,4 @@
-//! The conformance suite against a real PostgreSQL (plan point 26).
+//! The conformance suite against a real PostgreSQL.
 //!
 //! This is the test risk R4 exists for: the same 48 cases, the same expectations,
 //! answered once by the local engine in the browser and once by a database, and

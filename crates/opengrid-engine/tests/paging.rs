@@ -1,4 +1,4 @@
-//! Paging through a sort with ties — plan point 44.
+//! Paging through a sort with ties.
 //!
 //! The grid scrolls through a sort by `customer`, which is almost nothing but
 //! ties, one window at a time. S6 leaves the order of ties undefined, but the

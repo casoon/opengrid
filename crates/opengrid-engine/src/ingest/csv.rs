@@ -12,7 +12,7 @@ use std::borrow::Cow;
 pub(crate) struct Record<'a> {
     /// The fields, verbatim — borrowed from the input wherever a field is one
     /// contiguous stretch of it, which is every field without a doubled quote
-    /// (point 45: no allocation per cell).
+    /// (no allocation per cell).
     pub(crate) fields: Vec<Cow<'a, str>>,
     /// Physical line the record starts on (1-based).
     pub(crate) line: usize,

@@ -1,9 +1,7 @@
-//! The JSON form of `Schema` (plan point 23).
+//! The JSON form of `Schema`.
 //!
-//! The canonical example is the conformance data set's schema file: it has
-//! carried this shape since point 05, and until now a hand-written reader in
-//! `opengrid-conformance` was the only thing that could read it. These tests pin
-//! the form against that very file, so the two cannot drift apart.
+//! The canonical example is the conformance data set's schema file. These tests
+//! pin the form against that very file, so the two cannot drift apart.
 
 use opengrid_types::{DataType, DatePart, Field, FieldName, Schema};
 
@@ -32,7 +30,7 @@ fn the_conformance_schema_file_reads_back() {
     );
     assert!(schema.field("note").expect("note").nullable);
 
-    // The derived columns of point 54, read through the same codec.
+    // The derived columns, read through the same codec.
     let year = schema.field("ordered_year").expect("ordered_year");
     assert_eq!(year.data_type, DataType::Int64);
     let derivation = year.from.as_ref().expect("a derivation");

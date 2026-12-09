@@ -1,4 +1,4 @@
-//! Running a compiled query against a real PostgreSQL (plan point 26).
+//! Running a compiled query against a real PostgreSQL.
 //!
 //! # One binding path
 //!
@@ -16,8 +16,8 @@
 //! **by PostgreSQL** and parsed by the same code that reads the wire format
 //! ([`Value::deserialize_typed`]), so there is exactly one place in the project
 //! that knows how a decimal or a timestamp is written down. The casting happens
-//! in a wrapper around the compiled statement, which leaves the compiled SQL of
-//! point 25 — and its snapshots — untouched.
+//! in a wrapper around the compiled statement, which leaves the compiled SQL — and its
+//! snapshots — untouched.
 //!
 //! `timestamptz` gets an explicit format rather than PostgreSQL's default
 //! (`2026-01-01 00:00:00+00`), because rule S9 wants an ISO-8601 instant in UTC
@@ -309,7 +309,7 @@ impl SendDataSource for PostgresConnector {
             group: true,
             aggregate: true,
             paging: true,
-            // Since point 31 a pivot is one `GROUPING SETS` statement.
+            // A pivot is one `GROUPING SETS` statement.
             pivot: true,
             calculated_fields: false,
             streaming: false,
@@ -393,7 +393,7 @@ impl PostgresConnector {
         }
     }
 
-    /// A whole pivot in **one** statement (plan point 31).
+    /// A whole pivot in **one** statement.
     ///
     /// The database computes every level at once; this method splits the long
     /// answer back into the levels the generic path would have fetched one by

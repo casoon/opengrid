@@ -1,43 +1,41 @@
 //! `opengrid-web-components` — the custom elements `<opengrid-table>` and
-//! `<opengrid-grid>` (points 13, 14, 16, 17).
+//! `<opengrid-grid>`.
 //!
-//! Point 13 registers the first element, `<opengrid-table>`, and renders the
-//! empty native-`<table>` skeleton into an open shadow root (E8). Point 14 fills
-//! it with columns and rows over the provider seam, sorting through the query
-//! AST. Point 16 adds `<opengrid-grid>`: a `<table role="grid">` driven by the
-//! portable [`opengrid_grid::GridState`], with roving tabindex and the WAI-ARIA
-//! grid keyboard matrix. Point 17 virtualizes it: a fixed pool of recycled DOM
+//! `<opengrid-table>` renders a native-`<table>` skeleton into an open shadow
+//! root (E8) and fills it with columns and rows over the provider seam, sorting
+//! through the query AST. `<opengrid-grid>` is a `<table role="grid">` driven by
+//! the portable [`opengrid_grid::GridState`], with roving tabindex and the
+//! WAI-ARIA grid keyboard matrix, virtualized as a fixed pool of recycled DOM
 //! rows over a scrollable `<tbody>` sizer, range fetching over the provider and
 //! focus pinning. On the host only the patch computation compiles and is
 //! unit-tested; the DOM glue and the registration are `wasm32`-only, so
 //! `cargo test` stays green without a browser and `just wasm-test` is the gate
 //! that runs it.
 //!
-//! Point 32 adds `<opengrid-pivot>`: a **native** `<table>` with a two-level
-//! column header, row headers and marked subtotals — Table Mode, not a virtual
-//! grid, because an accessible virtual pivot is the highest risk in the project
-//! (06-pivot.md, R5) and the limits of point 30 are what make rendering the whole
-//! thing safe. It lives here rather than in its own `opengrid-pivot-grid` crate:
-//! that split exists for bundle size, which point 40 decides after measuring,
-//! and doing it now would duplicate the registration, the provider seam and the
-//! text registry for no measured gain.
+//! `<opengrid-pivot>` is a **native** `<table>` with a two-level column header,
+//! row headers and marked subtotals — Table Mode, not a virtual grid, because an
+//! accessible virtual pivot is the highest risk in the project and the limits
+//! are what make rendering the whole thing safe. It lives here rather than in
+//! its own `opengrid-pivot-grid` crate: that split exists for bundle size, which
+//! is decided after measuring, and doing it now would duplicate the
+//! registration, the provider seam and the text registry for no measured gain.
 //!
-//! Point 48 gives both elements one language: everything they write themselves
-//! is English and lives in `texts`, and a page overrides any of it — with the
+//! Both elements speak one language: everything they write themselves is
+//! English and lives in `texts`, and a page overrides any of it — with the
 //! language it is in — through the exported `set_texts`.
 
 // **On the host this crate is only its tests.** Every entry point — the
 // registered elements, the exported functions, the DOM glue — is `wasm32`-only,
 // so the plain library target that `just check` also builds reaches none of the
-// code below. Point 39 made that visible by closing the module surface; the
-// alternative was to leave the modules `pub` and call unreachable code an API,
-// which is the promise this point exists to stop making.
+// code below. The closed module surface makes that visible; the alternative
+// was to leave the modules `pub` and call unreachable code an API, a promise
+// this crate does not make.
 #![cfg_attr(not(target_arch = "wasm32"), allow(dead_code, unused_imports))]
 
 // Nothing here is public API: the surface of this crate is the **DOM** — the
 // elements, their attributes, their events and their parts — plus the
 // exported functions below. A module left `pub` would be a promise nobody meant
-// to make (plan point 39).
+// to make.
 #[cfg(test)]
 mod api;
 #[cfg(feature = "grid")]
@@ -88,14 +86,14 @@ mod suggest_field;
 /// The event names, readable on the host so the API freeze can check them.
 ///
 /// They are defined once, here, and used by the element — a second spelling in
-/// the browser code is exactly the kind of drift point 39 exists to prevent.
+/// the browser code is exactly the kind of drift the API freeze exists to prevent.
 pub(crate) mod grid_element_events {
-    /// Fired when the selection changed (plan point 35).
+    /// Fired when the selection changed.
     pub const SELECTION_EVENT: &str = "opengrid-selection-change";
-    /// Fired when a cell was edited (plan point 37).
+    /// Fired when a cell was edited.
     pub const CELL_EVENT: &str = "opengrid-cell-change";
-    /// Fired when the view changed — sort, filters, columns or density
-    /// (plan point 59). Scrolling and selecting are not view changes.
+    /// Fired when the view changed — sort, filters, columns or density. Scrolling
+    /// and selecting are not view changes.
     pub const VIEW_EVENT: &str = "opengrid-view-change";
     /// Fired after every answer of the grid's provider: where it ran, how
     /// long it took, how much came back (issue #70).

@@ -1,6 +1,5 @@
-//! The one measurement of plan point 08 (its DoD asks for the number in the
-//! commit, as a guide, not as a gate): one million rows, one group key, native
-//! and in release mode.
+//! The one measurement, as a guide and not as a gate: one million rows, one
+//! group key, native and in release mode.
 //!
 //! `#[ignore]`d so the ordinary test run stays fast:
 //!

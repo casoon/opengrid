@@ -1,9 +1,9 @@
-//! **The question MVP D asks:** does a pivot come out the same from the engine
-//! and from PostgreSQL? (plan point 31)
+//! **The question:** does a pivot come out the same from the engine
+//! and from PostgreSQL?
 //!
 //! The pivot engine sits on the `DataSource` trait, so PostgreSQL answers a
 //! pivot without a single line of pivot-specific code: the `n+1` grouping sets
-//! are ordinary queries, and point 26 already proved those agree. This file
+//! are ordinary queries, and `conformance_postgres.rs` shows those agree. This file
 //! checks the whole shape — cells, subtotals, levels and the generated columns —
 //! against the same case files the local engine answers.
 //!
@@ -135,7 +135,7 @@ async fn a_pivot_is_the_same_from_the_engine_and_from_postgresql() {
     );
 }
 
-/// **The point of point 31:** the same pivot, one statement instead of `n+1`.
+/// **The point:** the same pivot, one statement instead of `n+1`.
 ///
 /// Generic path against PostgreSQL versus the `GROUPING SETS` pushdown against
 /// the same table: the two must agree down to the level of every row, or the

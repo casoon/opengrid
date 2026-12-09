@@ -1,9 +1,9 @@
-//! Grouping (plan point 62): the flat display list, as arithmetic.
+//! Grouping: the flat display list, as arithmetic.
 //!
 //! # Why this module is the whole point
 //!
-//! Point 38 declared paging and virtualization mutually exclusive — "a window
-//! inside a window, with two truths about `aria-rowcount`". Grouping smells the
+//! Paging and virtualization are mutually exclusive — "a window inside a
+//! window, with two truths about `aria-rowcount`". Grouping smells the
 //! same: expanding a group changes how many rows there are and where every row
 //! after it sits. It was decided (F1, 2026-09-23) that grouping stays
 //! virtualized anyway, and this module is the reason that is possible:
@@ -28,7 +28,7 @@
 //! # Keys
 //!
 //! A group key is the **wire JSON** of the key value (E13), because that is what
-//! a filter literal is made of and what a view (point 59) can store. NULL and
+//! a filter literal is made of and what a view can store. NULL and
 //! the empty string are different groups (S10, S14) and filter differently:
 //! NULL through `is_null` — `eq null` would be *unknown* and match nothing (S1)
 //! — the empty string through `eq ""`.
@@ -41,7 +41,7 @@ use crate::presentation::Summary;
 use opengrid_json::Json;
 use opengrid_types::{DataType, FieldName, Value};
 
-/// The most levels a grid groups by (point 62) — the view checks the same.
+/// The most levels a grid groups by — the view checks the same.
 pub const MAX_LEVELS: usize = opengrid_grid::grid_view::MAX_GROUP_LEVELS;
 
 /// The alias the group queries count rows under.
@@ -100,7 +100,7 @@ pub struct Group {
     /// The groups of the next level, once fetched. `None` until the group is
     /// expanded for the first time; always `None` on the innermost level.
     pub children: Option<Vec<Group>>,
-    /// One value per requested aggregate (point 63), in the grouping's order.
+    /// One value per requested aggregate, in the grouping's order.
     pub aggregates: Vec<Value>,
     /// Positions the group takes in the display list, its header included —
     /// set by the layout, and read only while every group above it is open.
@@ -139,14 +139,14 @@ pub enum Item {
         /// Data rows in the group.
         count: u64,
         expanded: bool,
-        /// One value per requested aggregate (point 63).
+        /// One value per requested aggregate.
         aggregates: Vec<Value>,
         /// Its place among the groups of its level inside the same parent,
         /// 1-based, and how many there are — `aria-posinset`/`aria-setsize`.
         position: u64,
         siblings: u64,
     },
-    /// The grand total over every matching row (point 63) — the last position
+    /// The grand total over every matching row — the last position
     /// of the list, so the keys and a screen reader reach it like any row.
     Total {
         /// Data rows in the whole result.
@@ -192,9 +192,9 @@ pub struct Grouping {
     /// Display position at which each level-1 group starts, plus one entry for
     /// the end — so `starts[i+1] - starts[i]` is the size of group *i*.
     starts: Vec<u64>,
-    /// The aggregates each group and the total row show, as `(column, fn)`
-    /// (point 63). Empty unless a page or a reader chose some — a default
-    /// "sum every number" would sum the ids.
+    /// The aggregates each group and the total row show, as `(column, fn)`. Empty
+    /// unless a page or a reader chose some — a default "sum every number" would
+    /// sum the ids.
     aggregates: Vec<(String, Summary)>,
     /// The aggregates over every matching row, once asked.
     total: Option<Vec<Value>>,
@@ -256,7 +256,7 @@ impl Grouping {
         }
     }
 
-    /// The grand total's aggregates (point 63).
+    /// The grand total's aggregates.
     pub fn set_total(&mut self, total: Vec<Value>) {
         self.total = Some(total);
     }
@@ -295,7 +295,7 @@ impl Grouping {
         }
     }
 
-    /// The expanded paths, as JSON key lists (for the view of point 59).
+    /// The expanded paths, as JSON key lists (for the view).
     pub fn expanded(&self) -> Vec<Vec<Json>> {
         self.expanded
             .iter()

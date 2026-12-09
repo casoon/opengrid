@@ -576,7 +576,7 @@ fn reopen_columns(host: &HtmlElement, column: &str) {
 
 /// Puts a one-off sentence into the status line.
 ///
-/// The one polite live region the grid has (point 41) — a column operation is
+/// The one polite live region the grid has — a column operation is
 /// a change only the sighted see, so it has to be said.
 pub(super) fn announce(host: &HtmlElement, message: &str) {
     let Some(runtime) = runtime(host) else {
@@ -946,7 +946,7 @@ pub(super) fn apply_widths(host: &HtmlElement) {
     let mut least = 0u32;
     for (col, name) in columns_of(host).iter().enumerate() {
         // The reader's resize leads; the configuration is only where a column
-        // starts (point 60, the same attribute/value relationship as the view).
+        // starts (the same attribute/value relationship as the view).
         // Neither may draw it narrower than its header needs (issue #61).
         let width = layout
             .width(name)
@@ -1032,9 +1032,9 @@ fn pins_sheet(root: &ShadowRoot) -> Option<web_sys::CssStyleSheet> {
 
 /// The columns the grid actually shows, in the order it shows them.
 ///
-/// The `columns` attribute says which columns exist; the reader's layout
-/// (point 36) says which of them are visible and in what order. One function,
-/// so the query, the skeleton and the render can never disagree.
+/// The `columns` attribute says which columns exist; the reader's layout says
+/// which of them are visible and in what order. One function, so the query, the
+/// skeleton and the render can never disagree.
 pub(super) fn columns_of(host: &HtmlElement) -> Vec<String> {
     let declared = grid::parse_columns(host.get_attribute(COLUMNS_ATTRIBUTE).as_deref());
     columns::layout(host)
@@ -1072,7 +1072,7 @@ pub(super) fn bands_of(host: &HtmlElement) -> Vec<(String, usize, usize)> {
 ///
 /// While paging that is the **page size**: the pool is the page, because there
 /// is nothing to scroll and every row of the page is on screen. While
-/// virtualizing it is `window-size`, the recycled pool of point 17. One
+/// virtualizing it is `window-size`, the recycled pool. One
 /// function, so the skeleton, the window and the query can never disagree about
 /// how many rows there are.
 pub(super) fn pool_of(host: &HtmlElement) -> u64 {

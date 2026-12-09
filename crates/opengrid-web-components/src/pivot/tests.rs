@@ -75,7 +75,7 @@ fn dimensions_come_from_a_comma_separated_attribute() {
     assert!(parse_dimensions(None).is_empty());
 }
 
-/// The wire form of point 53 becomes rows, columns and levels.
+/// The wire form becomes rows, columns and levels.
 #[test]
 fn the_pivot_wire_form_becomes_a_model() {
     let model = model();

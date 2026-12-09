@@ -16,8 +16,8 @@ ${themes}
                    ${EDITABLE_PROPERTY}: color-mix(in oklab, var(${ACCENT_PROPERTY}) 6%, transparent);
                    background: var(${SURFACE_PROPERTY}); color: var(${INK_PROPERTY});
                    font-family: var(${FONT_PROPERTY}); font-size: var(${FONT_SIZE_PROPERTY}); }
-         /* Density (point 58). `normal` is `:host` itself, so a grid without the
-            attribute is a normal one rather than a fourth, nameless density. */
+         /* Density. `normal` is `:host` itself, so a grid without the attribute
+            is a normal one rather than a fourth, nameless density. */
          :host([${DENSITY_ATTRIBUTE}="${compact_name}"]) { ${ROW_HEIGHT_PROPERTY}: ${compact_row}px;
                    ${PAD_PROPERTY}: ${compact_pad}px; ${FONT_SIZE_PROPERTY}: ${compact_font}; }
          :host([${DENSITY_ATTRIBUTE}="${comfy_name}"]) { ${ROW_HEIGHT_PROPERTY}: ${comfy_row}px;
@@ -250,9 +250,9 @@ ${themes}
          [part="sort-direction"]:empty, [part="sort-index"]:empty { margin-inline-start: 0; }
          /* The marks are last in the header, so a name wider than its column
             would push them out of the clipped box — and the direction would be
-            invisible exactly where it is needed (point 49). Letting the *name*
-            ellipsize instead keeps them: measured, a flex header would drop out
-            of the table layout and break the column alignment. */
+            invisible exactly where it is needed. Letting the *name* ellipsize
+            instead keeps them: measured, a flex header would drop out of the
+            table layout and break the column alignment. */
          /* What stands beside the name is reserved as it is, not as the most
             it could be: a fixed 2.75em for the marks cut a narrow sorted
             column's name to nothing (issue #61). The name keeps two characters
@@ -356,9 +356,9 @@ ${themes}
          tbody tr[data-detail-row]:hover { background: var(${SURFACE_PROPERTY}); }
          td[part="detail"] { height: auto; padding: 0; white-space: normal; overflow: visible;
                    text-overflow: clip; }
-         /* The selection column (point 61). A fixed, narrow column: its
-            content is one glyph, and letting it share the table's flexible
-            width would make it move as the data changes. */
+         /* The selection column. A fixed, narrow column: its content is one
+            glyph, and letting it share the table's flexible width would make
+            it move as the data changes. */
          [part="select"], [part="select-all"] { width: 44px; text-align: center;
                    padding: 0;
                    cursor: pointer; }
@@ -376,8 +376,8 @@ ${themes}
          tr[data-selected="true"] [part="select-mark"] {
                    border-color: var(${ACCENT_PROPERTY});
                    background: var(${ACCENT_PROPERTY}); color: var(${ON_ACCENT_PROPERTY}); }
-         /* Group rows (point 62). The label runs across the empty cells beside
-            it — they have no background, so the text stays visible. The
+         /* Group rows. The label runs across the empty cells beside it —
+            they have no background, so the text stays visible. The
             chevron is drawn from `aria-expanded` with an empty alternative
             text: it is seen, and not read a second time after the state. */
          tr[data-kind="group"] { background: var(${SURFACE_2_PROPERTY}); font-weight: 600; }
@@ -418,8 +418,8 @@ ${themes}
          tr:is([data-kind="group"], [data-tree]) td[data-col="0"]:dir(rtl)::before {
                    transform: scaleX(-1); text-align: left; }
          tr[data-tree][data-context] td { color: var(${INK_MUTED_PROPERTY}); }
-         /* Aggregates (point 63): the glyph is drawn, with an empty
-            alternative — the cell's `aria-label` says the word. */
+         /* Aggregates: the glyph is drawn, with an empty alternative — the
+            cell's `aria-label` says the word. */
          tr[data-kind="total"] { background: var(${SURFACE_2_PROPERTY}); font-weight: 600;
                    border-top: 1px solid var(${LINE_STRONG_PROPERTY}); }
          tr[data-kind="total"] td[data-col="0"] { overflow: visible; text-align: start; }
@@ -436,8 +436,8 @@ ${themes}
             it — but the header says which summary the column shows (F7). */
          th[data-aggregate="range"]::after { content: "\2194" / ""; }
          th[data-aggregate]::before { content: none; }
-         /* The column menu (point 64). The trigger is 24px square (2.5.8) and
-            sits at the end of the header; the name gives way to it. */
+         /* The column menu. The trigger is 24px square (2.5.8) and sits at
+            the end of the header; the name gives way to it. */
          [part="column-menu-button"] { display: inline-flex; align-items: center;
                    justify-content: center; width: ${MIN_TARGET_SIZE}px; height: ${MIN_TARGET_SIZE}px;
                    margin-inline-start: 0.25rem; vertical-align: middle; cursor: pointer;
@@ -489,9 +489,9 @@ ${themes}
          :is([part="column-menu"], [part="cell-menu"], [part="toolbar-menu"]) [role="group"] > [part="menu-label"] {
                    padding: 4px 8px; font-size: 0.75em; color: var(${INK_MUTED_PROPERTY});
                    text-transform: uppercase; letter-spacing: 0.05em; }
-         /* The toolbar and the chips (point 65). Each hidden group says
-            `display: none` again: `display` beats `[hidden]` (phase E (h)), and
-            a hidden row that kept its height would shrink the viewport. */
+         /* The toolbar and the chips. Each hidden group says `display: none`
+            again: `display` beats `[hidden]`, and a hidden row that kept its
+            height would shrink the viewport. */
          /* One row, as in the prototype (issue #33): the search field on the
             left, the switches and the density on the right. */
          [part="toolbar"] { display: flex; flex-wrap: wrap; align-items: center;
@@ -671,7 +671,7 @@ ${themes}
          [part="grouping-menu"] [role="menuitem"]:focus {
                    outline: var(${FOCUS_WIDTH_PROPERTY}) solid Highlight;
                    outline-offset: calc(-1 * var(${FOCUS_WIDTH_PROPERTY})); }
-         /* The facet sidebar (point 66). */
+         /* The facet sidebar. */
          [part="body"] { flex: 1 1 0; min-height: 0; display: flex; }
          [part="body"] > [part="viewport"] { flex: 1 1 0; min-width: 0; }
          [part="facets"] { flex: 0 0 15.5rem; overflow-y: auto; box-sizing: border-box;
@@ -712,7 +712,7 @@ ${themes}
                    color: var(${INK_PROPERTY}); background: var(${SURFACE_PROPERTY});
                    border: 1px solid var(${LINE_STRONG_PROPERTY});
                    border-radius: min(var(${RADIUS_PROPERTY}), 7px); }
-         /* The search field (point 67). */
+         /* The search field. */
          [part="search"] { position: relative; display: flex; align-items: center; gap: 0.5rem;
                    padding: 0.375rem var(${PAD_PROPERTY}); }
          [part="toolbar"] > [part="search"] > [part="search-input"] { max-width: none; }
@@ -740,7 +740,7 @@ ${themes}
                    border-radius: 6px; cursor: pointer; font-family: var(${FONT_MONO_PROPERTY}); }
          [part="search-list"] [role="option"][aria-selected="true"] {
                    background: var(${ACCENT_SOFT_PROPERTY}); color: var(${ACCENT_INK_PROPERTY}); }
-         /* The empty state (point 68). */
+         /* The empty state. */
          [part="empty"] { display: flex; flex-direction: column; align-items: center;
                    gap: 0.75rem; padding: 3rem 1.5rem; text-align: center; }
          [part="empty"][hidden], [part="empty-reset"][hidden] { display: none; }
@@ -749,7 +749,7 @@ ${themes}
                    color: var(${INK_PROPERTY}); background: var(${SURFACE_PROPERTY});
                    border: 1px solid var(${LINE_STRONG_PROPERTY});
                    border-radius: min(var(${RADIUS_PROPERTY}), 8px); }
-         /* Column presentation (point 60). Markers rather than inline styles,
+         /* Column presentation. Markers rather than inline styles,
             so the sheet decides what "muted" looks like and a page can still
             reach the cell through `::part(cell)`. */
          [data-align="end"] { text-align: right; }
