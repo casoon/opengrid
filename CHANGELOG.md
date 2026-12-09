@@ -30,7 +30,6 @@ Two things belong in every release entry and are easy to leave out:
 
 - **Rust:** `opengrid_sql::mysql_read_as_text` is gone; `Dialect::read_column` on `MySql` gives the
   same expression ([#677](https://github.com/casoon/opengrid/issues/677)).
-
 - **Rust:** `opengrid-datasource-postgres` no longer re-exports `CompileError`, `CompiledQuery` and
   `QueryCompiler`; import them from `opengrid-sql`, where they are defined. `PostgresCompiler` stays
   ([#677](https://github.com/casoon/opengrid/issues/677)).
