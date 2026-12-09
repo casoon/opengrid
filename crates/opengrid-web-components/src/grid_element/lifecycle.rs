@@ -177,7 +177,7 @@ pub(super) fn sync_add_row(host: &HtmlElement, runtime: &Rc<RefCell<GridRuntime>
     }
 }
 
-/// Lets go of the DOM once the grid has really left the document (point 74).
+/// Lets go of the DOM once the grid has really left the document.
 ///
 /// Not at once: a move disconnects and reconnects in the same task, and must
 /// not cost a rebuild. After that, the grid drops every reference it holds into
@@ -210,7 +210,7 @@ fn park_later(host: &HtmlElement) {
     });
 }
 
-/// Rebuilds the grid after its texts changed (point 48).
+/// Rebuilds the grid after its texts changed.
 ///
 /// The labels of the filter row and the operator names sit in the one-time
 /// skeleton, so new texts mean a new skeleton — and a rebuild that only kept the
@@ -234,7 +234,7 @@ pub(crate) fn retext(host: &HtmlElement) {
 }
 
 /// A new skeleton around the **same** state: the words or the markers of the
-/// columns changed, not what is shown (points 48, 60, 88).
+/// columns changed, not what is shown.
 ///
 /// The grid lets go of its skeleton the way a parked grid does, and
 /// [`ensure_skeleton`] carries the filter row and the search into the new one;
@@ -515,7 +515,7 @@ pub(super) fn ensure_skeleton(host: &HtmlElement) {
     let mut nodes = NodeAllocator::new();
     let mut buffer = PatchBuffer::new();
     // The visibility group lists **every** declared column, the hidden ones
-    // included — that is the way back (point 36).
+    // included — that is the way back.
     let declared: Vec<(String, bool)> = {
         let layout = columns::layout(host);
         let layout = layout.borrow();
@@ -565,7 +565,7 @@ pub(super) fn ensure_skeleton(host: &HtmlElement) {
         borrowed.look.decorated = None;
     }
     // The reader's widths live on the header cells and survive the frames that
-    // follow; a fresh skeleton has to get them back (point 36).
+    // follow; a fresh skeleton has to get them back.
     apply_widths(host);
     // The page's own buttons in the toolbar (issue #531) belong to the
     // skeleton the way the reader's widths do.
@@ -586,7 +586,7 @@ pub(super) fn ensure_skeleton(host: &HtmlElement) {
     }
 }
 
-/// The search field, when the grid has one (point 67).
+/// The search field, when the grid has one.
 pub(super) fn search_input(root: &ShadowRoot) -> Option<HtmlInputElement> {
     root.query_selector("[part~=\"search-input\"]")
         .ok()
@@ -601,7 +601,7 @@ pub(super) fn search_input(root: &ShadowRoot) -> Option<HtmlInputElement> {
 /// landed, so a keyboard-driven reload does not drop the focus.
 pub(super) fn render(host: &HtmlElement, focus_after: bool) {
     // Nobody sees a grid out of the document, and drawing would only build a
-    // skeleton to let go of again; it draws when it comes back (point 74).
+    // skeleton to let go of again; it draws when it comes back.
     if !host.is_connected() {
         return;
     }
@@ -638,9 +638,9 @@ pub(super) fn render(host: &HtmlElement, focus_after: bool) {
         let rows = grid::window_rows(window.offset, total, pool as u64);
         let focus = borrowed.active.data().map(|cell| cell.row);
         // The pin keeps the focused row from being recycled out from under the
-        // focus while **scrolling** (point 17). A page change replaces every
+        // focus while **scrolling**. A page change replaces every
         // row, so there is nothing to protect — and pinning would leave the
-        // focused slot showing the old page's cell (point 38).
+        // focused slot showing the old page's cell.
         // The last panel closing moves the rows it pushed, the pinned one too.
         let pinned_slot = if paging.size.is_some()
             || (borrowed.panel.panels_shown && borrowed.panel.details.is_empty())

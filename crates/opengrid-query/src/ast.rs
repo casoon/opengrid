@@ -39,7 +39,7 @@ pub struct TreeSpec {
     pub key: FieldName,
     pub parent: FieldName,
     pub under: Option<Json>,
-    /// Which rows the tree consists of (plan point 122): a row outside the
+    /// Which rows the tree consists of: a row outside the
     /// scope does not exist — not as a match, not as context, not as a child —
     /// and a node whose parent is outside is an orphan. The server puts the
     /// mandatory row filter (E16) here, so no other tenant's row shows.

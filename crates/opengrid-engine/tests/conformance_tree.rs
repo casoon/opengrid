@@ -79,7 +79,7 @@ fn a_key_twice_is_an_error() {
     );
 }
 
-/// What a level of a large tree costs (plan point 121, 12-qualitaet.md):
+/// What a level of a large tree costs:
 /// 100 000 nodes, ten children each, four levels below the roots. Run with
 /// `cargo test --release -p opengrid-engine --test conformance_tree -- --ignored --nocapture`.
 #[test]

@@ -58,7 +58,7 @@ impl PivotResult {
     }
 }
 
-/// The JSON form of a pivot answer (plan point 53).
+/// The JSON form of a pivot answer.
 ///
 /// The cells travel as the ordinary result form of E17, under `result`, so a
 /// reader that already knows that shape needs to learn only two new keys: the

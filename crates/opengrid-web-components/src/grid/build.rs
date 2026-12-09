@@ -15,7 +15,7 @@ use super::{
 use crate::shared::{element, marker};
 use crate::texts::GridTexts;
 
-/// Builds the empty grid skeleton (point 17): the scrollable viewport, the
+/// Builds the empty grid skeleton: the scrollable viewport, the
 /// `<table role="grid">` with its sticky header and a fixed pool of empty data
 /// rows, all hidden until the first result arrives.
 ///
@@ -53,8 +53,8 @@ pub fn build_grid(
         name: "part".to_owned(),
         value: "layout".to_owned(),
     });
-    // The toolbar and the chips (point 65), above the filter row. The search
-    // field (point 67) is first — it is where a reader starts — and with a
+    // The toolbar and the chips, above the filter row. The search
+    // field is first — it is where a reader starts — and with a
     // toolbar it opens the toolbar's row, as in the prototype (issue #33).
     let tools = toolbar.then(|| {
         build_toolbar(
@@ -106,7 +106,7 @@ pub fn build_grid(
             value: TOOLBAR_SLOT.to_owned(),
         });
     }
-    // With facets, the viewport shares a row with the sidebar (point 66).
+    // With facets, the viewport shares a row with the sidebar.
     // Without, the skeleton is exactly what it was: the wrapper would be one
     // more box around the viewport, and the viewport's height is what the
     // window math and `PageDown` are made of.
@@ -303,7 +303,7 @@ pub fn build_grid(
         }
     };
     let (select_all, select_all_mark) = if selection {
-        // The selection column's header (point 61). A `<th>` like any other, so
+        // The selection column's header. A `<th>` like any other, so
         // the arrow keys reach it and a screen reader counts it; `Enter`/`Space` on
         // it selects every matching row — the same promise `Ctrl`+`A` already made,
         // now visible.
@@ -348,8 +348,7 @@ pub fn build_grid(
             value: texts.select_all.clone(),
         });
         // The label is our sentence, so the language sits here — and not on the
-        // `<th>`, whose siblings hold the page's column names (point 39, and the
-        // lesson of phase E (k)).
+        // `<th>`, whose siblings hold the page's column names.
         set_lang(buffer, select_all_mark, texts);
         tall(buffer, select_all, 0);
         (Some(select_all), Some(select_all_mark))
@@ -474,7 +473,7 @@ pub fn build_grid(
         marker(buffer, nodes, th, "edit-mark");
         let direction = marker(buffer, nodes, th, "sort-direction");
         let index = marker(buffer, nodes, th, "sort-index");
-        // The column menu (point 64): a pointer target only. The keyboard path
+        // The column menu: a pointer target only. The keyboard path
         // is `Alt`+`↓` on the cell itself, said by `aria-keyshortcuts` — a
         // focusable button in here would be a second tab stop inside the grid,
         // next to the cell that already holds the roving tabindex.
@@ -594,7 +593,7 @@ pub fn build_grid(
                 name: "data-col".to_owned(),
                 value: col.to_string(),
             });
-            // The presentation of point 60. It belongs in the skeleton, not in
+            // The presentation. It belongs in the skeleton, not in
             // the per-frame patch: a pool cell always shows the same column, so
             // writing these once is the whole cost of them.
             for (marker, value) in presentation.markers(field.name.as_str(), field.data_type) {
@@ -667,10 +666,10 @@ pub fn build_grid(
         });
     }
 
-    // The empty state (point 68): drawn by the element when a result has no
+    // The empty state: drawn by the element when a result has no
     // rows. It sits in the viewport, under the header, where the rows would
     // be — and says nothing aloud: the status line already said "No matches",
-    // and a second voice would be the doubling phase E (o) made visible.
+    // and a second voice would say it twice.
     let empty = element(buffer, nodes, Some(viewport), "div");
     for (name, value) in [("part", "empty"), ("hidden", "")] {
         buffer.push(Patch::SetAttribute {
@@ -724,7 +723,7 @@ pub fn build_grid(
     }
 }
 
-/// Builds the search field (point 67): an ARIA combobox — the text field, a
+/// Builds the search field: an ARIA combobox — the text field, a
 /// listbox of column suggestions it controls, and the hint that says an input
 /// reads as a filter. The listbox is filled by the element as the reader
 /// types; `aria-activedescendant` moves through it while the focus stays in the
@@ -830,7 +829,7 @@ pub(crate) fn build_suggestion_list(
     );
 }
 
-/// Builds the toolbar and the (empty) chip group (point 65); answers the
+/// Builds the toolbar and the (empty) chip group; answers the
 /// toolbar's node and its row of buttons, into which the column list's toggle
 /// and the density are then put (its panel goes into the toolbar, after the
 /// row).
@@ -933,7 +932,7 @@ fn build_toolbar(
     });
     set_lang(buffer, toggle, texts);
 
-    // The facet switch, only where there are facets to show (point 66).
+    // The facet switch, only where there are facets to show.
     if has_facets {
         let switch = element(buffer, nodes, Some(row), "button");
         attribute(buffer, switch, "type", "button");
@@ -978,7 +977,7 @@ fn build_toolbar(
     (bar, row)
 }
 
-/// The density switch (point 58): three buttons in a labelled group, at the
+/// The density switch: three buttons in a labelled group, at the
 /// end of the toolbar's row.
 fn build_density(
     buffer: &mut PatchBuffer,
@@ -1015,7 +1014,7 @@ fn build_density(
     }
 }
 
-/// Builds the column-visibility group (plan point 36).
+/// Builds the column-visibility group.
 ///
 /// One `<input type="checkbox">` with a `<label>` per **declared** column — the
 /// hidden ones included, or there would be no way back. The group is empty
@@ -1116,13 +1115,13 @@ fn build_columns(
     }
 }
 
-/// Builds the status line (point 41): the one live region of the grid.
+/// Builds the status line: the one live region of the grid.
 ///
 /// It is created with the skeleton and never removed, so an announcement is a
 /// text change in a region assistive technology already observes — a region that
 /// only appears when something goes wrong is announced unreliably. `role`
 /// already implies `aria-live="polite"`; the attribute is written out because
-/// the status is the contract of this point, not an implementation detail.
+/// the status is a contract, not an implementation detail.
 /// `data-state` carries the state for `::part(status)` styling.
 fn build_status(
     buffer: &mut PatchBuffer,
@@ -1151,7 +1150,7 @@ fn build_status(
     status
 }
 
-/// Builds the paging controls (plan point 38).
+/// Builds the paging controls.
 ///
 /// Built once and hidden while the grid virtualizes, so switching `page-size`
 /// on and off does not rebuild the skeleton. Ordinary `<button>`s in a labelled
@@ -1224,12 +1223,12 @@ fn build_pager(
 }
 
 /// Builds the type-agnostic filter row: one operator `select` and one value
-/// `input` per column, plus a clear button (point 18).
+/// `input` per column, plus a clear button.
 ///
 /// It sits **outside** the `role="grid"` table (`part="filter"`), so the grid's
 /// roving tabindex and keyboard matrix are untouched; the controls are ordinary
 /// focusable form elements. Each control is labelled with its column name via
-/// `aria-label` (all references stay inside the shadow root, E8/R6).
+/// `aria-label` (all references stay inside the shadow root, E8).
 fn build_filter(
     buffer: &mut PatchBuffer,
     nodes: &mut NodeAllocator,

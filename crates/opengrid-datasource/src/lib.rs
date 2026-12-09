@@ -1,9 +1,8 @@
 //! The `DataSource` contract: what the UI and the planner talk to.
 //!
-//! From point 09 on, no component above the engine knows how it stores data. The local
-//! engine, the REST client and the PostgreSQL server are all reached through
-//! [`DataSource`], and they all answer with
-//! the same storage-free [`QueryResult`].
+//! No component above the engine knows how it stores data. The local engine, the
+//! REST client and the PostgreSQL server are all reached through [`DataSource`],
+//! and they all answer with the same storage-free [`QueryResult`].
 //!
 //! * **The trait is async** (decision E5): `async fn` in the trait, no
 //!   `async-trait` boxing. [`DataSource`] itself is the browser variant and
@@ -12,7 +11,7 @@
 //! * **The result is storage-free** (decision E14): `schema`, one `Vec<Value>` per
 //!   output column and `total_count` — the column-oriented shape of the wire
 //!   format (E6). The engine's columns stay inside `opengrid-engine`.
-//! * **The wire form lives here too** (plan point 23): [`wire`] writes and reads
+//! * **The wire form lives here too**: [`wire`] writes and reads
 //!   the JSON a server answers with and a client consumes — the same
 //!   column-oriented shape, now carrying each column's *type*, plus the error
 //!   envelope both sides branch on.

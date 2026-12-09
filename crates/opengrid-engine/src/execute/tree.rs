@@ -93,7 +93,7 @@ pub(crate) fn execute(
     query: &ValidatedQuery,
     tree: &ValidatedTree,
 ) -> Result<QueryResult, ExecuteError> {
-    // The scope first (plan point 122): a row outside it is not part of the
+    // The scope first: a row outside it is not part of the
     // tree at all, so it can be neither context nor a parent.
     let scoped;
     let table = match &tree.scope {

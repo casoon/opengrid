@@ -1,10 +1,10 @@
-//! The export notation in the browser (plan point 83).
+//! The export notation in the browser.
 //!
-//! Two functions over one result — its JSON or its binary form — so `exportRows` in `loader.js` (point
-//! 84) can write an export piece by piece with the same code the server uses
-//! (`opengrid-export`). They are exported from the module for `loader.js` and
-//! are not part of the documented API (`docs/api.md`): a page exports through
-//! `exportRows`.
+//! Two functions over one result — its JSON or its binary form — so
+//! `exportRows` in `loader.js` can write an export piece by piece with the same
+//! code the server uses (`opengrid-export`). They are exported from the module
+//! for `loader.js` and are not part of the documented API (`docs/api.md`): a
+//! page exports through `exportRows`.
 //!
 //! A pivot is exported by the element that shows it, through the documented
 //! `get_pivot` (issue #3); what that needs of the notation is here too.
@@ -28,7 +28,7 @@ const CSV_OPTION_KEYS: [&str; 4] = ["delimiter", "bom", "protectFormulas", "null
 
 /// One piece of a CSV: with `header`, the header line (and the byte order
 /// mark) first. `options`: `{ delimiter, bom, protectFormulas, null }`, each
-/// optional (docs/guides/export.md, point 87).
+/// optional (docs/guides/export.md).
 #[wasm_bindgen(js_name = export_csv)]
 pub fn export_csv(
     answer: JsValue,
@@ -113,7 +113,7 @@ pub(crate) fn pivot_options(value: &JsValue) -> Result<CsvOptions, JsError> {
 
 /// The pivot answer an element shows, as CSV with that element's `texts`.
 ///
-/// `answer` is the pivot wire form (plan point 53) exactly as the element
+/// `answer` is the pivot wire form exactly as the element
 /// rendered it. It is read back strictly (`pivot_from_json`), because a page's
 /// own provider may have sent it: an answer of the wrong shape is an error with
 /// a sentence, not a trap in the writer.

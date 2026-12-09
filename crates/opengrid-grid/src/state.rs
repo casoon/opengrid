@@ -8,8 +8,7 @@
 //!
 //! * **No DOM knowledge.** A patch names a logical [`CellRef`], a [`Window`] or a
 //!   column index. Attribute names, recycled row slots and `aria-rowindex` are the
-//!   renderer's concern (point 16/17), so this crate builds for `wasm32` and for
-//!   the host alike.
+//!   renderer's concern, so this crate builds for `wasm32` and for the host alike.
 //! * **Minimal and deterministic.** A transition with a value equal to the current
 //!   state returns an empty list; a transition that changes one cell returns only
 //!   that cell's patch. Patch order follows schema order, so tests and snapshots
@@ -22,7 +21,7 @@
 //!   decision E14; the grid never sees Arrow.
 //! * **The status is state.** Loading, empty and error are not renderer
 //!   accidents but a [`GridStatus`] the state machine owns, so the visible
-//!   status line and its announcement have a single source (plan point 41).
+//!   status line and its announcement have a single source.
 
 use opengrid_datasource::QueryResult;
 use opengrid_query::{FilterExpr, Sort, SortDirection};
@@ -43,7 +42,7 @@ pub struct Edits {
     columns: Vec<FieldName>,
 }
 
-/// What the grid is currently showing (plan point 41).
+/// What the grid is currently showing.
 ///
 /// The four states are mutually exclusive and cover every moment of a query's
 /// life: one is running ([`Loading`](Self::Loading)), it answered with rows
@@ -81,7 +80,7 @@ pub struct GridState {
     page: Vec<Vec<Value>>,
     /// What the grid announces: loading, ready, empty or an error.
     status: GridStatus,
-    /// Selected **logical** rows, ascending and without duplicates (point 35).
+    /// Selected **logical** rows, ascending and without duplicates.
     ///
     /// Logical, not DOM slots: a slot is recycled while scrolling, so a
     /// selection kept per slot would move to whatever row landed there.
@@ -97,7 +96,7 @@ pub struct GridState {
     announce_selection_cleared: bool,
     /// A one-off sentence the renderer appends to the status line.
     ///
-    /// Column operations (point 36) change something only the sighted see, and
+    /// Column operations change something only the sighted see, and
     /// the query that follows would otherwise overwrite the announcement with
     /// its own result line before anyone heard it.
     notice: Option<String>,
@@ -106,7 +105,7 @@ pub struct GridState {
     /// The cell whose `error`/`invalid` put `notice` there, and the sentence
     /// it said (issue #635), so that cell can take it back.
     cell_notice: Option<(Value, FieldName, String)>,
-    /// The cell currently being edited (plan point 37).
+    /// The cell currently being edited.
     editing: Option<CellRef>,
     /// Cells the reader changed since the last result, so the renderer can mark
     /// them. **Optimistic, not saved**: the component edits, the page persists.
@@ -183,7 +182,7 @@ impl GridState {
         self.total_count
     }
 
-    /// What the grid is currently showing (plan point 41).
+    /// What the grid is currently showing.
     pub fn status(&self) -> &GridStatus {
         &self.status
     }
@@ -282,12 +281,11 @@ impl GridState {
     /// the same. So every operation that changes which rows exist, or in what
     /// order, clears it.
     ///
-    /// Silently would be a trap, so the caller announces it (point 41's status
-    /// line).
+    /// Silently would be a trap, so the caller announces it in the status line.
     ///
-    /// Public since point 66: a facet restricts the rows on top of the filter,
-    /// and the state does not see it — the element calls this for the same
-    /// reason `set_filter` does.
+    /// Public because a facet restricts the rows on top of the filter, and the
+    /// state does not see it — the element calls this for the same reason
+    /// `set_filter` does.
     pub fn invalidate_selection(&mut self) -> Vec<Patch> {
         // The history names positions too, unless the records have keys
         // (issue #186): a different order puts different records in them.
@@ -304,14 +302,14 @@ impl GridState {
     /// Records that a selection was dropped **before** this state existed, so
     /// the next result says so like any other drop.
     ///
-    /// Applying a view (point 59) builds a fresh state: the old selection goes
+    /// Applying a view builds a fresh state: the old selection goes
     /// with the old state, and without this the drop would be silent — the
     /// trap [`invalidate_selection`](Self::invalidate_selection) exists to avoid.
     pub fn note_selection_dropped(&mut self) {
         self.selection_dropped = true;
     }
 
-    /// The cell being edited, if any (plan point 37).
+    /// The cell being edited, if any.
     pub fn editing(&self) -> Option<CellRef> {
         self.editing
     }
@@ -864,7 +862,7 @@ impl GridState {
         self.announce_selection_cleared = std::mem::take(&mut self.selection_dropped);
         self.notice = self.pending_notice.take();
         // A fresh result is the source's word on every value, so the reader's
-        // unsaved marks no longer mean anything (point 37).
+        // unsaved marks no longer mean anything.
         self.changed.clear();
         if keep_edits {
             let editing = self.editing;
@@ -964,7 +962,7 @@ impl GridState {
         patches
     }
 
-    /// Takes the typed schema of the columns without a result (plan point 88).
+    /// Takes the typed schema of the columns without a result.
     ///
     /// A probe — the query with `limit 0` — tells the types before the first
     /// rows arrive; a filter written as text has to meet them before it is sent.
@@ -1004,9 +1002,9 @@ impl GridState {
     /// The single active sort key as `(field, direction)`, the direction being
     /// the query wire token `"asc"`/`"desc"`.
     ///
-    /// The grid mode of point 16 sorted by at most one column; this accessor
-    /// answers only the first key. Point 18 uses [`sort_keys`](Self::sort_keys)
-    /// for the whole (multi-column) sort of the query.
+    /// The grid mode sorted by at most one column; this accessor
+    /// answers only the first key. [`sort_keys`](Self::sort_keys) gives the
+    /// whole (multi-column) sort of the query.
     pub fn single_sort(&self) -> Option<(&str, &'static str)> {
         self.sort.first().map(|key| {
             let direction = match key.direction {
@@ -1019,9 +1017,9 @@ impl GridState {
 
     /// All sort keys as `(field, direction)` wire tokens, in order.
     ///
-    /// The query carries the whole list (plan point 18: multi-sort); the order is
-    /// the user's — the first key is the primary sort. Owned because the caller
-    /// builds the query while the state stays borrowed.
+    /// The query carries the whole list; the order is the user's — the first key
+    /// is the primary sort. Owned because the caller builds the query while the
+    /// state stays borrowed.
     pub fn sort_keys(&self) -> Vec<(String, &'static str)> {
         self.sort
             .iter()
@@ -1038,7 +1036,7 @@ impl GridState {
     /// Toggles the single-column sort of `column`: none → ascending → descending
     /// → none, replacing any other key. An unknown column name is a no-op.
     ///
-    /// This is the state half of the header-cell activation of point 16; the
+    /// This is the state half of the header-cell activation; the
     /// caller re-runs its query with the new [`single_sort`](Self::single_sort).
     pub fn toggle_sort(&mut self, column: &str) -> Vec<Patch> {
         if self.schema.index_of(column).is_none() {
@@ -1068,7 +1066,7 @@ impl GridState {
     }
 
     /// Toggles `column` as an **additional** sort key, preserving the order of
-    /// the existing keys (plan point 18).
+    /// the existing keys.
     ///
     /// * A column not in the sort is appended ascending (the primary key stays
     ///   first).
@@ -1150,7 +1148,8 @@ impl GridState {
     }
 
     /// Moves or resizes the virtual window. The loaded page is left untouched;
-    /// point 17 maps the change onto recycled rows, the next result fills them.
+    /// the renderer maps the change onto recycled rows, the next result fills
+    /// them.
     pub fn set_window(&mut self, window: Window) -> Vec<Patch> {
         if self.window == window {
             return Vec::new();
@@ -1182,7 +1181,7 @@ mod tests {
     use opengrid_query::{Collation, NullsOrder, SortDirection};
     use opengrid_types::{DataType, FieldName};
 
-    /// A probe's schema is taken without touching rows or status (point 88).
+    /// A probe's schema is taken without touching rows or status.
     #[test]
     fn a_probe_schema_is_adopted_alone() {
         let text = Schema::new(vec![Field::new(
@@ -2182,7 +2181,7 @@ mod edit_tests {
         assert_eq!(state.cell_state(CellRef::new(1, 1)), None);
     }
 
-    /// A selection dropped before this state existed (a view applied, point 59)
+    /// A selection dropped before this state existed (a view applied)
     /// is said by the next result — once — like one dropped by a sort.
     #[test]
     fn a_selection_dropped_elsewhere_is_said_once() {

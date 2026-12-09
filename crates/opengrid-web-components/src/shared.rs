@@ -2,8 +2,8 @@
 //!
 //! The three renderers (`table`, `grid`, `pivot`) each build a shadow tree out
 //! of patches, and each of them needs the same two things: a way to create an
-//! element, and the vocabulary of a sortable header. Until plan point 40 that
-//! vocabulary lived in [`crate::grid`], and `element` existed three times,
+//! element, and the vocabulary of a sortable header. That vocabulary once
+//! lived in [`crate::grid`], and `element` existed three times,
 //! byte for byte identical — which meant a module built **without** the grid
 //! still had to compile the grid, because `table` and `texts` reached into it
 //! for a glyph and a list of operator tokens.
@@ -14,15 +14,14 @@
 
 use crate::dom::patch::{NodeAllocator, NodeId, Patch, PatchBuffer};
 
-/// The glyph marking an ascending column in the header (point 49).
+/// The glyph marking an ascending column in the header.
 ///
 /// A filled triangle is the convention in data grids, exists in every font,
 /// scales as text at 400% zoom and survives `forced-colors` because it *is*
-/// text. It is language-independent, so it needs no entry in the text API of
-/// point 48.
+/// text. It is language-independent, so it needs no entry in the text API.
 pub const ASCENDING_GLYPH: &str = "▲";
 
-/// The glyph marking a descending column in the header (point 49).
+/// The glyph marking a descending column in the header.
 pub const DESCENDING_GLYPH: &str = "▼";
 
 /// The operators the type-agnostic filter row offers, in display order.

@@ -1,10 +1,9 @@
-//! The DOM layer under the elements (point 13; the crate `opengrid-web-core` until #677).
+//! The DOM layer under the elements (the crate `opengrid-web-core` until #677).
 //!
 //! The renderer is deliberately small: Rust → `wasm-bindgen` → `web-sys` → DOM, no
 //! virtual DOM and no framework runtime. A change detection computes a list of
 //! [`Patch`](patch::Patch)es, and the whole list is applied to the DOM once per
-//! frame ([`patch::PatchBuffer`]) — not element by element, cell by cell
-//! (risk R1).
+//! frame ([`patch::PatchBuffer`]) — not element by element, cell by cell.
 //!
 //! # Portability
 //!
@@ -16,11 +15,11 @@
 //!
 //! # Decisions the layer carries
 //!
-//! * **Open shadow root, all ARIA ids inside it** (E8/R6): [`element`] attaches
+//! * **Open shadow root, all ARIA ids inside it** (E8): [`element`] attaches
 //!   the open root and mirrors the host `label` attribute to the inner element's
 //!   `aria-label`; `aria-labelledby` and `<label for>` never cross the boundary.
-//! * **Async data interface:** [`provider`] is Promise-based, so point 19 only swaps the
-//!   implementation for a Worker-backed one.
+//! * **Async data interface:** [`provider`] is Promise-based, so a Worker-backed
+//!   implementation only swaps the implementation.
 
 pub(crate) mod element;
 pub(crate) mod host;

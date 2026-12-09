@@ -1,4 +1,4 @@
-//! One id per host element, and the moment its state may go (point 74).
+//! One id per host element, and the moment its state may go.
 //!
 //! Everything a component keeps per element — the provider, the grid's
 //! runtime, the column layout, the texts, the formats — lives in Rust tables

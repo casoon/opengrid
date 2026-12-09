@@ -1,4 +1,4 @@
-//! Per-column display formatting (plan point 42).
+//! Per-column display formatting.
 //!
 //! # The line that is not crossed
 //!
@@ -12,16 +12,15 @@
 //! # Why `Intl` and not a Rust locale library
 //!
 //! The browser already carries the locale data. Pulling an ICU crate into WASM
-//! would cost more than the whole engine does today (1.85 MB raw,
-//! 12-qualitaet.md §WASM-Größe) — risk R3 — to do worse what
-//! `Intl.NumberFormat` does natively.
+//! would cost more than the whole engine does today (1.85 MB raw) to do worse
+//! what `Intl.NumberFormat` does natively.
 //!
 //! # The cost, named
 //!
-//! A formatter is a call across the WASM/JS boundary **per cell**, which R1
-//! warns about. Two things keep it small: a column without a format never
-//! crosses at all (the Rust side formats it), and an `Intl` options object is
-//! turned into one formatter per column, once, instead of per cell.
+//! A formatter is a call across the WASM/JS boundary **per cell**, and those
+//! crossings are expensive. Two things keep it small: a column without a format
+//! never crosses at all (the Rust side formats it), and an `Intl` options
+//! object is turned into one formatter per column, once, instead of per cell.
 //!
 //! # The limit of the `Intl` shortcut
 //!
@@ -97,7 +96,7 @@ pub use host::set_formats_for;
 
 /// Per-host storage of the column formats.
 ///
-/// **On the host, not in a Rust table** (point 74), like the provider: a
+/// **On the host, not in a Rust table**, like the provider: a
 /// format function is the page's, and a closure over a component's ref reaches
 /// the host. Held from WASM, that cycle could never be collected; on the host
 /// it is ordinary garbage.
@@ -418,7 +417,7 @@ export function __opengrid_intl_formatter(kind, locale, options) {
             };
             let plain = plain_text(value);
             let Some(Some(function)) = self.columns.get(column) else {
-                // No format for this column: no boundary crossing (R1).
+                // No format for this column: no boundary crossing.
                 return plain;
             };
             let json =

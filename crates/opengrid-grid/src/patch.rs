@@ -1,7 +1,7 @@
 //! The output of change detection: a pure-data patch list.
 //!
 //! A [`Patch`] describes **what changed**, never how to write it to the DOM. The
-//! renderer of point 16 maps each variant onto attributes and text inside the
+//! renderer maps each variant onto attributes and text inside the
 //! shadow root; because there are no DOM types here, the whole state machine runs
 //! natively.
 //!
@@ -35,8 +35,8 @@ pub enum Patch {
         /// The value it now holds.
         value: Value,
     },
-    /// The virtual window moved or resized. Point 17 turns this into recycled
-    /// rows and updated `aria-rowindex` attributes.
+    /// The virtual window moved or resized. The renderer turns this into
+    /// recycled rows and updated `aria-rowindex` attributes.
     Window(Window),
     /// The sort indicator of one column changed; `None` clears it.
     Sort {
@@ -54,12 +54,12 @@ pub enum Patch {
     },
     /// The active filter changed; `None` means no filter.
     Filter(Option<FilterExpr>),
-    /// The grid's status changed (plan point 41). The renderer writes it into
+    /// The grid's status changed. The renderer writes it into
     /// the visible, `aria-live` status line.
     Status(GridStatus),
-    /// The editor opened on a cell or closed (plan point 37). `None` closes it.
+    /// The editor opened on a cell or closed. `None` closes it.
     Editing(Option<CellRef>),
-    /// The selection changed (plan point 35). Carries the rows that are
+    /// The selection changed. Carries the rows that are
     /// selected **now**, ascending, as logical row numbers.
     ///
     /// The whole selection rather than a delta: it is what the renderer needs

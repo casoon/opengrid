@@ -1,5 +1,5 @@
 //! Hybrid execution: the source does what it can, this engine finishes the rest
-//! (plan point 28, `docs/guides/where-queries-run.mdx`).
+//! (`docs/guides/where-queries-run.mdx`).
 //!
 //! [`opengrid_planner`] decides *who does what* — it is a pure value and knows
 //! nothing about the data. This is the other half: running that decision. The
@@ -45,8 +45,8 @@ impl<S: SendDataSource> HybridSource<S> {
     /// The same source in an explicit mode.
     ///
     /// The three explicit modes must stay enforceable even where `auto` would
-    /// decide otherwise (plan point 28, step 5): `local` leaves the source with
-    /// a plain scan, `remote` fails rather than quietly finishing the work here.
+    /// decide otherwise: `local` leaves the source with a plain scan, `remote`
+    /// fails rather than quietly finishing the work here.
     pub fn with_mode(mut self, mode: ExecutionMode) -> Self {
         self.mode = mode;
         self
@@ -58,7 +58,7 @@ impl<S: SendDataSource> HybridSource<S> {
     }
 
     /// Runs `query` and answers with the result **and** the plan that produced
-    /// it (05-planner.md: "offengelegt für Debugging").
+    /// it, so the split is exposed for debugging.
     pub async fn run(
         &self,
         query: ValidatedQuery,

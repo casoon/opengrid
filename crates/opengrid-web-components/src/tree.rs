@@ -1,4 +1,4 @@
-//! The tree mode of the grid (plan point 123, E38): the display list of a
+//! The tree mode of the grid: the display list of a
 //! tree, as arithmetic over the levels that are loaded.
 //!
 //! A level — the children of one node, or the roots — is loaded whole the

@@ -1,4 +1,4 @@
-//! The tree on the server (plan point 122, E38): every tree conformance case
+//! The tree on the server: every tree conformance case
 //! through `POST /query`, against each reference connector — a file (the
 //! engine answers the tree itself), SQLite and PostgreSQL (the server asks for
 //! the rows of the tree's scope and the engine answers the level) — and the
@@ -315,7 +315,7 @@ async fn postgres_answers_every_tree_case() {
     every_case("postgres", connectors).await;
 }
 
-/// The tenant rule (plan point 122): the row filter is the tree's scope. A
+/// The tenant rule: the row filter is the tree's scope. A
 /// match in another region is no match, its ancestors no context, and a node
 /// whose parent is in another region is a root of its own.
 #[tokio::test]

@@ -2,7 +2,7 @@
 
 use super::*;
 
-/// Why a query runs — which decides whether it announces "loading" (point 41).
+/// Why a query runs — which decides whether it announces "loading".
 ///
 /// A [`Window`](QueryKind::Window) query re-fetches rows of the *same* result
 /// set: scrolling fires one per animation frame, and announcing each would turn
@@ -43,7 +43,7 @@ pub(super) fn settled_kind(asked: QueryKind, shown: u64, total: u64) -> QueryKin
 /// Puts the window on the current page, so the query asks for exactly it.
 ///
 /// Paging and virtualizing are exclusive: while `page-size` is set the window
-/// **is** the page, and nothing scrolls it (plan point 38).
+/// **is** the page, and nothing scrolls it.
 pub(super) fn sync_page_window(host: &HtmlElement, runtime: &Rc<RefCell<GridRuntime>>) {
     let Some(size) = grid::parse_page_size(host.get_attribute(PAGE_SIZE_ATTRIBUTE).as_deref())
     else {
@@ -103,7 +103,7 @@ pub(crate) fn run_query(host: &HtmlElement, kind: QueryKind, focus: bool) {
     // Into a local first: in the `match` scrutinee the `borrow()` would live
     // for the whole expression, and the `borrow_mut()` in the error arm would
     // panic — a panic in an event handler is a silently dead key. (Found by
-    // the facet test of point 66: an invalid bound said nothing at all.)
+    // the facet test: an invalid bound said nothing at all.)
     let effective = effective_filter(host, &grid_runtime.borrow(), None);
     let filter = match effective {
         Ok(filter) => filter,
@@ -162,7 +162,7 @@ pub(crate) fn run_query(host: &HtmlElement, kind: QueryKind, focus: bool) {
     });
 }
 
-/// Remembers the types a result brought (plan point 88).
+/// Remembers the types a result brought.
 pub(super) fn learn_types(runtime: &mut GridRuntime, schema: &opengrid_types::Schema) {
     for field in schema.fields() {
         runtime
@@ -219,7 +219,7 @@ fn probe_types_then_query(
 }
 
 /// Asks for the schema, then types the filter row against it, then runs the
-/// data query (plan point 88).
+/// data query.
 ///
 /// Only when a view put a filter on a column whose type no result has told yet
 /// — a view applied before the first result, which is what `connect` does on
@@ -408,11 +408,11 @@ pub(super) fn settle(
         let asked = focus || paste_dropped || std::mem::take(&mut runtime.query.pending_focus);
         asked && may_take_focus(host)
     };
-    // The first result brings the real schema, and a `set_columns` made before
-    // the provider was attached has only met the display schema so far — where
-    // every column is `Utf8` and `sum` on a number would read as a sum on text
-    // (point 60). Re-checking here is cheap and terminates: it only rebuilds
-    // when the checked presentation actually changed.
+    // The first result brings the real schema, and a `set_columns` made before the
+    // provider was attached has only met the display schema so far — where every
+    // column is `Utf8` and `sum` on a number would read as a sum on text.
+    // Re-checking here is cheap and terminates: it only rebuilds when the checked
+    // presentation actually changed.
     recolumn(host);
     render(host, focus);
     if let Some(rows) = shrunk {
@@ -501,7 +501,7 @@ pub(super) fn begin_run(
     let pool = pool_of(host);
     let mode = host.get_attribute(MODE_ATTRIBUTE).unwrap_or_default();
 
-    // The filter row *and* the facets (point 66): a facet change makes the
+    // The filter row *and* the facets: a facet change makes the
     // group counts stale exactly like a filter change does. This fell back to
     // the filter row alone once — silently dropping the facets and the search,
     // and showing rows that `get_query` (which answers `null` here) would not

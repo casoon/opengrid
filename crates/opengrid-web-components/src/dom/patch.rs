@@ -1,4 +1,4 @@
-//! DOM patches and the per-frame patch buffer (risk R1).
+//! DOM patches and the per-frame patch buffer.
 //!
 //! The grid does not touch the DOM while it computes a frame. It appends
 //! [`Patch`]es to one [`PatchBuffer`] and applies that buffer once per frame,
@@ -116,7 +116,7 @@ mod tests {
     use super::*;
 
     /// Builds a plain header + data table as one patch list, the way a render
-    /// cycle would (plan point 13 step 1).
+    /// cycle would.
     fn build_table(buffer: &mut PatchBuffer, nodes: &mut NodeAllocator, rows: u32, cols: u32) {
         let mut element = |buffer: &mut PatchBuffer, parent: Option<NodeId>, tag: &str| {
             let node = nodes.alloc();

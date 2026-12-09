@@ -1,4 +1,4 @@
-//! The filter row as data (plan point 51): what a reader chose per column, and
+//! The filter row as data: what a reader chose per column, and
 //! the `filter` expression it means, with every literal typed for its column.
 //!
 //! Portable (issue #144): the element builds its query from it, and so does
@@ -9,10 +9,8 @@ use opengrid_types::{DataType, FieldName, Schema};
 
 /// One row of the filter UI: a column, an operator and the typed value.
 ///
-/// Values are always plain strings — the display schema is all `Utf8` in Phase B
-/// and the result JSON carries no types (point 23). The literal is therefore sent
-/// as a JSON string; comparing it works for text columns and is a documented
-/// limitation for the others until point 23.
+/// The value is the plain string the user typed; [`filter_expr`] writes it as
+/// the literal its column expects.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FilterEntry {
     /// The output column the comparison names.
@@ -24,7 +22,7 @@ pub struct FilterEntry {
     pub value: String,
 }
 
-/// What the operator control can be set to (plan point 51).
+/// What the operator control can be set to.
 ///
 /// `CmpOp` covers the comparisons; the two null tests are not comparisons in the
 /// AST — they are their own filter nodes — so the control's choice needs a type
@@ -60,7 +58,7 @@ impl FilterOp {
     }
 }
 
-/// What a filter row entry can be wrong about (plan point 51).
+/// What a filter row entry can be wrong about.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FilterProblem {
     /// The column whose input does not fit.
@@ -71,12 +69,10 @@ pub struct FilterProblem {
 
 /// The `filter` expression of the filter row, with literals typed per column.
 ///
-/// Until point 51 every value went out as a JSON string. Against a `Decimal`,
-/// `Int64`, `Date` or `Bool` column that is a **type error** by the rules of
-/// §Literaltypen — which is why filtering only ever worked on text. Now each
-/// literal is written in the notation its column expects (§Typsystem: decimal as
-/// a string, date `YYYY-MM-DD`, timestamp ISO-8601 `Z`, numbers as JSON numbers,
-/// booleans as JSON booleans).
+/// Each literal is written in the notation its column expects (decimal as a
+/// string, date `YYYY-MM-DD`, timestamp ISO-8601 `Z`, numbers as JSON numbers,
+/// booleans as JSON booleans; `docs/protocol.md`). A JSON string against a
+/// `Decimal`, `Int64`, `Date` or `Bool` column would be a **type error**.
 ///
 /// An entry the column cannot accept is **not** sent: it comes back as a
 /// [`FilterProblem`], so the grid can say so instead of letting the engine or the
@@ -168,8 +164,8 @@ pub fn literal(text: &str, data_type: DataType) -> Option<opengrid_json::Json> {
             let number = text.parse::<f64>().ok()?;
             opengrid_json::Number::from_f64(number).map(opengrid_json::Json::Number)
         }
-        // A decimal travels as a string so no precision is lost on the way
-        // (§Typsystem). Checked here for shape only.
+        // A decimal travels as a string so no precision is lost on the way.
+        // Checked here for shape only.
         DataType::Decimal { .. } => {
             let digits = text.strip_prefix(['-', '+']).unwrap_or(text);
             let (whole, fraction) = digits.split_once('.').unwrap_or((digits, ""));

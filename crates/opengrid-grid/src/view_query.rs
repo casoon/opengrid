@@ -6,10 +6,9 @@ use opengrid_query::FilterExpr;
 /// Builds the query JSON for a grid render.
 ///
 /// The shape is `{ "source", "select", "filter"?, "sort"?, "limit", "offset" }`
-/// (`docs/protocol.md`). `sorts` is the whole
-/// sort list in the user's order (point 18 multi-sort); each entry becomes a
-/// `{ "field", "direction" }` object and the key is omitted when nothing is
-/// sorted. `filter` is serialized from the [`FilterExpr`] built by
+/// (`docs/protocol.md`). `sorts` is the whole sort list in the user's order;
+/// each entry becomes a `{ "field", "direction" }` object and the key is
+/// omitted when nothing is sorted. `filter` is serialized from the [`FilterExpr`] built by
 /// [`filter_expr`](crate::filter_row::filter_expr); `direction` is the wire token `"asc"`/`"desc"`.
 pub fn query_json(
     source: &str,
@@ -30,8 +29,7 @@ pub fn query_json(
     Json::Object(query).to_string()
 }
 
-/// The query of a whole view — the same as the grid asks, without a window
-/// (plan point 82): what a page exports.
+/// The query of a whole view — the same as the grid asks, without a window: what a page exports.
 ///
 /// `groups` come first, ascending with **NULL last** stated explicitly — the
 /// order `group_query_json` in `opengrid-web-components` gives the groups, written the

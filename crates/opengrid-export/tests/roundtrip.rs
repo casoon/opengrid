@@ -1,5 +1,4 @@
-//! An export read back by opengrid's own ingest is the data it came from
-//! (plan point 83).
+//! An export read back by opengrid's own ingest is the data it came from.
 //!
 //! 2 000 generated orders — every stored type: int64, text, decimal, float,
 //! bool, date, timestamp, NULLs — go through the engine, out as CSV and JSON,

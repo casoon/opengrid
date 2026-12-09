@@ -579,7 +579,7 @@ fn show_preview(
         rows_height - viewport.get_bounding_client_rect().height(),
     );
 
-    // One live region (point 41): the sentence rides with the status line.
+    // One live region: the sentence rides with the status line.
     runtime.borrow_mut().state.set_notice(sentence);
     render(host, false);
     if let Ok(panel) = panel.dyn_into::<HtmlElement>() {

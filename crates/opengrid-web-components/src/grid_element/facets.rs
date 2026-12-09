@@ -104,8 +104,8 @@ pub(super) fn reader_filter(
     runtime: &GridRuntime,
     except: Option<&str>,
 ) -> Result<Option<FilterExpr>, String> {
-    // The free text of the search field is one more filter under the facets
-    // (point 67) — part of the base, so the facet counts see it too.
+    // The free text of the search field is one more filter under the facets — part
+    // of the base, so the facet counts see it too.
     let exact = text_columns(host, runtime.state.schema(), true);
     let text = crate::search::free_text(&runtime.query.search_text, runtime.state.schema(), &exact);
     // The filter row, the free text and the nested filter (issue #324), and-ed.
@@ -292,7 +292,7 @@ pub(super) fn refresh_facets(host: &HtmlElement) {
     });
 }
 
-/// A facet value as the reader sees it — the group-key rule of point 62:
+/// A facet value as the reader sees it — the group-key rule:
 /// NULL and the empty string are two values with two names.
 fn facet_label(
     host: &HtmlElement,
@@ -645,7 +645,7 @@ pub(super) fn draw_facets(host: &HtmlElement, root: &ShadowRoot) {
 }
 
 /// Applies the facets: the rows change, so the window starts over and the
-/// selection goes — the same rule a filter follows (point 35).
+/// selection goes — the same rule a filter follows.
 pub(super) fn apply_facets(host: &HtmlElement) {
     let Some(runtime) = runtime(host) else {
         return;

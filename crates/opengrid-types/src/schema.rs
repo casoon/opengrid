@@ -1,6 +1,6 @@
 use crate::{DataType, FieldName, SchemaError, Value};
 
-/// The part of a date or timestamp a column can be derived from (plan point 54).
+/// The part of a date or timestamp a column can be derived from.
 ///
 /// A **closed** list, deliberately: this is not an expression language. V1 has
 /// no calculated fields, and the two parts here exist because a pivot by year
@@ -45,7 +45,7 @@ impl DatePart {
     }
 }
 
-/// Where a field's values come from, when they are not in the data (point 54).
+/// Where a field's values come from, when they are not in the data.
 ///
 /// JSON form: `"from": { "part": "year", "field": "ordered_on" }`.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -56,13 +56,13 @@ pub struct Derivation {
 
 /// One column of a [`Schema`].
 ///
-/// The JSON form is `{ "name", "type", "nullable" }` (plan point 23) — the shape
-/// `crates/opengrid-conformance/data/orders.schema.json` has used since point 05.
+/// The JSON form is `{ "name", "type", "nullable" }` — the shape
+/// `crates/opengrid-conformance/data/orders.schema.json` uses.
 /// A missing `nullable` reads as `false`: a column is required unless the schema
 /// says otherwise, which is the safer default of the two.
 ///
-/// Since point 54 a field may also carry `"from"` and then have **no column in
-/// the data**: its values are computed from another field. Everything downstream
+/// A field may also carry `"from"` and then have **no column in the data**: its
+/// values are computed from another field. Everything downstream
 /// — validation, the planner, filters, sorting, the grid — sees an ordinary
 /// column, which is the whole point of putting the derivation here instead of
 /// into the query model.
@@ -119,7 +119,7 @@ impl Field {
 
 /// An ordered list of [`Field`]s, looked up by name.
 ///
-/// JSON form: `{ "fields": [ … ] }` (plan point 23).
+/// JSON form: `{ "fields": [ … ] }`.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Schema {
     fields: Vec<Field>,

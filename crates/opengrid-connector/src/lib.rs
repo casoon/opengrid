@@ -115,7 +115,7 @@ pub trait Connector: Send + Sync {
     /// Answers one level of a tree (E38) for a source that cannot by itself
     /// (`capabilities().tree` is false): the rows of the tree's scope — the
     /// mandatory row filter is in it — are asked for in one query, and the
-    /// engine answers the level over them (plan point 122). A source that
+    /// engine answers the level over them. A source that
     /// answers trees gets the query through [`execute`](Self::execute).
     fn tree<'a>(
         &'a self,
@@ -247,7 +247,7 @@ impl<C: Connector + ?Sized> SendDataSource for AsSource<'_, C> {
 /// The query for the rows the engine answers `query` over, when a source
 /// cannot answer it by itself: every column of `schema` (the source's,
 /// materialized), the rows that pass `filter`, at most `limit` of them, in no
-/// particular order (plan point 122). The answer goes to [`engine_answer`].
+/// particular order. The answer goes to [`engine_answer`].
 pub fn rows_query(
     query: &ValidatedQuery,
     schema: &Schema,

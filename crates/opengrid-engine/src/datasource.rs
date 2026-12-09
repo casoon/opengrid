@@ -1,11 +1,7 @@
 //! The local engine as a [`DataSource`](opengrid_datasource::DataSource).
 //!
-//! Point 09 binds data and engine in one place: [`LocalDataSource`] holds the
-//! table and answers with the column-free
-//! [`QueryResult`] (E14). Before this point the
-//! conformance runner needed a test-local adapter (`LocalEngine`), because the
-//! orphan rule kept this crate from implementing the suite's trait — that
-//! workaround is gone with the real trait.
+//! Data and engine meet in one place: [`LocalDataSource`] holds the table and
+//! answers with the column-free [`QueryResult`] (E14).
 //!
 //! The source lives here rather than in `opengrid-datasource` because that crate
 //! holds the contract only, not an engine (the dependency points
@@ -33,8 +29,9 @@ impl LocalDataSource {
     /// Builds a source over the rows of a [`QueryResult`].
     ///
     /// This is how a partial answer from a remote source becomes something the
-    /// local engine can finish (plan point 28): the hybrid path of 05-planner.md,
-    /// over the coercion path E14 names. An empty result keeps its columns, so
+    /// local engine can finish: the hybrid path
+    /// (`docs/guides/where-queries-run.mdx`), over the coercion path E14 names. An empty
+    /// result keeps its columns, so
     /// the remaining steps still know what they are working on.
     pub fn from_result(result: &QueryResult) -> Result<Self, DataSourceError> {
         let table =

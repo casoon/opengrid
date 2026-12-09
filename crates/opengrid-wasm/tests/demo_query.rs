@@ -1,6 +1,6 @@
 //! The demo's query, pinned on the host.
 //!
-//! Point 10's demo page (`examples/engine-demo/index.html`) defaults to a query
+//! The demo page (`examples/engine-demo/index.html`) defaults to a query
 //! derived from the example query of the specification. The same
 //! query runs in the browser through the WASM build
 //! (`conformance_in_browser.rs`); this host test is the reference it is compared
@@ -10,8 +10,8 @@
 //! It is part of `just check`, so a change to the engine, the fixture or the
 //! query that changes the demo's output fails here first.
 //!
-//! **Why the demo query differs from `02-query-modell.md`.** The example there is
-//! schema-agnostic and written for a column whose type is not fixed. Over the
+//! **Why the demo query differs from the specification's example.** That example
+//! is schema-agnostic and written for a column whose type is not fixed. Over the
 //! conformance dataset two things change, both forced by the dataset's schema:
 //!
 //! * `amount` is `Decimal(12, 2)`, and decimals travel as JSON **strings** — the
@@ -37,7 +37,7 @@ const ORDERS_SCHEMA: &str = include_str!("../../opengrid-conformance/data/orders
 /// two cannot drift apart.
 const DEMO_QUERY: &str = include_str!("queries/demo_default.json");
 
-/// The example of `02-query-modell.md`, with the decimal literal written the way
+/// The specification's example query, with the decimal literal written the way
 /// the type system requires.
 const SPEC_EXAMPLE: &str = include_str!("queries/spec_example.json");
 

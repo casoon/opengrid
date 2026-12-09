@@ -261,7 +261,7 @@ pub fn window_rows(offset: u64, total_count: u64, pool: u64) -> Vec<u64> {
 
 /// Assigns logical rows to pool slots, **pinning the focused row**.
 ///
-/// Rules (point 17):
+/// Rules:
 ///
 /// * A slot whose row is still inside `rows` keeps it, so scrolling reuses the
 ///   same node for the same logical row where possible.

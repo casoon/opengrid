@@ -36,7 +36,7 @@
 //! # Own tokenizer
 //!
 //! The engine tokenizes CSV itself and routes JSON through the wire coercion.
-//! The arrow-rs readers were measured in point 06 and could not carry ingest
+//! The arrow-rs readers were measured and could not carry ingest
 //! (empty cell as NULL, no JSON arrays, no string decimals); since E34 there is
 //! no Arrow in the engine at all.
 
@@ -163,11 +163,11 @@ impl std::error::Error for IngestError {}
 /// An input without records is an **empty table**, not a missing one: a
 /// declared schema with no rows. The executor needs the columns to answer a
 /// query at all, and rule S11 asks an aggregate without `group` for exactly one
-/// row even over an empty input (plan point 08).
+/// row even over an empty input.
 pub fn load_csv(bytes: &[u8], schema: &Schema, options: CsvOptions) -> Result<Table, IngestError> {
     check_delimiter(options.delimiter)?;
-    // The file holds the stored columns; a derived one is computed, never read
-    // (plan point 54). Both ingest paths do it the same way, which is what keeps
+    // The file holds the stored columns; a derived one is computed, never read. Both ingest
+    // paths do it the same way, which is what keeps
     // CSV and JSON yielding identical tables.
     let stored = schema.stored();
     let plan = Plan::of(schema, &stored);
@@ -183,7 +183,7 @@ pub fn load_csv(bytes: &[u8], schema: &Schema, options: CsvOptions) -> Result<Ta
             None => return Builders::new(schema, 0).finish(),
         }
     }
-    // Record by record straight into the column builders (point 45): neither
+    // Record by record straight into the column builders: neither
     // the records nor the typed rows of the whole file exist at once.
     // Sized by the line breaks of the file, so the columns are allocated once: grown by doubling
     // they hold the old and the new buffer at the same moment, and the module's memory, which
@@ -227,8 +227,8 @@ impl CsvLoader {
     /// is not known: it only sizes the columns, a wrong one costs memory, not correctness.
     pub fn new(schema: &Schema, options: CsvOptions) -> Result<Self, IngestError> {
         check_delimiter(options.delimiter)?;
-        // The file holds the stored columns; a derived one is computed, never read
-        // (plan point 54). Both ingest paths do it the same way, which is what keeps
+        // The file holds the stored columns; a derived one is computed, never read. Both
+        // ingest paths do it the same way, which is what keeps
         // CSV and JSON yielding identical tables.
         let stored = schema.stored();
         let plan = Plan::of(schema, &stored);
@@ -331,7 +331,7 @@ impl CsvLoader {
             ..
         } = self;
         let mut records = csv::scan_from(text, options.delimiter, *line);
-        // Record by record straight into the column builders (point 45): neither
+        // Record by record straight into the column builders: neither
         // the records nor the typed rows of the whole file exist at once.
         while let Some(record_line) = records.advance() {
             let record_line = record_line.map_err(to_error)?;
@@ -378,7 +378,7 @@ fn load_json_general(
 }
 
 /// Reads a [`QueryResult`] back into a table — the way a partial result returns
-/// from a remote source into the local engine (plan point 28, decision E14).
+/// from a remote source into the local engine (decision E14).
 ///
 /// E14 calls this "the coercion path of the ingest", and that is exactly what it
 /// is: the values are already typed, so nothing is parsed; they go into the
@@ -681,7 +681,7 @@ pub fn infer_schema_csv(bytes: &[u8], options: CsvOptions) -> Result<Schema, Ing
             data_type,
             nullable,
             // Inference proposes the columns a file *has*; a derived column is
-            // something a person adds on purpose (point 54).
+            // something a person adds on purpose.
             from: None,
         });
     }
@@ -858,7 +858,7 @@ impl Plan {
 ///
 /// Without this the derivation would look up a field name per cell; over a
 /// million rows that is a linear scan per cell, and ingest is already the
-/// slowest step of the engine (12-qualitaet.md §Engine-Latenz).
+/// slowest step of the engine.
 enum Source {
     /// Position in the stored row.
     Stored(usize),

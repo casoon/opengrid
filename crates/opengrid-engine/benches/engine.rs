@@ -1,4 +1,4 @@
-//! Native criterion benchmarks for the local engine (plan point 11, step 2).
+//! Native criterion benchmarks for the local engine.
 //!
 //! The data comes from [`xtask::orders_csv`] — deterministic in `(rows, seed)`, so
 //! the same rows feed the WASM benches (`crates/opengrid-wasm/benches/engine.rs`)
@@ -96,7 +96,7 @@ fn benchmarks(c: &mut Criterion) {
         bench_query(c, "filter", &label, &table, &queries.filter);
         bench_query(c, "sort", &label, &table, &queries.sort);
         bench_query(c, "multi-sort", &label, &table, &queries.multi_sort);
-        // What the grid asks while scrolling (point 44): a 40-row window in the
+        // What the grid asks while scrolling: a 40-row window in the
         // middle of a two-key sort, over every column it shows.
         let window = validate(
             &format!(

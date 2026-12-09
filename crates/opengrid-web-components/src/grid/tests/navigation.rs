@@ -79,8 +79,8 @@ fn arrows_move_and_clamp() {
         ),
         ActiveCell::Data(CellRef::new(0, 1))
     );
-    // Left from the first schema column is the selection cell — since
-    // point 61 that is the start of the row, not column 0.
+    // Left from the first schema column is the selection cell — with a
+    // selection column that is the start of the row, not column 0.
     assert_eq!(
         move_active(active, GridKey::ArrowLeft, 2, 5, 3, true),
         ActiveCell::Select { row: 0 }
@@ -145,7 +145,7 @@ fn arrows_move_and_clamp() {
 #[test]
 fn home_end_and_ctrl_jump() {
     let active = ActiveCell::Data(CellRef::new(1, 1));
-    // `Home` is the start of the row, and since point 61 that is the
+    // `Home` is the start of the row, and with a selection column that is the
     // selection cell — the same place the eye starts.
     assert_eq!(
         move_active(active, GridKey::Home, 2, 5, 3, true),

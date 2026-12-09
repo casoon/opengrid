@@ -1,12 +1,12 @@
 #![cfg(target_arch = "wasm32")]
-//! `<opengrid-table>` in a real browser (point 13).
+//! `<opengrid-table>` in a real browser.
 //!
-//! Two properties the plan makes testable:
+//! Two testable properties:
 //!
 //! * a registered element connects and gets an **open** shadow root
 //!   (decision E8),
 //! * a host `label` appears as the inner table's `aria-label`
-//!   (decision E8, risk R6).
+//!   (decision E8).
 //!
 //! Run with `CHROMEDRIVER=chromedriver cargo test --target
 //! wasm32-unknown-unknown -p opengrid-web-components --test element` (headless
@@ -61,7 +61,7 @@ fn element_connects_with_an_open_shadow_root() {
     host.remove();
 }
 
-/// (b) A host `label` yields `aria-label` on the inner table (E8/R6).
+/// (b) A host `label` yields `aria-label` on the inner table (E8).
 #[wasm_bindgen_test]
 fn host_label_becomes_the_aria_label_of_the_table() {
     let host = mount(Some("X"));

@@ -224,7 +224,7 @@ fn description_node(
 }
 
 /// Redraws one cell in place: the focused row's slot is pinned and the
-/// renderer leaves it alone (point 17), so the page's word on a cell there
+/// renderer leaves it alone, so the page's word on a cell there
 /// would otherwise wait for the focus to move.
 pub(super) fn redraw_cell(host: &HtmlElement, cell: CellRef) {
     let (Some(runtime), Some(root)) = (runtime(host), host.shadow_root()) else {
@@ -331,7 +331,7 @@ pub(crate) fn write_cell_state(
             .state
             .set_cell_state(key.clone(), column.clone(), state)
     };
-    // One live region (point 41): a failure is said in the status line,
+    // One live region: a failure is said in the status line,
     // politely, and the focus stays where the reader is.
     if matches!(
         state,
@@ -452,7 +452,7 @@ pub(super) fn commit_cell(
         }));
 }
 
-/// Fires `opengrid-cell-change` on the host — the contract of point 35. `step`
+/// Fires `opengrid-cell-change` on the host — the contract. `step`
 /// says `undo` or `redo` when the change is one of those (issue #186).
 pub(super) fn dispatch_cell_change(
     host: &HtmlElement,

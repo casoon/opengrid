@@ -1,16 +1,14 @@
-//! `opengrid-planner` — who does which part of a query (plan point 28,
-//! `docs/guides/where-queries-run.mdx`).
+//! `opengrid-planner` — who does which part of a query (`docs/guides/where-queries-run.mdx`).
 //!
 //! A query names operations; a source declares what it can do
 //! ([`DataSourceCapabilities`]). The planner turns those two into an
 //! [`ExecutionPlan`]: the part the source runs, and the steps the client runs on
 //! what comes back. The plan is a value, not a side effect — it can be read,
-//! printed and asserted on, which is what 05-planner.md means by "offengelegt
-//! für Debugging".
+//! printed and asserted on, so the split is exposed for debugging.
 //!
 //! # What V1 can actually split
 //!
-//! 05-planner.md motivates hybrid execution with a calculated field
+//! The classic motivation for hybrid execution is a calculated field
 //! (`margin / revenue` computed in the browser, so `limit` must not be pushed).
 //! **The query model of V1 has no calculated fields** — no expressions beyond
 //! filter comparisons and aggregates — so that particular split cannot occur
@@ -25,7 +23,7 @@
 //!
 //! Filtering, grouping and aggregating change the set; sorting changes the
 //! order. Paging before any of them would page the wrong rows — the same reason
-//! 05-planner.md gives for its example, applied to every case that exists today.
+//! as in the calculated-field example, applied to every case that exists today.
 
 use opengrid_datasource::DataSourceCapabilities;
 use opengrid_query::{ValidatedFilter, ValidatedQuery};
@@ -288,8 +286,8 @@ pub fn plan(
     // A sort must follow whatever produced the rows it sorts. When the client
     // groups or aggregates, the source's rows are not the rows being sorted —
     // and a sort key may name an aggregate alias that does not exist before the
-    // aggregation at all. This is the rule of 05-planner.md ("sorting depends on
-    // a client-computed field"), and grouping is the case V1 actually has.
+    // aggregation at all. This is the rule for a sort that depends on a
+    // client-computed field, and grouping is the case V1 actually has.
     // The client's tree is the same: it orders the siblings of a level by the
     // query's sort (T6), and a sort the source applied first would be lost.
     let rows_change_locally = client_steps.contains(&ClientStep::Group)
@@ -300,7 +298,7 @@ pub fn plan(
         client_steps.push(ClientStep::Sort);
     }
 
-    // The rule of 05-planner.md, generalised: paging may only be pushed when
+    // The paging rule, generalised: paging may only be pushed when
     // nothing is left that changes the rows or their order. Paging first and
     // filtering afterwards answers a different question.
     let reshaped_locally = client_steps.iter().any(|step| step.reshapes_rows());
@@ -777,7 +775,7 @@ mod tests {
         );
     }
 
-    /// **The rule of 05-planner.md.** A sort left to the client means paging
+    /// **The paging rule.** A sort left to the client means paging
     /// must stay with it — paging first would page the unsorted rows.
     #[test]
     fn paging_follows_the_last_step_that_reshapes_the_rows() {

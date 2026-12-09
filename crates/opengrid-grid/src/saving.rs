@@ -1,6 +1,6 @@
 //! What a page that saves edits tells the grid (issue #153).
 //!
-//! The grid edits, the page persists (point 37). A page that saves every cell
+//! The grid edits, the page persists. A page that saves every cell
 //! on its own has two things to say back: what became of an edit — saving,
 //! saved, failed — and values it computes itself, a running average say,
 //! that are neither the source's nor the reader's.

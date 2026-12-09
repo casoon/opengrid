@@ -112,7 +112,7 @@ fn entry(column: &str, op: &str, value: &str) -> FilterEntry {
 }
 
 /// The filter expression is the `and` of the non-empty entries, each literal
-/// written the way its column expects (point 51).
+/// written the way its column expects.
 #[test]
 fn the_filter_query_types_every_literal() {
     use opengrid_json::{Json, json};
@@ -140,8 +140,8 @@ fn the_filter_query_types_every_literal() {
         value["filter"],
         json!({ "and": [
             { "field": "customer", "op": "contains", "value": "Al" },
-            // A number, not the string "2" — which is what made numeric
-            // filters a type error before this point.
+            // A number, not the string "2" — which would make numeric
+            // filters a type error.
             { "field": "qty", "op": "gt", "value": 2 },
             // A decimal stays a string so no precision is lost.
             { "field": "amount", "op": "lte", "value": "10.50" },

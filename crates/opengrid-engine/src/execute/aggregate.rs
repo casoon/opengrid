@@ -1,8 +1,8 @@
 //! Grouping and aggregation, rules S10–S12.
 //!
-//! Plan point 08. [`run`] takes the filtered table and answers with the result
-//! table in the columns of `query.output_schema` — group keys and aggregate
-//! aliases, in the order validation fixed.
+//! [`run`] takes the filtered table and answers with the result table in the
+//! columns of `query.output_schema` — group keys and aggregate aliases, in the
+//! order validation fixed.
 //!
 //! **Group keys** are *order-preserving* byte sequences, one per group column,
 //! concatenated per row. Equal keys mean equal values (rule S10: NULL forms its

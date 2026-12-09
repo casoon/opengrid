@@ -1,5 +1,5 @@
-//! The point-06 closure: the same data as CSV and as JSON has to reach the
-//! engine as the *same* table, and no rule may be lost on the way.
+//! The same data as CSV and as JSON has to reach the engine as the *same*
+//! table, and no rule may be lost on the way.
 //!
 //! `orders.json` is the JSON twin of `orders.csv`, generated (and checked) by
 //! `crates/opengrid-conformance/data/gen-orders-json.py`. This test is the
@@ -11,7 +11,7 @@ use opengrid_conformance::values_equal;
 use opengrid_engine::ingest::{CsvOptions, load_csv, load_json};
 use opengrid_types::{DataType, Decimal, Timestamp, Value};
 
-/// The core of point 06: encoding must not change the data.
+/// The core: encoding must not change the data.
 #[test]
 fn csv_and_json_of_the_same_data_reach_the_same_table() {
     let from_csv = common::csv_table();
@@ -128,7 +128,7 @@ fn the_awkward_cells_survive_ingest() {
             "created_at",
             "note",
             // Not in the file — computed from `ordered_on` and `created_at`
-            // while reading it (plan point 54).
+            // while reading it.
             "ordered_year",
             "ordered_month",
             "created_year"

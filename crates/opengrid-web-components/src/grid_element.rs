@@ -1,9 +1,9 @@
-//! `<opengrid-grid>` — the registered element (points 16/17, browser only).
+//! `<opengrid-grid>` — the registered element (browser only).
 //!
 //! The lifecycle mirrors [`crate::element`] (the table): on connect the host gets
 //! an **open** shadow root, the empty `<table role="grid">` skeleton is rendered
 //! as one patch list, the host `label` is mirrored to the table's `aria-label`
-//! (E8/R6) and the provider attached with the exported `set_provider` runs the
+//! (E8) and the provider attached with the exported `set_provider` runs the
 //! first query.
 //!
 //! The interactive part lives here:
@@ -22,7 +22,7 @@
 //!   and re-runs the query; `Shift`+`Enter`/`Space` adds/removes the column as an
 //!   additional key through
 //!   [`GridState::toggle_sort_multi`](opengrid_grid::GridState::toggle_sort_multi),
-//!   preserving the key order (point 18). `aria-sort` is rendered on each `<th>`
+//!   preserving the key order. `aria-sort` is rendered on each `<th>`
 //!   and a visible, `aria-hidden` index shows the multi-sort order. Paging needs
 //!   a total order (rule S6), so the grid starts sorted by its first column and
 //!   falls back to it when the user clears the sort
@@ -34,15 +34,14 @@
 //!   The controls are ordinary focusables outside the `role="grid"` table, so
 //!   the roving tabindex and keyboard matrix are untouched.
 //! * **Status** — the one `role="status"` line below the filter row carries
-//!   every state of a query (point 41): "loading" while one runs, the result
-//!   count, "no matches" for an empty result and a readable sentence when it
-//!   failed. The wording and its language come from the component's texts
-//!   (point 48). A failure no longer replaces the grid with an error paragraph — the
-//!   table, its focus and the last loaded rows stay and only the status line
-//!   changes, so a screen reader user is not dropped out of the grid they were
-//!   navigating.
+//!   every state of a query: "loading" while one runs, the result count, "no
+//!   matches" for an empty result and a readable sentence when it failed. The
+//!   wording and its language come from the component's texts. A failure no
+//!   longer replaces the grid with an error paragraph — the table, its focus
+//!   and the last loaded rows stay and only the status line changes, so a
+//!   screen reader user is not dropped out of the grid they were navigating.
 //!
-//! # Virtualization (point 17)
+//! # Virtualization
 //!
 //! The skeleton ([`grid::build_grid`]) is built **once** and the element keeps
 //! the [`Dom`] that created its nodes, so every later frame patches the same
@@ -231,7 +230,7 @@ pub(crate) fn define_grid() -> Result<(), JsValue> {
     )
 }
 
-/// Attaches a data provider to a grid host (point 16).
+/// Attaches a data provider to a grid host.
 ///
 /// Shared with the table: [`crate::element::set_provider`] dispatches on the tag
 /// name and calls this once the provider is stored.
@@ -364,10 +363,10 @@ fn add_listeners(root: &ShadowRoot) {
     let _ = root.add_event_listener_with_callback("click", click.unchecked_ref());
     // Choosing an operator changes what the value field means — "has no value"
     // takes none — so the controls follow the choice at once instead of at the
-    // next frame (point 51).
+    // next frame.
     let change = Closure::<dyn FnMut(Event)>::new(on_filter_change).into_js_value();
     let _ = root.add_event_listener_with_callback("change", change.unchecked_ref());
-    // The search field follows the typing: its hint and its suggestions (67).
+    // The search field follows the typing: its hint and its suggestions.
     let input = Closure::<dyn FnMut(Event)>::new(on_search_input).into_js_value();
     let _ = root.add_event_listener_with_callback("input", input.unchecked_ref());
     // Scroll does not bubble, but a capture listener on the shadow root sees the
@@ -401,7 +400,7 @@ fn add_listeners(root: &ShadowRoot) {
         root.add_event_listener_with_callback_and_bool("scrollend", ended.unchecked_ref(), true);
 }
 
-/// A click on one of the paging buttons (plan point 38).
+/// A click on one of the paging buttons.
 ///
 /// Returns whether it was one, so the shared click listener can stop there.
 fn on_pager_click(host: &HtmlElement, target: &Element) -> bool {
@@ -441,7 +440,7 @@ fn on_pager_click(host: &HtmlElement, target: &Element) -> bool {
         // that no longer exists drops it to the document.
         borrowed.set_active(ActiveCell::Data(CellRef::new(next * size, 0)));
     }
-    // A page change is a different set of rows, so it announces (point 41).
+    // A page change is a different set of rows, so it announces.
     //
     // It has to say *which* page: the row count does not change when you turn
     // one, so without this the line reads "60 matches" before and after and the
@@ -467,8 +466,7 @@ fn paging_of(host: &HtmlElement, runtime: &Rc<RefCell<GridRuntime>>) -> grid::Pa
 
 /// Draws the grid again without asking the source anything.
 ///
-/// What changed is how the values are written, not which ones there are
-/// (point 42).
+/// What changed is how the values are written, not which ones there are.
 pub(crate) fn rerender(host: &HtmlElement) {
     render(host, false);
 }
@@ -621,15 +619,15 @@ fn update_label(root: &ShadowRoot, label: Option<&str>) {
 }
 
 // ---------------------------------------------------------------------------
-// Grouping (point 62)
+// Grouping
 // ---------------------------------------------------------------------------
 
 /// The grouping the attributes ask for, or why it cannot be had.
 ///
 /// `Ok(None)`: no `group-by`. `Err`: a sentence for the status line — more than
 /// three levels, a column the grid does not show, or paging, which grouping
-/// cannot live beside (paging excludes virtualization since point 38, and the
-/// group arithmetic presupposes it).
+/// cannot live beside (paging excludes virtualization, and the group arithmetic
+/// presupposes it).
 fn grouping_of(host: &HtmlElement) -> Result<Option<Grouping>, String> {
     let raw = host.get_attribute(grid::GROUP_BY_ATTRIBUTE);
     let texts = texts(host);
@@ -763,7 +761,7 @@ fn regroup(host: &HtmlElement) {
     dispatch_view(host);
 }
 
-/// The aggregates the groups show, and what could not be had (point 63).
+/// The aggregates the groups show, and what could not be had.
 ///
 /// Per shown column: the reader's choice from the view, else what `set_columns`
 /// configured, else **nothing** — a default "sum every number" would sum the
@@ -840,5 +838,5 @@ async fn ask_uncounted(
 }
 
 // ---------------------------------------------------------------------------
-// The empty state (point 68)
+// The empty state
 // ---------------------------------------------------------------------------

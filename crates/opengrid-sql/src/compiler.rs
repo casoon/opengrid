@@ -200,7 +200,7 @@ impl<D: Dialect> Compiler<D> {
 
     /// How one column of the schema is **read** in SQL.
     ///
-    /// Usually its quoted name. A derived column (plan point 54) has no column in
+    /// Usually its quoted name. A derived column has no column in
     /// the table, so it expands to the expression that computes it — here, and at
     /// every other place the name appears, which is what makes it behave like an
     /// ordinary column for filters, grouping and sorting alike.
@@ -469,7 +469,7 @@ fn sql_operator(op: CmpOp) -> &'static str {
 pub const GROUPING_PREFIX: &str = "__grouping_";
 
 impl<D: Dialect> Compiler<D> {
-    /// A whole pivot as **one** statement (plan point 31); only for a dialect
+    /// A whole pivot as **one** statement; only for a dialect
     /// with `GROUPING SETS`, otherwise the pivot takes the generic path.
     ///
     /// `GROUP BY GROUPING SETS` computes every level in a single pass instead of

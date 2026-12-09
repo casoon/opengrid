@@ -1,5 +1,5 @@
 //! The tree conformance cases (E38), shared by the host test and the browser
-//! test of the engine (plan point 121). Each test binary uses part of it.
+//! test of the engine. Each test binary uses part of it.
 
 #![allow(dead_code)]
 

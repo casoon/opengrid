@@ -1,4 +1,4 @@
-//! Property tests — plan point 08, step 5.
+//! Property tests for grouping and aggregation.
 //!
 //! The conformance suite pins the rules of the query model against one data set.
 //! These tests pin the invariants that have to hold for **any** data set: the

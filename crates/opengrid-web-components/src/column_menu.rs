@@ -1,4 +1,4 @@
-//! The column menu (plan point 64): what it offers, as data.
+//! The column menu: what it offers, as data.
 //!
 //! # A door, not a room
 //!
@@ -14,7 +14,7 @@
 //! may only contain menu items; a `<select>` inside one breaks the role, and a
 //! screen reader that entered a menu does not expect to type. So "Filter …"
 //! *jumps* to the column's field in the filter row, where filtering is already
-//! accessible (point 48), and the menu stays a menu.
+//! accessible, and the menu stays a menu.
 //!
 //! # Only what does something
 //!
@@ -78,7 +78,7 @@ pub struct Column<'a> {
     pub aggregate: Option<crate::presentation::Summary>,
     /// The columns grouped by now.
     pub group_by: &'a [String],
-    /// Whether grouping is possible at all — not while paging (point 62).
+    /// Whether grouping is possible at all — not while paging.
     pub can_group: bool,
     /// How many columns are visible.
     pub visible: usize,

@@ -7,13 +7,12 @@
 //! dataset, one query per rule, and the expected table.
 //!
 //! The engines that answer these cases are the
-//! [`DataSource`] implementations of point 09:
-//! the local engine in `opengrid-engine`, PostgreSQL in point 26,
-//! later MySQL and Mongo. This crate stays engine-neutral — it holds the cases,
-//! the comparison and [`Table`], plus [`block_on`], the bridge between the suite's
-//! synchronous runners and the engines' async trait (decision E5). Before point
-//! 09 it ran in **validation mode** only: every case was loaded and its query
-//! validated, without an engine to compare against.
+//! [`DataSource`] implementations:
+//! the local engine in `opengrid-engine`, PostgreSQL in
+//! `opengrid-connector-postgres`, later MySQL and Mongo. This crate stays
+//! engine-neutral — it holds the cases, the comparison and [`Table`], plus
+//! [`block_on`], the bridge between the suite's synchronous runners and the
+//! engines' async trait (decision E5).
 
 use std::future::Future;
 use std::path::PathBuf;
@@ -81,7 +80,7 @@ impl From<&QueryResult> for Table {
 /// issue #217) pends and wakes the future when the answer is there: this
 /// parks the thread until then. A future that is not woken within
 /// `WAKE_TIMEOUT` panics with a message instead of hanging. This is not a
-/// general-purpose runtime; the runner of point 26 brings its own.
+/// general-purpose runtime; the runner brings its own.
 pub fn block_on<F: Future>(future: F) -> F::Output {
     /// How long a pending future may wait for its wake-up.
     const WAKE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(120);

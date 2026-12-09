@@ -81,7 +81,7 @@ impl Paging {
 /// header row, so it cannot be a [`CellRef`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ActiveCell {
-    /// The `<th>` above the selection column (point 61).
+    /// The `<th>` above the selection column.
     ///
     /// Its own variant rather than `Header { col: 0 }` with everything shifted:
     /// `col` means **schema column** everywhere else in this crate — formats,
@@ -180,7 +180,7 @@ pub fn move_active(
 
     // One axis for the whole row, so the selection column is a place rather
     // than a special case in every arm: `-1` is the selection cell, `0..ncols`
-    // are the schema columns (point 61). Without the column the axis simply
+    // are the schema columns. Without the column the axis simply
     // starts at 0, and nothing else in here changes.
     const SELECT: isize = -1;
     let first_col = if selection { SELECT } else { 0 };
@@ -248,8 +248,8 @@ pub fn move_active(
                 data(row, col + 1)
             }
         }
-        // `Home` is the start of the row, and since point 61 that is the
-        // selection cell — the same place the eye starts.
+        // `Home` is the start of the row, and with a selection column that is
+        // the selection cell — the same place the eye starts.
         GridKey::Home => {
             if is_header {
                 header(first_col)

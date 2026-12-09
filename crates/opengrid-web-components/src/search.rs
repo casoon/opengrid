@@ -1,4 +1,4 @@
-//! The search field (plan point 67): free text, or a filter written out.
+//! The search field: free text, or a filter written out.
 //!
 //! # One input method, not a second truth (F5, decided 2026-09-24)
 //!
@@ -38,11 +38,11 @@
 //!
 //! # Free text is values, not display
 //!
-//! The prototype searched the *formatted* text. That would put formatting into a
-//! query, which phase E ruled out: sorting is binary (S4), a decimal is exact
-//! (S8), and a search for "31.12." does not find a date. It is `contains` on the
-//! values of the shown text columns, or-ed — and case-sensitive, because V1's
-//! string operators are (S5).
+//! The prototype searched the *formatted* text. That would put formatting into
+//! a query, which the query semantics rule out: sorting is binary (S4), a
+//! decimal is exact (S8), and a search for "31.12." does not find a date. It is
+//! `contains` on the values of the shown text columns, or-ed — and
+//! case-sensitive, because V1's string operators are (S5).
 
 use opengrid_grid::filter_tree;
 use opengrid_grid::paste::Notation;
@@ -399,7 +399,7 @@ fn unopened(input: &str) -> &str {
 /// the field shows as its hint ("Query · Enter") depends on this, before
 /// anything is parsed in full.
 ///
-/// The word need **not** be a column (point 72): `colour = red` is a filter
+/// The word need **not** be a column: `colour = red` is a filter
 /// with a typo, and parsing it says "colour is not a column of this grid". A
 /// check against the columns here would send it to the free-text search
 /// instead — silently, and with no rows to show for it (E30).
@@ -915,7 +915,7 @@ pub fn complete(
 
 /// Free text as a filter: `contains` on every shown text column, or-ed.
 ///
-/// On values, not display (phase E). It ignores case (`icontains`, S5a) — except
+/// On values, not display. It ignores case (`icontains`, S5a) — except
 /// on the columns named in `exact`, whose capitals count (issue #625).
 pub fn free_text(text: &str, schema: &Schema, exact: &[String]) -> Option<FilterExpr> {
     let text = text.trim();
@@ -1382,7 +1382,7 @@ mod tests {
         assert!(!looks_like_query("Alpha"));
         assert!(!looks_like_query("Alpha Beta"));
         // A typo in the column is still a filter — named by the parser, never
-        // quietly searched as text (point 72, E30).
+        // quietly searched as text.
         assert!(looks_like_query("nope = 1"));
         // Parentheses before the first condition do not make it a search.
         assert!(looks_like_query("(country = DE or amount > 1)"));

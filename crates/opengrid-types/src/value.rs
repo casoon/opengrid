@@ -57,7 +57,7 @@ fn civil_from_days(days: i64) -> (i64, u32, u32) {
 
 /// Exact fixed-point number: `value * 10^(-scale)`, backed by `i128`.
 ///
-/// The scale is unsigned, so a negative scale cannot be represented (point 03).
+/// The scale is unsigned, so a negative scale cannot be represented.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Decimal {
     value: i128,
@@ -156,8 +156,8 @@ fn parse_decimal(s: &str) -> Result<Decimal, ValueError> {
     let scale =
         u8::try_from(frac_part.len()).map_err(|_| ValueError::InvalidDecimal(s.to_owned()))?;
     // The digits accumulate straight into the i128 — what `i128::parse` of the
-    // concatenated digits did, without allocating the concatenation per cell
-    // (point 45). An overflow is the same error it was.
+    // concatenated digits did, without allocating the concatenation per cell. An overflow is
+    // the same error it was.
     // Up to 18 digits cannot overflow a u64, and a 64-bit multiplication is far cheaper than a
     // checked 128-bit one (issue #429); more digits take the checked loop below.
     if int_part.len() + frac_part.len() <= 18 {
@@ -192,7 +192,7 @@ const POW10: [u128; 39] = {
 
 /// Whether a decimal has more digits than `precision` allows — what
 /// `digit_count() > precision` says, with one comparison instead of a division
-/// per digit (point 45).
+/// per digit.
 fn exceeds_precision(value: &Decimal, precision: u8) -> bool {
     match POW10.get(usize::from(precision)) {
         // `digit_count` is at least 1, so a precision of 0 holds nothing.
@@ -381,7 +381,7 @@ impl Timestamp {
             return Err(invalid());
         }
         // Up to six digits, padded on the right to microseconds — what parsing
-        // `format!("{frac:0<6}")` did, without the string (point 45).
+        // `format!("{frac:0<6}")` did, without the string.
         let micro: u32 = frac
             .bytes()
             .chain(std::iter::repeat(b'0'))
@@ -449,7 +449,7 @@ impl Value {
     ///
     /// This **is** the string branch of [`Value::from_json_typed`] — a JSON
     /// string and a CSV cell go through the same code, so the two formats cannot
-    /// drift apart (plan point 45). It exists separately so that a caller holding
+    /// drift apart. It exists separately so that a caller holding
     /// a `&str` does not have to wrap it in a JSON value first.
     pub fn from_wire_str(text: &str, data_type: &DataType) -> Result<Self, ValueError> {
         match data_type {
@@ -795,7 +795,7 @@ mod tests {
         }
     }
 
-    /// The parsers of point 45 read digits without building a string; these are
+    /// The parsers read digits without building a string; these are
     /// the edges where that could differ from parsing the concatenation.
     #[test]
     fn decimal_and_fraction_parsing_keep_their_edges() {

@@ -4,7 +4,7 @@
 //!
 //! A long-press, a right click, `Shift`+`F10` and the context-menu key open it;
 //! it is built when it opens and lists only what applies to that cell. The keys
-//! inside are the column menu's (point 64): the arrows, `Home`/`End`,
+//! inside are the column menu's: the arrows, `Home`/`End`,
 //! `Enter`/`Space`, `Escape` back to the cell, `Tab` on.
 
 use super::*;

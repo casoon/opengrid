@@ -23,7 +23,7 @@ pub(super) struct ScrollRuntime {
     pub(super) scroll_left: i32,
     /// The viewport's scroll offset, as the reader left it. A browser forgets
     /// the offset of an element that leaves the document, even for a move;
-    /// this is what puts it back (point 74).
+    /// this is what puts it back.
     pub(super) scroll_top: i32,
     /// How many pixels the rows sit higher than `row * row_height` while the
     /// result is taller than the sizer may be ([`grid::MAX_SIZER_PX`]); the
@@ -39,7 +39,7 @@ pub(super) struct ScrollRuntime {
 
 /// What a query is asked and answered with: the generation, the page, the types learned.
 pub(super) struct QueryRuntime {
-    /// The 0-based page, while `page-size` is set (plan point 38).
+    /// The 0-based page, while `page-size` is set.
     pub(super) page: u64,
     /// Bumped per query; a result from an older generation is discarded.
     pub(super) generation: u64,
@@ -49,14 +49,14 @@ pub(super) struct QueryRuntime {
     /// Queries asked for the rows or groups shown now (issue #33); the footer
     /// adds the facets' to it.
     pub(super) queries: usize,
-    /// The free text the search field applied (point 67), or empty.
+    /// The free text the search field applied, or empty.
     pub(super) search_text: String,
     /// The nested filter (issue #324): the one tree of conditions joined by
     /// `and` and `or`, in the wire form — written by the search expression
     /// and by the builder, and-ed onto the filter row's. A rebuild keeps it,
     /// like the facets.
     pub(super) nested: Option<FilterExpr>,
-    /// Every column a result has typed, by name (plan point 88). Kept across
+    /// Every column a result has typed, by name. Kept across
     /// rebuilds — a view, a shown column — so a filter meets its real type;
     /// forgotten when the `datasource` changes.
     pub(super) known: std::collections::BTreeMap<String, opengrid_types::Field>,
@@ -67,7 +67,7 @@ pub(super) struct QueryRuntime {
     /// Which ask for the source's schema is the latest: an older answer is dropped.
     pub(super) describing: u64,
     /// A view's filter was typed before its columns' types were known; the
-    /// next data query asks for the schema first (plan point 88).
+    /// next data query asks for the schema first.
     pub(super) retype_filter: bool,
     /// Set once the types for the page's collation were asked for: the query
     /// that follows goes out as it is, even when a sort key's column was not
@@ -104,24 +104,24 @@ pub(super) struct SelectionRuntime {
 
 /// Grouping and the tree: what is open, and what the loaded levels were asked under.
 pub(super) struct OutlineRuntime {
-    /// The grouping, while `group-by` is set and valid (point 62).
+    /// The grouping, while `group-by` is set and valid.
     pub(super) grouping: Option<Grouping>,
     /// The filter the loaded groups were counted under — a different one means
     /// the counts are stale and the group query has to run again.
     pub(super) groups_filter: Option<Option<FilterExpr>>,
-    /// The tree, while `tree` is set and allowed (plan point 123, E38).
+    /// The tree, while `tree` is set and allowed.
     pub(super) tree: Option<Tree>,
     /// The filter and order the loaded levels were asked under: another one
     /// makes them stale.
     pub(super) tree_asked: Option<String>,
-    /// The reader's choice of aggregate per column, from the view (point 63).
+    /// The reader's choice of aggregate per column, from the view.
     /// Leads over what `set_columns` configured.
     pub(super) aggregate_choice: std::collections::BTreeMap<String, presentation::Summary>,
 }
 
 /// The facets: the reader's picks, the values they list and their counts.
 pub(super) struct FacetRuntime {
-    /// The reader's facet selections, by column (point 66).
+    /// The reader's facet selections, by column.
     pub(super) facets: Vec<(String, crate::facets::Selection)>,
     /// Each list facet's values without any filter — what the facet lists.
     pub(super) facet_domain: std::collections::BTreeMap<String, Vec<grouping::Group>>,
@@ -168,7 +168,7 @@ pub(super) struct PanelRuntime {
 
 /// How the grid looks and orients itself: decoration, pins, presets, the filter row.
 pub(super) struct LookRuntime {
-    /// Whether the filter row shows (point 65). Part of the view; on unless
+    /// Whether the filter row shows. Part of the view; on unless
     /// the reader or a view turned it off.
     pub(super) filter_row: bool,
     /// The pinned columns take more than their share of the width and scroll
@@ -230,7 +230,7 @@ impl GridRuntime {
     }
 }
 
-/// Forgets the runtime of a collected host (point 74).
+/// Forgets the runtime of a collected host.
 fn release(id: u32) {
     RUNTIMES.with(|runtimes| runtimes.borrow_mut().remove(&id));
 }

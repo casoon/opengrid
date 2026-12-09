@@ -1,13 +1,12 @@
 //! opengrid in the browser: the WASM face of the local engine.
 //!
-//! Point 10 of the plan. The JS side stays thin:
-//! it hands bytes and JSON over and renders what comes back. Everything else —
-//! ingestion, validation, filter, sort, group, aggregate, paging — happens in
-//! Rust, and it happens **through the `DataSource` trait** (point 09), not by
-//! calling the executor directly. The browser therefore exercises the same
-//! contract the server will answer through.
+//! The JS side stays thin: it hands bytes and JSON over and renders what comes
+//! back. Everything else — ingestion, validation, filter, sort, group,
+//! aggregate, paging — happens in Rust, and it happens **through the
+//! `DataSource` trait**, not by calling the executor directly. The browser
+//! therefore exercises the same contract the server will answer through.
 //!
-//! The JS API is the one the plan names:
+//! The JS API:
 //!
 //! ```js
 //! const engine = new Engine();            // wasm-pack / wasm-bindgen glue
@@ -635,15 +634,15 @@ fn block_on<F: Future>(future: F) -> F::Output {
 
 /// The wire shape of a result (E6/E14), column-oriented.
 ///
-/// Since point 23 the form lives in `opengrid_datasource::wire`, so the engine,
-/// the server and the browser write and read the same bytes — and a column now
-/// carries its **type** next to its values. Values keep the notation of E13: a
-/// decimal is a string, `NaN` is `"NaN"`.
+/// The form lives in `opengrid_datasource::wire`, so the engine, the server and
+/// the browser write and read the same bytes — and a column carries its
+/// **type** next to its values. Values keep the notation of E13: a decimal is a
+/// string, `NaN` is `"NaN"`.
 fn result_json_of(result: &QueryResult) -> String {
     opengrid_datasource::wire::result_to_json(result)
 }
 
-/// The planner in the browser: who answers which half of a query (point 28).
+/// The planner in the browser: who answers which half of a query.
 ///
 /// The page holds a remote source it cannot change and an engine it can. This
 /// object decides between them and does the local half:

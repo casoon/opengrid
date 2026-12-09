@@ -1,9 +1,9 @@
 //! `opengrid-connector-postgres` — the PostgreSQL side of opengrid.
 //!
-//! Point 25 builds the compiler: a `ValidatedQuery` becomes **parameterized** SQL
-//! that reproduces the semantics S1–S14 exactly, checked against snapshots rather
-//! than against a database. Point 26 adds the connection, the execution and the
-//! conformance run against a real PostgreSQL. Issue #2 adds the export: one
+//! The compiler turns a `ValidatedQuery` into **parameterized** SQL that
+//! reproduces the semantics S1–S14 exactly, checked against snapshots rather
+//! than against a database. This crate adds the connection, the execution and
+//! the conformance run against a real PostgreSQL, and the export (issue #2): one
 //! query read through a cursor, a piece at a time ([`PostgresExport`]).
 //!
 //! Issue #45 makes it a reference [`Connector`](opengrid_connector::Connector):

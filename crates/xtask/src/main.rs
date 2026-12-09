@@ -1,4 +1,4 @@
-//! `xtask` — repo tooling from the command line (plan point 11).
+//! `xtask` — repo tooling from the command line.
 //!
 //! ```console
 //! cargo run -p xtask -- gen-orders --rows 100000 --seed 1 --out orders_100k.csv

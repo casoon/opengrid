@@ -1,5 +1,4 @@
-//! Repo tooling and the **deterministic** synthetic dataset behind the benchmarks
-//! (plan point 11, step 1).
+//! Repo tooling and the **deterministic** synthetic dataset behind the benchmarks.
 //!
 //! `orders_csv(rows, seed)` answers the same bytes for the same arguments on every
 //! machine — a fixed-seed `splitmix64`, no `rand`, no clock, no hash iteration

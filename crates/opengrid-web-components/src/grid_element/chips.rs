@@ -169,8 +169,7 @@ pub(super) fn draw_chips(host: &HtmlElement, root: &ShadowRoot) {
             let _ = span.set_attribute("data-kind", "group");
         }
         // The chip's words are the page's column name and value mixed with our
-        // operator word — no `lang` fits both halves (the open question from
-        // phase E (k), for point 71).
+        // operator word — no `lang` fits both halves (an open question).
         // The nested filter's words are a button that opens its builder.
         let edits = chip.removes == NESTED_CHIP;
         if let Ok(text) = document.create_element(if edits { "button" } else { "span" }) {
@@ -273,7 +272,7 @@ pub(super) fn remove_chip(host: &HtmlElement, button: &Element) {
 
     // The query first, the sentence after: `set_notice` rides with the *next*
     // result, and set before the query it would also ride with the "loading"
-    // frame the query draws — said twice (phase E (j)).
+    // frame the query draws — said twice.
     if removes == "group" {
         let _ = host.remove_attribute(grid::GROUP_BY_ATTRIBUTE);
     } else if removes == NESTED_CHIP {
@@ -351,7 +350,7 @@ pub(super) fn clear_chips(host: &HtmlElement) {
         borrowed.query.nested = None;
     }
     apply_filters(host);
-    // After the query, so the sentence rides with its result only (phase E (j)).
+    // After the query, so the sentence rides with its result only.
     if let Some(runtime) = runtime(host) {
         runtime
             .borrow_mut()

@@ -19,11 +19,10 @@ pub fn density_of(raw: Option<&str>) -> &'static (&'static str, u64, u64, &'stat
         .unwrap_or(&DENSITIES[1])
 }
 
-/// The operators that make sense for a column (plan point 51).
+/// The operators that make sense for a column.
 ///
-/// Until point 23 the grid had no types and offered all eight comparisons for
-/// every column — against a number or a date that is a type error, which is why
-/// filtering only ever worked on text. Now the column decides:
+/// Offering all eight comparisons for every column would be a type error
+/// against a number or a date. Instead the column decides:
 ///
 /// * `contains`/`starts_with` are substring tests and belong to `Utf8` alone.
 ///   Each has a form that ignores case (`icontains`/`istarts_with`, rule S5a).
@@ -130,7 +129,7 @@ pub fn header_min_width(column_menu: bool) -> u32 {
     if column_menu { 96 } else { 64 }
 }
 
-/// The `type` of the value input for a column (plan point 51).
+/// The `type` of the value input for a column.
 ///
 /// A date picker for a date, a number spinner for a number, a checkbox for a
 /// boolean — the browser then does the parsing, the keyboard support and the
@@ -153,9 +152,9 @@ pub fn input_type(data_type: DataType) -> &'static str {
 /// data cell — the quick entry of a marks sheet: focus a cell, type `3`.
 ///
 /// One printable character (`KeyboardEvent.key` names every other key with a
-/// word: `Enter`, `F2`, `ArrowDown`), with neither `Ctrl` nor `Cmd`, which
-/// make it a shortcut. `Space` is not one: on a data cell it selects the row
-/// (point 35). `Alt` is allowed — on a Mac it is how `@` or `€` are typed.
+/// word: `Enter`, `F2`, `ArrowDown`), with neither `Ctrl` nor `Cmd`, which make
+/// it a shortcut. `Space` is not one: on a data cell it selects the row. `Alt`
+/// is allowed — on a Mac it is how `@` or `€` are typed.
 pub fn typed_character(key: &str, ctrl: bool, meta: bool) -> Option<&str> {
     let mut chars = key.chars();
     let printable = matches!((chars.next(), chars.next()), (Some(c), None) if !c.is_control());
@@ -220,7 +219,7 @@ pub fn initial_schema(columns: &[String]) -> Schema {
     known_schema(columns, &std::collections::BTreeMap::new())
 }
 
-/// The schema of `columns` as far as it is known (plan point 88): a column a
+/// The schema of `columns` as far as it is known: a column a
 /// result has already typed keeps that type across a rebuild, the rest are
 /// display text until a result says otherwise.
 ///
@@ -242,9 +241,9 @@ pub fn known_schema(
     Schema::new(fields)
 }
 
-/// The text of the status line for a status (plan point 41).
+/// The text of the status line for a status.
 ///
-/// One sentence per state, from the component's [`GridTexts`] (point 48), so the
+/// One sentence per state, from the component's [`GridTexts`], so the
 /// page decides the wording and the language. It is both what the user reads and
 /// what the `aria-live` region announces, so it names a cause instead of a code:
 /// the [`GridStatus::Error`] message is already the user-facing sentence
@@ -261,14 +260,14 @@ pub fn status_text(texts: &GridTexts, status: &GridStatus, total_count: u64) -> 
 /// The status line, including the notice that a selection was dropped.
 ///
 /// The notice rides along with the result that replaced the rows instead of
-/// getting a live region of its own — point 41 left the grid exactly **one**,
-/// and two would talk over each other.
+/// getting a live region of its own — the grid has exactly **one**, and two
+/// would talk over each other.
 pub fn status_line(texts: &GridTexts, state: &opengrid_grid::GridState) -> String {
     status_line_counting(texts, state, state.total_count())
 }
 
 /// [`status_line`] with the number of matches given rather than read — under
-/// grouping (point 62) the state counts display positions, and those include
+/// grouping the state counts display positions, and those include
 /// the group headers.
 pub fn status_line_counting(
     texts: &GridTexts,
@@ -280,7 +279,7 @@ pub fn status_line_counting(
         text = format!("{text} · {}", texts.selection_cleared);
     }
     // A column operation rides along with the result line, in the one live
-    // region the grid has (points 36 and 41).
+    // region the grid has.
     if let Some(notice) = state.notice() {
         text = format!("{text} · {notice}");
     }
@@ -297,15 +296,15 @@ pub fn status_state(status: &GridStatus) -> &'static str {
     }
 }
 
-/// Parses a result in the wire form of point 23 into a [`QueryResult`].
+/// Parses a result in the wire form into a [`QueryResult`].
 ///
 /// The reading itself lives in [`opengrid_datasource::wire`], because server and
 /// client must read the same bytes the same way. What this adds is the grid's
 /// error type: a malformed result is a message the status line can show, not a
 /// panic.
 ///
-/// Since point 23 the values arrive **typed** — a decimal is a decimal, not its
-/// display text — which is what makes typed filters (point 51) possible.
+/// The values arrive **typed** — a decimal is a decimal, not its display text
+/// — which is what makes typed filters possible.
 pub fn parse_result(result_json: &str) -> Result<QueryResult, String> {
     opengrid_datasource::wire::result_from_json(result_json)
         .map_err(|error| error.message().to_owned())

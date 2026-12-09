@@ -51,7 +51,7 @@ pub(super) fn on_key_down(event: KeyboardEvent) {
 
     // Column operations live on the header cell and are **keyboard first**:
     // WCAG 2.5.7 requires that everything reachable by dragging is reachable
-    // without it, so this is the primary way, not a fallback (point 36).
+    // without it, so this is the primary way, not a fallback.
     // Read the active cell out first: a `borrow()` held across the body makes
     // the `borrow_mut` inside panic, and a panic in an event handler is a
     // silently dead key.
@@ -216,8 +216,8 @@ fn handle_outside_key(root: &ShadowRoot, event: &KeyboardEvent) -> bool {
     }
     // The paging buttons sit outside the grid table and keep their **native**
     // keyboard activation: the grid's matrix below would call
-    // `prevent_default()` on `Enter` and swallow the click (point 38). The
-    // toolbar and the chips of point 65 are the same kind of control, and hit
+    // `prevent_default()` on `Enter` and swallow the click. The
+    // toolbar and the chips are the same kind of control, and hit
     // the same trap the first time they were tried.
     if let Some(target) = target_of(event)
         && target
@@ -241,7 +241,7 @@ fn handle_outside_key(root: &ShadowRoot, event: &KeyboardEvent) -> bool {
 /// the record form, a cell template, a detail panel, the bulk panel and the paste
 /// preview: each takes its own keys, and the grid's matrix stays out of it.
 fn handle_popup_key(host: &HtmlElement, event: &KeyboardEvent) -> bool {
-    // In the search field the keys are the combobox's (point 67).
+    // In the search field the keys are the combobox's.
     if let Some(target) = target_of(event)
         && target.closest("[part=\"search\"]").ok().flatten().is_some()
     {
@@ -263,7 +263,7 @@ fn handle_popup_key(host: &HtmlElement, event: &KeyboardEvent) -> bool {
         cell_menu::on_menu_key(host, event, &target);
         return true;
     }
-    // Inside an open column menu the keys are the menu's (point 64).
+    // Inside an open column menu the keys are the menu's.
     if let Some(target) = target_of(event)
         && target
             .closest("[part=\"column-menu\"]")
@@ -356,7 +356,7 @@ fn handle_editor_key(
     runtime: &Rc<RefCell<GridRuntime>>,
     event: &KeyboardEvent,
 ) -> bool {
-    // Keys inside an open editor belong to the editor (point 37): `Enter`
+    // Keys inside an open editor belong to the editor: `Enter`
     // commits, `Escape` discards, everything else is ordinary typing. The grid
     // matrix below would eat the arrow keys mid-word.
     if let Some(target) = target_of(event)
@@ -393,7 +393,7 @@ fn handle_menu_key(
     runtime: &Rc<RefCell<GridRuntime>>,
     event: &KeyboardEvent,
 ) -> bool {
-    // The column menu opens from its header cell (point 64): `Alt`+`↓`, the
+    // The column menu opens from its header cell: `Alt`+`↓`, the
     // way a menu button or a combobox opens, and the two context-menu keys.
     let opens_menu = (event.alt_key() && event.key() == "ArrowDown")
         || (event.shift_key() && event.key() == "F10")
@@ -489,7 +489,7 @@ fn handle_group_key(
     active: ActiveCell,
     key: &str,
 ) -> bool {
-    // A group header (point 62): `Enter` and `Space` open and close it, and on
+    // A group header: `Enter` and `Space` open and close it, and on
     // its first cell `→` opens and `←` closes — the treegrid keys (F2). `→` on
     // an open group and `←` on a closed one fall through to moving, so nothing
     // is a dead end.
@@ -771,7 +771,7 @@ fn handle_navigation_key(
         ("Enter", _) => {
             event.prevent_default();
             // On a header `Enter` sorts, as it always has; on a data cell it
-            // opens the editor — the meaning point 16 left free for this.
+            // opens the editor — a meaning left free for this.
             match active {
                 // The selection column's two cells do the same on `Enter` as
                 // on `Space`: there is nothing else they could mean, and a key
@@ -806,7 +806,7 @@ fn handle_navigation_key(
         (" ", _) => {
             event.prevent_default();
             // On a header `Space` sorts, as it always has; on a data cell it
-            // now selects the row (point 35). `Shift` extends from the anchor.
+            // now selects the row. `Shift` extends from the anchor.
             match active {
                 ActiveCell::SelectAll => toggle_all(host, runtime),
                 ActiveCell::Select { row } => toggle_row(host, runtime, row, event.shift_key()),
@@ -925,8 +925,8 @@ pub(super) fn go_to(
 ///
 /// A plain activation toggles the **single** sort (asc → desc → default). With
 /// `Shift` the column is added/removed as an **additional** key, keeping the
-/// existing keys' order (plan point 18 multi-sort). Either way the grid keeps at
-/// least the default sort (rule S6) and returns to the first window.
+/// existing keys' order. Either way the grid keeps at least the default sort
+/// (rule S6) and returns to the first window.
 pub(super) fn activate_header(host: &HtmlElement, runtime: &Rc<RefCell<GridRuntime>>, multi: bool) {
     let active = runtime.borrow().active;
     let ActiveCell::Header { col } = active else {

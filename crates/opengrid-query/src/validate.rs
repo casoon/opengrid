@@ -301,7 +301,7 @@ impl Query {
                         data_type: source.data_type,
                         nullable: source.nullable,
                         // An output column is never derived: the result carries
-                        // its values, whatever produced them (point 54).
+                        // its values, whatever produced them.
                         from: None,
                     });
                 } else if let Some((alias, data_type, nullable)) =
@@ -629,7 +629,7 @@ fn coerce(value: &JsonValue, data_type: DataType, path: &str) -> Result<GridValu
 /// Validation adds knowledge (the type of every literal, the output schema); it
 /// throws nothing away. So the way back is total — which is what makes a plan
 /// transportable: the planner splits a [`ValidatedQuery`] in two, and one half
-/// has to travel to a server as ordinary query JSON (plan point 28).
+/// has to travel to a server as ordinary query JSON.
 impl From<&ValidatedQuery> for Query {
     fn from(query: &ValidatedQuery) -> Self {
         Query {

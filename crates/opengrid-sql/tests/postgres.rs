@@ -1,4 +1,4 @@
-//! The PostgreSQL dialect's SQL, pinned (plan point 25; here since #677).
+//! The PostgreSQL dialect's SQL, pinned (here since #677).
 //!
 //! Every one of the 48 conformance cases is compiled and its SQL — plus the
 //! parameters, listed separately — held in one snapshot. The suite is the same
@@ -85,7 +85,7 @@ fn every_conformance_case_compiles() {
 ///
 /// **One quoted constant is allowed**, and only because it comes from the
 /// compiler and never from a request: `AT TIME ZONE 'UTC'`, which pins the zone
-/// `EXTRACT` would otherwise take from the session (rule S9, plan point 54). It
+/// `EXTRACT` would otherwise take from the session (rule S9). It
 /// is removed before the check rather than excused afterwards, so a *second*
 /// literal anywhere in the statement still fails this test.
 #[test]
@@ -266,7 +266,7 @@ fn an_empty_filter_list_is_not_nothing() {
     );
 }
 
-/// The pivot statement, pinned (plan point 31).
+/// The pivot statement, pinned.
 ///
 /// Three things have to stay exactly as they are, and a snapshot is the only
 /// way to notice when one of them quietly changes: the `GROUPING SETS` list,

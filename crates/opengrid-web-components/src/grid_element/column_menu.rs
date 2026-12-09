@@ -191,7 +191,7 @@ pub(super) fn append_entries(
                 };
                 let _ = group.set_attribute("role", "group");
                 // The group's name, visible and referenced: `aria-labelledby`
-                // points inside the same shadow root, which E8/R6 allows.
+                // points inside the same shadow root, which E8 allows.
                 if let Ok(caption) = document.create_element("div") {
                     let id = format!("og-menu-{}", label.len());
                     let _ = caption.set_attribute("part", "menu-label");
@@ -295,7 +295,7 @@ fn close_column_menu(host: &HtmlElement, refocus: bool) {
 }
 
 /// The keys inside the menu: the arrows, `Home`/`End`, `Enter`/`Space`,
-/// `Escape` and `Tab` — the protocol written down in point 64 before building.
+/// `Escape` and `Tab` — the protocol written down before building.
 pub(super) fn on_menu_key(host: &HtmlElement, event: &KeyboardEvent, target: &Element) {
     let Ok(Some(menu)) = target.closest("[part=\"column-menu\"]") else {
         return;
@@ -314,7 +314,7 @@ pub(super) fn on_menu_key(host: &HtmlElement, event: &KeyboardEvent, target: &El
 /// Does what an entry says, closes the menu, and puts the focus back.
 ///
 /// Nothing here announces: the result of each action does, through the one
-/// live region (point 41) — a sort re-queries, a hidden column says so, a
+/// live region — a sort re-queries, a hidden column says so, a
 /// grouping reloads.
 pub(super) fn activate_menu_item(host: &HtmlElement, item: &Element) {
     let Some(action) = item.get_attribute("data-action") else {
@@ -382,7 +382,7 @@ pub(super) fn activate_menu_item(host: &HtmlElement, item: &Element) {
             dispatch_view(host);
         }
         "filter" => {
-            // Into the filter row, where filtering already lives (point 48). A
+            // Into the filter row, where filtering already lives. A
             // column whose operator takes no value has its field disabled, so
             // the operator is where the focus can go.
             if let Some(root) = host.shadow_root() {

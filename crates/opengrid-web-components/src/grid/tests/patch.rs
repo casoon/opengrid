@@ -307,7 +307,7 @@ fn a_multi_sort_shows_each_key_with_its_order() {
 }
 
 /// Only the component's own texts claim a language — the data must keep the
-/// page's (point 48).
+/// page's.
 #[test]
 fn only_the_texts_carry_a_language() {
     let schema = initial_schema(&["customer".to_owned()]);
@@ -345,11 +345,11 @@ fn only_the_texts_carry_a_language() {
         })
         .collect();
     // Tagged: every node whose whole subtree is our own wording — the
-    // status line, the pager (it writes words too, point 38), the
+    // status line, the pager (it writes words too), the
     // disclosure's toggle, each operator button (its name says our word
     // for the comparison, issue #96) and each boolean choice (its options
     // are our words) and the clear button.
-    // And the empty state of point 68: its sentence and its button are
+    // And the empty state: its sentence and its button are
     // ours, and it holds no data of the page's.
     let mut expected = vec![
         view.status,
@@ -388,7 +388,7 @@ fn only_the_texts_carry_a_language() {
     // Never tagged: the two containers that hold column names. `lang` is
     // inherited, so tagging either would declare the page's own words
     // English — `part="filter"` counts because the disclosure sits inside
-    // it (point 37).
+    // it.
     for node in [
         view.filter.container,
         view.columns.container,
@@ -439,7 +439,7 @@ fn only_the_texts_carry_a_language() {
     );
 }
 
-/// The direction is visible, not only in `aria-sort` (point 49) — and both
+/// The direction is visible, not only in `aria-sort` — and both
 /// come from the same key, so they cannot disagree.
 #[test]
 fn the_header_shows_its_sort_direction() {
@@ -966,8 +966,8 @@ fn the_pinned_slot_is_left_untouched() {
 
     let pinned_row = view.rows[3].row;
     // Its identity and position must not move — that is what keeps the
-    // browser's focus where it is. Since point 35 its **selection** does
-    // follow: `aria-selected` touches neither, and without it, selecting
+    // browser's focus where it is. Its **selection** does follow:
+    // `aria-selected` touches neither, and without it, selecting
     // the row you are standing on would show nothing. So does whether it is
     // muted (issue #534): a marker, a part and a description, no identity.
     let touched: Vec<&str> = buffer

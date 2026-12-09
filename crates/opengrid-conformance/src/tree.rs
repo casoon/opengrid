@@ -1,4 +1,4 @@
-//! The tree's conformance cases (E38, rules T1–T8; plan points 121, 122, 125, 126):
+//! The tree's conformance cases (E38, rules T1–T8):
 //! `tree-cases/*.json` over the datasets `tree.csv` and `tree-cycle.csv`.
 //!
 //! Shared by every runner — the engine, and each connector behind the server

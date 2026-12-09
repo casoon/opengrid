@@ -1,5 +1,4 @@
-//! Fixture-driven tests for the JSON contract and validation
-//! (specification/02-query-modell.md).
+//! Fixture-driven tests for the JSON contract and validation.
 //!
 //! `tests/fixtures/valid/*.json` are queries that must parse *and* validate.
 //! `tests/fixtures/invalid/*.json` wrap a query in `{ "expect": <code>, "query": … }`;
@@ -84,8 +83,9 @@ fn invalid_fixtures_fail_with_expected_code() {
     }
 }
 
-/// The JSON example in the specification must parse and validate as written.
-/// Skipped when `plan/` is absent, e.g. in CI, because it is not committed.
+/// The JSON example in the maintainers' local specification (not in the
+/// repository) must parse and validate as written. Skipped where that file is
+/// absent, e.g. in CI.
 #[test]
 fn specification_example_validates_unchanged() {
     let spec =
@@ -149,7 +149,7 @@ fn fmt_fixture(path: &Path) -> String {
 /// that went in.
 ///
 /// The planner leans on this — it splits a validated query in two, and the half
-/// meant for a server travels as ordinary query JSON (plan point 28).
+/// meant for a server travels as ordinary query JSON.
 #[test]
 fn a_validated_query_writes_itself_back() {
     for path in fixtures("valid") {

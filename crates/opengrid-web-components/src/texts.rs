@@ -1,4 +1,4 @@
-//! The texts the components write themselves (plan point 48).
+//! The texts the components write themselves.
 //!
 //! Everything a user reads that does not come from the data lives here: the
 //! status line, the labels of the filter row, the operator names. Two rules
@@ -6,9 +6,8 @@
 //!
 //! * **One language, English.** The rest of the public API is English
 //!   (`window-size`, `datasource`, the part names, the events), so the built-in
-//!   texts are too. Before this point they were half German and half English,
-//!   which a screen reader announced in whatever voice the document's `lang`
-//!   selected (WCAG 3.1.2).
+//!   texts are too. Texts half in one language and half in another would be
+//!   announced in whatever voice the document's `lang` selected (WCAG 3.1.2).
 //! * **The page has the last word.** `set_texts(host, texts)` overrides any
 //!   subset of them — the same seam as `set_provider`, so a page wires texts and
 //!   data the same way. A `lang` given with them is written onto the component's
@@ -35,7 +34,7 @@ pub struct GridTexts {
     ///
     /// Deliberately not on a wrapper around the table: the cells and the column
     /// headers are the page's data, in the page's language, and declaring them
-    /// English would be the very WCAG 3.1.2 failure this point removes.
+    /// English would be the very WCAG 3.1.2 failure this module avoids.
     pub lang: String,
     /// The pages' titles for columns, by field name (`set_columns`'
     /// `title`). Not a text key: they come with the presentation, and every
@@ -61,7 +60,7 @@ pub struct GridTexts {
     pub value_label: String,
     /// The button that empties the filter row.
     pub clear: String,
-    /// Accessible name of the selection column's header (point 61).
+    /// Accessible name of the selection column's header.
     ///
     /// A word, not the glyph: "✓" read aloud is not a promise anybody can act
     /// on, and the cell it names selects **every matching row**, not the page.
@@ -69,7 +68,7 @@ pub struct GridTexts {
     /// Said after the header cell selected or cleared everything. May use
     /// `{count}`.
     pub selected_all: String,
-    /// A group row (point 62). May use `{column}`, `{value}` and `{rows}`.
+    /// A group row. May use `{column}`, `{value}` and `{rows}`.
     ///
     /// One sentence, not three cells: a group header is read as one thing, and
     /// "country: DE (52 rows)" is what a reader needs before deciding to open it.
@@ -84,9 +83,9 @@ pub struct GridTexts {
     pub group_collapsed: String,
     /// A `group-by` the grid refuses. May use `{column}`.
     pub group_invalid: String,
-    /// The grand total row (point 63). May use `{rows}`.
+    /// The grand total row. May use `{rows}`.
     pub total_row: String,
-    /// What an aggregate cell is called, for a screen reader (point 63). May use
+    /// What an aggregate cell is called, for a screen reader. May use
     /// `{aggregate}` and `{value}`.
     ///
     /// The cell *shows* "Σ 1,234.00" — the glyph drawn by the stylesheet with an
@@ -101,7 +100,7 @@ pub struct GridTexts {
     pub aggregate_max: String,
     /// The range of a column in a group row, "from – to" (F7).
     pub aggregate_range: String,
-    /// The column menu (point 64). May use `{column}`.
+    /// The column menu. May use `{column}`.
     pub column_menu: String,
     /// The cell menu (issue #524): its accessible name, which may use
     /// `{column}`, and the grid's own entries.
@@ -142,7 +141,7 @@ pub struct GridTexts {
     pub pin_end: String,
     /// The menu's fourth pin choice: pinned while the grid is narrow (#525).
     pub pin_narrow: String,
-    /// The toolbar above the grid (point 65).
+    /// The toolbar above the grid.
     pub toolbar_group: String,
     /// Said when `set_toolbar` was refused (issue #531): none of its items is
     /// drawn. May use `{problems}`.
@@ -163,7 +162,7 @@ pub struct GridTexts {
     pub filters_cleared: String,
     /// The grouping chip. May use `{columns}`.
     pub group_chip: String,
-    /// The facet sidebar and its switch (point 66).
+    /// The facet sidebar and its switch.
     pub facets_group: String,
     pub facets_toggle: String,
     pub facets_reset: String,
@@ -258,7 +257,7 @@ pub struct GridTexts {
     /// The footer's query count for what is shown. May use `{count}`.
     pub queries_one: String,
     pub queries_other: String,
-    /// The search field (point 67).
+    /// The search field.
     pub search_label: String,
     pub search_placeholder: String,
     /// The word that joins two clauses, in the page's language.
@@ -321,7 +320,7 @@ pub struct GridTexts {
     pub preset_chosen: String,
     /// A preset's name with its count. May use `{label}` and `{count}`.
     pub preset_count: String,
-    /// The empty state (point 68): no rows because of the filters …
+    /// The empty state: no rows because of the filters …
     pub empty_filtered: String,
     /// … or because of the preset the page's filter is in. May use `{preset}`.
     pub empty_preset: String,
@@ -329,10 +328,10 @@ pub struct GridTexts {
     pub empty_source: String,
     /// The button that clears every filter, facet and search.
     pub empty_reset: String,
-    /// A filter input the column cannot hold (point 51). May use `{column}` and
+    /// A filter input the column cannot hold. May use `{column}` and
     /// `{value}`.
     pub filter_invalid: String,
-    /// A required cell was cleared (plan point 37). May use `{column}`.
+    /// A required cell was cleared. May use `{column}`.
     pub cell_required: String,
     /// What a number editor refuses, with the reason (issue #535): text that is
     /// not a number, not a whole number, with more decimal places than the column
@@ -468,7 +467,7 @@ pub struct GridTexts {
     pub list_item_removed: String,
     /// The name of a chip's remove button. May use `{value}`.
     pub list_item_remove: String,
-    /// A column was resized. May use `{column}` and `{width}` (plan point 36).
+    /// A column was resized. May use `{column}` and `{width}`.
     pub column_width: String,
     /// A column was moved. May use `{column}`, `{position}` and `{count}`.
     pub column_moved: String,
@@ -491,7 +490,7 @@ pub struct GridTexts {
     pub column_shown: String,
     /// Accessible name of the column-visibility group.
     pub columns_group: String,
-    /// The four paging buttons (plan point 38).
+    /// The four paging buttons.
     pub page_first: String,
     pub page_previous: String,
     pub page_next: String,
@@ -499,7 +498,7 @@ pub struct GridTexts {
     /// Where the reader is. May use `{page}` and `{pages}`, both 1-based.
     pub page_of: String,
     /// Appended to the status line when sorting or filtering dropped a
-    /// selection (point 35).
+    /// selection.
     ///
     /// A selection that vanishes without a word is a trap: the next action
     /// would apply to nothing, or to something else.
@@ -516,7 +515,7 @@ pub struct GridTexts {
     /// string** — a different group from NULL (rule S14), and it has to look
     /// and sound different too.
     pub empty_value: String,
-    /// The row header of a pivot's grand total (plan point 32).
+    /// The row header of a pivot's grand total.
     pub total: String,
     /// The row header of a pivot's subtotal. May use `{value}` — the value of
     /// the dimension the subtotal closes.
@@ -527,7 +526,7 @@ pub struct GridTexts {
     pub operators: Vec<String>,
 }
 
-/// Every key `set_texts` accepts (plan point 39).
+/// Every key `set_texts` accepts.
 ///
 /// Written down once so the API freeze can check it: a key added to the struct
 /// without one here is a key nobody outside this repository can discover.
@@ -1369,11 +1368,11 @@ impl GridTexts {
         fill(&self.row_added, "count", &waiting.to_string())
     }
 
-    /// What a column operation did, for the status line (plan point 36).
+    /// What a column operation did, for the status line.
     ///
     /// A width, a move or a hidden column is a change only the sighted see, so
     /// each one gets a sentence.
-    /// "1 row" or "{count} rows" (point 62).
+    /// "1 row" or "{count} rows".
     pub fn rows(&self, count: u64) -> String {
         if count == 1 {
             self.rows_one.clone()
@@ -1382,7 +1381,7 @@ impl GridTexts {
         }
     }
 
-    /// The text of a group row (point 62).
+    /// The text of a group row.
     pub fn group_row(&self, column: &str, value: &str, count: u64) -> String {
         fill(
             &fill(
@@ -1395,7 +1394,7 @@ impl GridTexts {
         )
     }
 
-    /// What is said when a group opens or closes (point 62).
+    /// What is said when a group opens or closes.
     pub fn group_toggled(&self, group: &str, count: u64, open: bool) -> String {
         if open {
             fill(
@@ -1408,7 +1407,7 @@ impl GridTexts {
         }
     }
 
-    /// A chip's remove button (point 65).
+    /// A chip's remove button.
     pub fn chip_remove(&self, filter: &str) -> String {
         fill(&self.chip_remove, "filter", filter)
     }
@@ -1440,7 +1439,7 @@ impl GridTexts {
         )
     }
 
-    /// What is said when a chip was removed (point 65).
+    /// What is said when a chip was removed.
     pub fn filter_removed(&self, filter: &str) -> String {
         fill(&self.filter_removed, "filter", filter)
     }
@@ -1460,7 +1459,7 @@ impl GridTexts {
         }
     }
 
-    /// Why an expression in the search field did not parse (point 67).
+    /// Why an expression in the search field did not parse.
     #[cfg(feature = "grid")]
     pub fn query_problem(&self, problem: &crate::search::Problem) -> String {
         use crate::search::Problem;
@@ -1516,7 +1515,7 @@ impl GridTexts {
         fill(&self.filter_applied, "filter", filter)
     }
 
-    /// The free-text chip (point 67).
+    /// The free-text chip.
     pub fn search_chip(&self, text: &str) -> String {
         fill(&self.search_chip, "text", text)
     }
@@ -1541,7 +1540,7 @@ impl GridTexts {
         fill(&self.empty_preset, "preset", preset)
     }
 
-    /// What the facet counts cost (point 66).
+    /// What the facet counts cost.
     pub fn facet_queries(&self, count: usize) -> String {
         fill(&self.facet_queries, "count", &count.to_string())
     }
@@ -1565,7 +1564,7 @@ impl GridTexts {
         format!("{place} \u{b7} {count}")
     }
 
-    /// A chip for a facet with several values (point 66).
+    /// A chip for a facet with several values.
     pub fn facet_chip_values(&self, column: &str, values: &str) -> String {
         fill(
             &fill(&self.facet_chip_values, "column", self.column(column)),
@@ -1574,12 +1573,12 @@ impl GridTexts {
         )
     }
 
-    /// The grouping chip (point 65).
+    /// The grouping chip.
     pub fn group_chip(&self, columns: &str) -> String {
         fill(&self.group_chip, "columns", columns)
     }
 
-    /// The name of one density (point 65).
+    /// The name of one density.
     pub fn density(&self, name: &str) -> &str {
         match name {
             "compact" => &self.density_compact,
@@ -1588,7 +1587,7 @@ impl GridTexts {
         }
     }
 
-    /// The column menu's accessible name (point 64).
+    /// The column menu's accessible name.
     pub fn column_menu(&self, column: &str) -> String {
         fill(&self.column_menu, "column", self.column(column))
     }
@@ -1619,12 +1618,12 @@ impl GridTexts {
         }
     }
 
-    /// The grand total row's label (point 63).
+    /// The grand total row's label.
     pub fn total_row(&self, count: u64) -> String {
         fill(&self.total_row, "rows", &self.rows(count))
     }
 
-    /// What an aggregate cell says (point 63).
+    /// What an aggregate cell says.
     #[cfg(feature = "grid")]
     pub fn aggregate_cell(&self, summary: crate::presentation::Summary, value: &str) -> String {
         let name = self.aggregate_name(summary);
@@ -1683,12 +1682,12 @@ impl GridTexts {
         )
     }
 
-    /// A `group-by` the grid refuses (point 62).
+    /// A `group-by` the grid refuses.
     pub fn group_invalid(&self, column: &str) -> String {
         fill(&self.group_invalid, "column", self.column(column))
     }
 
-    /// What the selection column's header says after it acted (point 61).
+    /// What the selection column's header says after it acted.
     pub fn selected_all(&self, count: u64) -> String {
         fill(&self.selected_all, "count", &count.to_string())
     }
@@ -1891,7 +1890,7 @@ pub use host::texts;
 pub(crate) use host::{from_js, store};
 
 /// Per-host storage of the texts, keyed by the host id and released when the
-/// host is collected (`crate::dom::host`, point 74).
+/// host is collected (`crate::dom::host`).
 #[cfg(target_arch = "wasm32")]
 mod host {
     use std::cell::RefCell;
@@ -2267,7 +2266,7 @@ mod host {
 mod tests {
     use super::*;
 
-    /// The built-in texts are English — the point of this plan point.
+    /// The built-in texts are English.
     #[test]
     fn the_defaults_are_english() {
         let texts = GridTexts::default();

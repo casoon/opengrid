@@ -1,11 +1,11 @@
 //! Custom-element lifecycle on an **open** shadow root (E8) and the host
-//! `label` → inner `aria-label` mirroring (E8/R6).
+//! `label` → inner `aria-label` mirroring (E8).
 //!
 //! Geometry: every component lives entirely inside its own shadow root. That is
-//! what makes the ARIA-id problem of risk R6 tractable — `aria-labelledby` and
+//! what makes the ARIA-id problem tractable — `aria-labelledby` and
 //! `<label for>` do not cross shadow boundaries, so all references stay inside
 //! the root and the only thing that crosses is the host attribute `label`, which
-//! the component mirrors to `aria-label` (decision E8, risk R6).
+//! the component mirrors to `aria-label` (decision E8).
 //!
 //! The browser glue at the bottom defines the custom element class in a small
 //! embedded JavaScript snippet (`wasm-bindgen(inline_js = …)`): a real
@@ -17,7 +17,7 @@
 /// The host attribute a component is labelled with (E8).
 pub const LABEL_ATTRIBUTE: &str = "label";
 
-/// The attribute the host label is mirrored to (E8/R6).
+/// The attribute the host label is mirrored to (E8).
 pub const ARIA_LABEL_ATTRIBUTE: &str = "aria-label";
 
 /// Maps a host `label` value to the inner element's `aria-label`.
@@ -147,7 +147,7 @@ pub use wasm::{attach_open_shadow_root, define};
 mod tests {
     use super::*;
 
-    /// The host label becomes the inner `aria-label` (E8/R6).
+    /// The host label becomes the inner `aria-label` (E8).
     #[test]
     fn label_maps_to_aria_label() {
         assert_eq!(

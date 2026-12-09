@@ -1,6 +1,6 @@
-//! The JSON form of a result and of an error (plan point 23).
+//! The JSON form of a result and of an error.
 //!
-//! This is the contract between the server of point 24 and every client — the
+//! This is the contract between the server and every client — the
 //! browser's `createRestProvider`, the demo pages, and anything else that speaks to
 //! `POST /query/{source}`. It is column-oriented (E6) and Arrow-free (E14), the
 //! same shape the [`QueryResult`] type has.
@@ -21,7 +21,7 @@
 //!
 //! * **The type sits on the column, not in a separate schema block.** A result
 //!   carries its schema exactly once, next to the values it describes. The older
-//!   envelope (point 10) named the columns but not their types, which is why the
+//!   envelope named the columns but not their types, which is why the
 //!   grid had to invent an all-`Utf8` display schema; a second, separate schema
 //!   block would have reintroduced the question of which of the two wins when
 //!   they disagree.
@@ -42,7 +42,7 @@ use opengrid_types::{DataType, Field, FieldName, Schema, Value};
 
 use crate::{FlatTree, QueryResult, TreeLevel};
 
-/// What went wrong, as a closed set (plan point 23).
+/// What went wrong, as a closed set.
 ///
 /// Closed on purpose: a client has to be able to branch on it, and a free-text
 /// message is not something to branch on. The human-readable part is
@@ -330,7 +330,7 @@ fn columns_from_json(raw_columns: &[Json]) -> Result<(Schema, Vec<Vec<Value>>), 
             data_type,
             nullable,
             // A result column holds values; where they came from is the source's
-            // business and does not travel (point 54).
+            // business and does not travel.
             from: None,
         });
         columns.push(values);

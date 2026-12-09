@@ -4,7 +4,7 @@ use super::*;
 
 /// Resolves the `--og-row-height` custom property on the host.
 ///
-/// Whether this grid shows the selection column (point 61).
+/// Whether this grid shows the selection column.
 ///
 /// A boolean attribute: present means yes, whatever its value — the HTML rule
 /// for boolean attributes, so `selection` and `selection=""` mean the same.
@@ -250,9 +250,9 @@ pub(super) fn select_only(host: &HtmlElement, runtime: &Rc<RefCell<GridRuntime>>
 /// Selects **every matching row**, or clears the selection if all are already
 /// selected.
 ///
-/// The same promise `Ctrl`+`A` has made since point 35, now with a control
-/// attached: a header that said "all" about the loaded window would be a
-/// different and smaller promise, and the grid holds one window at a time.
+/// The same promise `Ctrl`+`A` makes, now with a control attached: a header
+/// that said "all" about the loaded window would be a different and smaller
+/// promise, and the grid holds one window at a time.
 pub(super) fn toggle_all(host: &HtmlElement, runtime: &Rc<RefCell<GridRuntime>>) {
     if is_tree(host) {
         // Every node shown, or — when they all are — nothing at all.
@@ -353,7 +353,7 @@ pub(super) fn settle_selection(
 
 /// Fires `opengrid-selection-change` on the host.
 ///
-/// **The event contract (point 35), which every later event follows:**
+/// **The event contract, which every later event follows:**
 ///
 /// * The name is prefixed with `opengrid-`, so it cannot collide with an event
 ///   the page already uses.

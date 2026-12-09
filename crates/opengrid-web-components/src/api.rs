@@ -1,4 +1,4 @@
-//! The public surface, frozen (plan point 39).
+//! The public surface, frozen.
 //!
 //! The API of this crate is not its Rust items — every module is `pub(crate)`.
 //! It is the **DOM**: three custom elements, their attributes, the events they
@@ -169,7 +169,7 @@ fn surface() -> String {
         out.push_str(&format!("  {name}\n"));
     }
 
-    // The loader's own exports (point 76): the page imports these by name, so
+    // The loader's own exports: the page imports these by name, so
     // they are as much a promise as the module functions.
     out.push_str("\nloader exports\n");
     for name in LOADER_EXPORTS {
@@ -241,7 +241,7 @@ fn parts() -> Vec<String> {
             texts: &texts,
             declared: &declared,
             presentation: &Default::default(),
-            // Built **with** the selection column (point 61): its parts belong
+            // Built **with** the selection column: its parts belong
             // to the public surface even though the column is opt-in, and a
             // freeze that only saw the default would not know them.
             selection: true,
@@ -326,7 +326,7 @@ fn parts() -> Vec<String> {
                 .collect::<Vec<_>>()
         })
         .collect();
-    // Written at render time, not in the skeleton: the editor of point 37 and
+    // Written at render time, not in the skeleton: the editor and
     // the total row of a pivot with data.
     parts.push("editor".to_owned());
     parts.push("total-row".to_owned());
@@ -336,7 +336,7 @@ fn parts() -> Vec<String> {
     }
     // A row the frame mutes (issue #534).
     parts.push("row-muted".to_owned());
-    // The column menu of point 64 is built when it opens, not in the skeleton.
+    // The column menu is built when it opens, not in the skeleton.
     parts.push("column-menu".to_owned());
     parts.push("menu-label".to_owned());
     // So is the cell menu of issue #524.
@@ -344,7 +344,7 @@ fn parts() -> Vec<String> {
     // The page's own items in the toolbar and their menus (issue #531).
     parts.push("toolbar-item".to_owned());
     parts.push("toolbar-menu".to_owned());
-    // The chips of point 65 are drawn from the view by the element.
+    // The chips are drawn from the view by the element.
     parts.push("chip".to_owned());
     parts.push("chip-remove".to_owned());
     parts.push("chips-clear".to_owned());
@@ -367,7 +367,7 @@ fn parts() -> Vec<String> {
     for part in ["presets", "preset", "presets-cost"] {
         parts.push(part.to_owned());
     }
-    // The facet sidebar's contents are drawn from the configuration (point 66),
+    // The facet sidebar's contents are drawn from the configuration,
     // and the toolbar's facet switch exists only once facets are configured.
     for part in [
         "facets-toggle",
@@ -594,10 +594,8 @@ typeInteger typeList typeNumber typeText typeTime undoAdded undoCell undoNothing
             .collect()
     }
 
-    /// The freeze and the documentation are one promise (point 70). Phase E
-    /// kept its documentation in the gitignored plan and shipped none; a name
-    /// that is frozen but not in `docs/api.md` is that failure again, one name
-    /// at a time.
+    /// The freeze and the documentation are one promise; a name that is frozen
+    /// but not in `docs/api.md` breaks it.
     #[test]
     fn every_frozen_name_is_documented() {
         let docs = include_str!("../../../docs/api.md");
@@ -644,7 +642,7 @@ typeInteger typeList typeNumber typeText typeTime undoAdded undoCell undoNothing
         names
     }
 
-    /// The types are the same promise again (point 75). A page in TypeScript
+    /// The types are the same promise again. A page in TypeScript
     /// reads `loader.d.ts`, not `docs/api.md`; a frozen name missing there is a
     /// name that page cannot use without casting. Parts and custom properties
     /// are CSS and have no type to be in.
@@ -816,7 +814,7 @@ typeInteger typeList typeNumber typeText typeTime undoAdded undoCell undoNothing
     }
 
     /// The loader exports what the freeze lists — no more, no fewer. An export
-    /// is a promise (point 39), and one added without the list is a promise
+    /// is a promise, and one added without the list is a promise
     /// nobody decided to make.
     #[test]
     fn the_loader_exports_are_the_frozen_ones() {
