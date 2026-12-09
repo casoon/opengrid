@@ -24,8 +24,6 @@ mod source;
 mod tls;
 mod tree;
 
-pub use opengrid_sql::{CompileError, CompiledQuery, QueryCompiler};
-
 /// The shared SQL compiler in its PostgreSQL dialect (issue #485).
 pub type PostgresCompiler = opengrid_sql::Compiler<opengrid_sql::Postgres>;
 pub use export::{ExportCanceller, PostgresExport};

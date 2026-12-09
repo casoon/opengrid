@@ -21,6 +21,9 @@ Two things belong in every release entry and are easy to leave out:
 
 ### Removed
 
+- **Rust:** `opengrid-datasource-postgres` no longer re-exports `CompileError`, `CompiledQuery` and
+  `QueryCompiler`; import them from `opengrid-sql`, where they are defined. `PostgresCompiler` stays
+  ([#677](https://github.com/casoon/opengrid/issues/677)).
 - **Rust:** four public items that nothing used are gone: `DataType::is_decimal` and `DataType::is_exact` in `opengrid-types`, `Bitmap::all_set` in `opengrid-columns` and `Number::is_float` in `opengrid-json` ([#677](https://github.com/casoon/opengrid/issues/677)).
 
 ## [0.25.0] - 2026-12-05
