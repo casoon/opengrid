@@ -5,7 +5,7 @@
 use std::io::Read;
 
 use opengrid_datasource::QueryResult;
-use opengrid_export::{CsvOptions, PivotLabels, XlsxWriter, pivot_csv};
+use opengrid_export::{CsvOptions, EnglishPivotLabels as English, XlsxWriter, pivot_csv};
 use opengrid_pivot::{PivotColumn, PivotResult};
 use opengrid_types::{DataType, Date, Decimal, Field, FieldName, Schema, Timestamp, Value};
 
@@ -240,25 +240,6 @@ fn an_empty_answer_is_a_sheet_with_its_header() {
     )));
     assert_eq!(cells.len(), 2);
     assert_eq!(cells["B1"].text, "note");
-}
-
-/// The element's English defaults.
-struct English;
-
-impl PivotLabels for English {
-    fn dimension(&self, value: Option<&str>) -> String {
-        match value {
-            None => "(no value)".to_owned(),
-            Some("") => "(empty)".to_owned(),
-            Some(text) => text.to_owned(),
-        }
-    }
-    fn total(&self) -> String {
-        "Total".to_owned()
-    }
-    fn subtotal(&self, value: &str) -> String {
-        format!("Total {value}")
-    }
 }
 
 /// Two row dimensions — a text and a date — under one column dimension with a

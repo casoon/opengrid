@@ -97,5 +97,10 @@ web-sys = { version = "0.3", features = [
     "Window",
 ] }
 
+[dev-dependencies]
+# The pivot's default texts are the export's English labels (issue #677),
+# checked on the host too.
+opengrid-export = { path = "../opengrid-export" }
+
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]
 wasm-bindgen-test = "0.3"

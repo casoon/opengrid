@@ -25,7 +25,7 @@ mod xlsx;
 
 pub use csv::{CsvOptions, CsvWriter, csv_header, csv_header_named, csv_rows, header_text};
 pub use json::{JsonWriter, json_rows};
-pub use pivot::{PATH_SEPARATOR, PivotLabels, pivot_csv};
+pub use pivot::{EnglishPivotLabels, PATH_SEPARATOR, PivotLabels, pivot_csv};
 #[cfg(feature = "xlsx")]
 pub use xlsx::{XLSX_MAX_ROWS, XLSX_MEDIA_TYPE, XlsxWriter};
 

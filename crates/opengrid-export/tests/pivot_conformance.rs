@@ -13,29 +13,10 @@ use std::path::{Path, PathBuf};
 use opengrid_conformance::{block_on, load_schema};
 use opengrid_engine::datasource::LocalDataSource;
 use opengrid_engine::ingest::{CsvOptions as IngestOptions, load_csv};
-use opengrid_export::{CsvOptions, PivotLabels, pivot_csv};
+use opengrid_export::{CsvOptions, EnglishPivotLabels as English, PivotLabels, pivot_csv};
 use opengrid_pivot::{PivotLimits, PivotQuery, PivotResult, execute};
 use opengrid_query::Limits;
 use opengrid_types::{Schema, Value};
-
-/// The element's English defaults (`GridTexts::default`).
-struct English;
-
-impl PivotLabels for English {
-    fn dimension(&self, value: Option<&str>) -> String {
-        match value {
-            None => "(no value)".to_owned(),
-            Some("") => "(empty)".to_owned(),
-            Some(text) => text.to_owned(),
-        }
-    }
-    fn total(&self) -> String {
-        "Total".to_owned()
-    }
-    fn subtotal(&self, value: &str) -> String {
-        format!("Total {value}")
-    }
-}
 
 fn suite_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))

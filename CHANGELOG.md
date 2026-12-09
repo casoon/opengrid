@@ -19,6 +19,10 @@ Two things belong in every release entry and are easy to leave out:
 
 ## [Unreleased]
 
+### Added
+
+- **Rust:** `opengrid_export::EnglishPivotLabels`, the element's English pivot words as a `PivotLabels` with their constants; the element's and the server's defaults are pinned to them ([#677](https://github.com/casoon/opengrid/issues/677)).
+
 ## [0.25.0] - 2026-12-05
 
 Not yet verified by a screen reader: no pass with assistive technology has been recorded for this
