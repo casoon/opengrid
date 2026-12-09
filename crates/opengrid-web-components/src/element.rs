@@ -1,6 +1,6 @@
 //! `<opengrid-table>` — the registered element (points 13/14, browser only).
 //!
-//! The lifecycle is the one from [`opengrid_web_core::element`]: on connect it
+//! The lifecycle is the one from [`crate::dom::element`]: on connect it
 //! attaches an **open** shadow root, renders the empty table skeleton as one
 //! patch list and mirrors the host `label` to the table's `aria-label` (E8/R6).
 //! `attributeChangedCallback` keeps the caption and the ARIA label in sync when
@@ -14,7 +14,7 @@
 //! `<th>` (plan/spezifikation/09-accessibility.md §Zwei Rendering-Modi).
 //!
 //! The engine itself is never named here: only
-//! [`opengrid_web_core::provider`]'s JSON-in/JSON-out Promise is.
+//! [`crate::dom::provider`]'s JSON-in/JSON-out Promise is.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -26,14 +26,14 @@ use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::{JsFuture, spawn_local};
 use web_sys::{Document, Element, Event, HtmlElement, KeyboardEvent, Node, ShadowRoot};
 
-use opengrid_web_core::element::{
+use crate::dom::element::{
     ARIA_LABEL_ATTRIBUTE, LABEL_ATTRIBUTE, attach_open_shadow_root, define, mirror_label,
 };
-use opengrid_web_core::host::{existing_id, id as host_id, on_release};
-use opengrid_web_core::patch::{NodeAllocator, PatchBuffer};
-use opengrid_web_core::provider::provider;
-use opengrid_web_core::provider::set_provider as attach_provider;
-use opengrid_web_core::renderer::{Dom, WebRenderer};
+use crate::dom::host::{existing_id, id as host_id, on_release};
+use crate::dom::patch::{NodeAllocator, PatchBuffer};
+use crate::dom::provider::provider;
+use crate::dom::provider::set_provider as attach_provider;
+use crate::dom::renderer::{Dom, WebRenderer};
 
 use crate::table::{
     self, COLUMNS_ATTRIBUTE, DATASOURCE_ATTRIBUTE, SortDirection, TABLE_TAG, TableModel,
@@ -537,7 +537,7 @@ fn on_source_replaced(event: Event) {
 
 /// Nothing to tear down: the root and its listener die with the host, and what
 /// the table keeps in Rust goes once the host is collected
-/// (`opengrid_web_core::host`, point 74).
+/// (`crate::dom::host`, point 74).
 fn on_disconnected(_host: HtmlElement) {}
 
 /// Re-mirrors `label`, re-runs the query when the data attributes change.

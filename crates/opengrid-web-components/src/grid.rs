@@ -151,17 +151,17 @@
 //! Header cells deliberately do **not** unfold: the header row is in flow, so
 //! growing it would shift the whole grid under it.
 
+use crate::dom::element::LABEL_ATTRIBUTE;
+#[cfg(test)]
+use crate::dom::element::mirror_label;
+#[cfg(test)]
+use crate::dom::patch::{NodeAllocator, NodeId, Patch, PatchBuffer};
 #[cfg(test)]
 use opengrid_datasource::QueryResult;
 #[cfg(test)]
 use opengrid_grid::{CellRef, GridState, GridStatus, RowKind, Window};
 #[cfg(test)]
 use opengrid_types::{DataType, Field, FieldName, Schema};
-use opengrid_web_core::element::LABEL_ATTRIBUTE;
-#[cfg(test)]
-use opengrid_web_core::element::mirror_label;
-#[cfg(test)]
-use opengrid_web_core::patch::{NodeAllocator, NodeId, Patch, PatchBuffer};
 
 #[cfg(test)]
 use crate::formats::CellFormat;

@@ -12,7 +12,7 @@
 //! it depends on nothing above it, and it holds only what more than one
 //! renderer uses.
 
-use opengrid_web_core::patch::{NodeAllocator, NodeId, Patch, PatchBuffer};
+use crate::dom::patch::{NodeAllocator, NodeId, Patch, PatchBuffer};
 
 /// The glyph marking an ascending column in the header (point 49).
 ///

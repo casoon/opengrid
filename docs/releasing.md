@@ -178,10 +178,9 @@ command; say in the changelog whether one was tried.
 Seventeen crates go to [crates.io](https://crates.io) with every release, at the version of
 the npm package: `opengrid-json`, `-types`, `-query`, `-columns`, `-datasource`, `-planner`,
 `-engine`, `-pivot`, `-grid`, `-export`, `-connector`, `-connector-sqlite`, `-connector-mysql`,
-`-datasource-postgres`, `-server`, `-sql` and `-serve`. Not published, by `publish = false`: `opengrid-wasm`,
-`opengrid-web-core` and `opengrid-web-components` (they only make sense inside the npm
-package), `opengrid-conformance`, `xtask` and `examples/server`. `cargo publish --workspace`
-skips those.
+`-datasource-postgres`, `-server`, `-sql` and `-serve`. Not published, by `publish = false`: `opengrid-wasm`
+and `opengrid-web-components` (they only make sense inside the npm package),
+`opengrid-conformance`, `xtask` and `examples/server`. `cargo publish --workspace` skips those.
 
 - **Versions.** Every internal dependency of a published crate is declared once, with `path`
   and `version`, under `[workspace.dependencies]` in the root `Cargo.toml`; `just set-version`

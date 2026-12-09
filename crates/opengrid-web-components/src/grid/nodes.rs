@@ -1,15 +1,15 @@
 //! The ids of the nodes the skeleton builder creates, and what it is built from.
 //! No DOM here, so all of it runs (and is tested) on the host.
 
+use crate::dom::patch::NodeId;
 use opengrid_types::Schema;
-use opengrid_web_core::patch::NodeId;
 
 use crate::texts::GridTexts;
 
 /// The nodes [`build_grid`] creates and [`patch_grid`] updates.
 ///
 /// The whole grid tree is built once; the ids stay valid because the element
-/// keeps the [`Dom`](opengrid_web_core::renderer::Dom) that created them. Every
+/// keeps the [`Dom`](crate::dom::renderer::Dom) that created them. Every
 /// later frame patches these nodes instead of rebuilding the table, which is what
 /// makes row recycling (and focus survival) possible.
 #[derive(Clone, Debug, PartialEq, Eq)]

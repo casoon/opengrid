@@ -7,60 +7,16 @@
 //! that interface, one layer above the `DataSource` trait (plan point 09, E5):
 //! it speaks JSON in and JSON out, so it stays engine-agnostic.
 //!
-//! * [`QueryExecutor`] is the portable, synchronous seam an engine implements —
-//!   the local WASM engine today, a native test now.
-//! * `DataProvider` is the Promise-based contract the components use. The
-//!   local `LocalProvider` resolves on the spot; the page-owned engine is
-//!   wrapped by `JsProvider` (point 14), and the Worker-backed provider of
-//!   point 19 returns a promise that settles later, with the same signature.
+//! `DataProvider` is the Promise-based contract the components use. The
+//! page-owned provider object is wrapped by `JsProvider` (point 14); whether it
+//! answers on the spot, from a Worker (point 19) or from a server, the
+//! signature is the same.
 //!
 //! A provider can be attached to a host element with `set_provider` and read
 //! back with `provider`; point 14 fills the element with the actual query.
 
-use std::fmt;
-
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen::JsValue;
-
-/// A query failed. The message is shown to the application unchanged, so it
-/// should name the cause, not an internal type.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ProviderError {
-    message: String,
-}
-
-impl ProviderError {
-    /// Wraps a message.
-    pub fn new(message: impl Into<String>) -> Self {
-        Self {
-            message: message.into(),
-        }
-    }
-
-    /// The message.
-    pub fn message(&self) -> &str {
-        &self.message
-    }
-}
-
-impl fmt::Display for ProviderError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str(&self.message)
-    }
-}
-
-impl std::error::Error for ProviderError {}
-
-/// The portable engine seam: a query JSON in, the result JSON out.
-///
-/// Implemented by the local engine binding (point 10) and by test doubles. It is
-/// deliberately synchronous — the local path never suspends
-/// (plan/spezifikation/04-local-engine.md §Browser-Bindung) — and portable, so
-/// it builds and tests on the host.
-pub trait QueryExecutor {
-    /// Runs a query and answers its result.
-    fn execute(&self, query_json: &str) -> Result<String, ProviderError>;
-}
 
 /// The Promise-based provider the components consume (point 19 will implement it
 /// over a Worker).
@@ -98,36 +54,6 @@ pub trait DataProvider {
     }
 }
 
-/// A [`DataProvider`] over a [`QueryExecutor`] that is ready on the spot.
-#[cfg(target_arch = "wasm32")]
-pub struct LocalProvider<E> {
-    executor: E,
-}
-
-#[cfg(target_arch = "wasm32")]
-impl<E> LocalProvider<E> {
-    /// Wraps a synchronous executor.
-    pub fn new(executor: E) -> Self {
-        Self { executor }
-    }
-
-    /// The wrapped executor.
-    pub fn executor(&self) -> &E {
-        &self.executor
-    }
-}
-
-#[cfg(target_arch = "wasm32")]
-impl<E: QueryExecutor> DataProvider for LocalProvider<E> {
-    /// The mode is ignored: there is only one place for the work to happen.
-    fn execute(&self, query_json: &str, _mode: &str) -> js_sys::Promise {
-        match self.executor.execute(query_json) {
-            Ok(result) => js_sys::Promise::resolve(&JsValue::from_str(&result)),
-            Err(error) => js_sys::Promise::reject(&JsValue::from_str(&error.to_string())),
-        }
-    }
-}
-
 /// A [`DataProvider`] over a JavaScript object with an `execute(queryJson)`
 /// method.
 ///
@@ -146,11 +72,6 @@ impl JsProvider {
     /// Wraps a JS object exposing `execute(queryJson)`.
     pub fn new(object: JsValue) -> Self {
         Self { object }
-    }
-
-    /// The wrapped object.
-    pub fn object(&self) -> &JsValue {
-        &self.object
     }
 }
 
@@ -252,35 +173,5 @@ mod host {
             return None;
         }
         Some(Rc::new(JsProvider::new(object)))
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    struct FakeExecutor;
-
-    impl QueryExecutor for FakeExecutor {
-        fn execute(&self, query_json: &str) -> Result<String, ProviderError> {
-            if query_json == "{}" {
-                Ok("{\"total_count\":0}".to_owned())
-            } else {
-                Err(ProviderError::new("bad query"))
-            }
-        }
-    }
-
-    /// The portable seam is testable on the host, without a browser.
-    #[test]
-    fn the_executor_seam_is_engine_agnostic() {
-        let executor = FakeExecutor;
-        assert_eq!(
-            executor.execute("{}").unwrap(),
-            "{\"total_count\":0}".to_owned()
-        );
-        let error = executor.execute("nope").unwrap_err();
-        assert_eq!(error.message(), "bad query");
-        assert_eq!(error.to_string(), "bad query");
     }
 }

@@ -475,7 +475,7 @@ pub(super) fn measured(
 
 /// What a grouped or a tree run starts from.
 pub(super) struct RunStart {
-    pub(super) provider: Rc<dyn opengrid_web_core::provider::DataProvider>,
+    pub(super) provider: Rc<dyn crate::dom::provider::DataProvider>,
     pub(super) source: String,
     pub(super) columns: Vec<String>,
     pub(super) pool: u64,

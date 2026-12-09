@@ -1778,20 +1778,9 @@ dependencies = [
  "opengrid-pivot",
  "opengrid-query",
  "opengrid-types",
- "opengrid-web-core",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "wasm-bindgen-test",
- "web-sys",
-]
-
-[[package]]
-name = "opengrid-web-core"
-version = "0.25.0"
-dependencies = [
- "js-sys",
- "opengrid-types",
- "wasm-bindgen",
  "web-sys",
 ]
 

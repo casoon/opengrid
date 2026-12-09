@@ -1891,14 +1891,14 @@ pub use host::texts;
 pub(crate) use host::{from_js, store};
 
 /// Per-host storage of the texts, keyed by the host id and released when the
-/// host is collected (`opengrid_web_core::host`, point 74).
+/// host is collected (`crate::dom::host`, point 74).
 #[cfg(target_arch = "wasm32")]
 mod host {
     use std::cell::RefCell;
     use std::collections::HashMap;
     use std::rc::Rc;
 
-    use opengrid_web_core::host::{existing_id, id as host_id, on_release};
+    use crate::dom::host::{existing_id, id as host_id, on_release};
     use wasm_bindgen::JsValue;
     use web_sys::HtmlElement;
 

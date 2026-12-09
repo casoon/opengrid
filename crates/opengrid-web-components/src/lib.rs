@@ -46,6 +46,7 @@ pub(crate) mod choices;
 pub(crate) mod column_menu;
 #[cfg(feature = "grid")]
 pub(crate) mod columns;
+pub(crate) mod dom;
 #[cfg(feature = "grid")]
 pub(crate) mod facets;
 // The table shows values through the page's formats too (issue #29).

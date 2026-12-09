@@ -28,7 +28,6 @@ grid = ["dep:opengrid-grid", "dep:opengrid-query"]
 pivot = ["dep:opengrid-grid", "dep:opengrid-query"]
 
 [dependencies]
-opengrid-web-core = { path = "../opengrid-web-core" }
 opengrid-datasource = { path = "../opengrid-datasource" }
 opengrid-types = { path = "../opengrid-types" }
 # Grid mode (point 16) drives the portable `GridState` of point 15.
@@ -60,12 +59,14 @@ web-sys = { version = "0.3", features = [
     # The look of table and pivot, adopted into their shadow roots (issue #32).
     "ClipboardEvent",
     "CssStyleSheet",
+    "CssStyleDeclaration",
     "CustomElementRegistry",
     # The event seam of point 35.
     "CustomEvent",
     "CustomEventInit",
     "DataTransfer",
     "Document",
+    "DomRect",
     "DocumentFragment",
     "Element",
     "Event",

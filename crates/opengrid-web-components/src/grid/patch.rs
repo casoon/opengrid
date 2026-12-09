@@ -1,9 +1,9 @@
 //! Patching the skeleton for a frame: the sizer, header and pool rows, the pager,
 //! the selection and muted attributes, and the small attribute helpers they share.
 
+use crate::dom::patch::{NodeAllocator, NodeId, Patch, PatchBuffer};
 use opengrid_grid::{CellRef, GridState, RowKind};
 use opengrid_types::DataType;
-use opengrid_web_core::patch::{NodeAllocator, NodeId, Patch, PatchBuffer};
 
 use super::patch_rows::{
     RowPlace, patch_actions, patch_added_row, patch_group_row, patch_tree_row, row_style,

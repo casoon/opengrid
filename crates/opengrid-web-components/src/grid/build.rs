@@ -1,10 +1,10 @@
 //! Builds the empty grid skeleton: the viewport, the table with its header and a
 //! pool of empty rows, and the bars around it. [`patch_grid`](super::patch_grid) then fills the nodes.
 
+use crate::dom::element::mirror_label;
+use crate::dom::patch::{NodeAllocator, NodeId, Patch, PatchBuffer};
 use opengrid_grid::GridStatus;
 use opengrid_types::Field;
-use opengrid_web_core::element::mirror_label;
-use opengrid_web_core::patch::{NodeAllocator, NodeId, Patch, PatchBuffer};
 
 use super::{
     BAND_ATTRIBUTE, BAND_ID_PREFIX, BANDS_ATTRIBUTE, BandNodes, COLUMN_ID_PREFIX, ColumnsNodes,

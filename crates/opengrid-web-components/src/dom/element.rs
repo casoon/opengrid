@@ -40,7 +40,7 @@ mod wasm {
     use wasm_bindgen::JsCast;
     use wasm_bindgen::closure::Closure;
     use wasm_bindgen::prelude::*;
-    use web_sys::{Element, HtmlElement, ShadowRoot, ShadowRootInit, ShadowRootMode};
+    use web_sys::{HtmlElement, ShadowRoot, ShadowRootInit, ShadowRootMode};
 
     /// Defines a custom element whose lifecycle runs in Rust.
     ///
@@ -105,14 +105,6 @@ mod wasm {
         host.attach_shadow(&ShadowRootInit::new(ShadowRootMode::Open))
     }
 
-    /// Looks up an element by id **inside** the shadow root.
-    ///
-    /// All ARIA id references go through here; an id in the light DOM is
-    /// invisible to assistive technology (R6).
-    pub fn element_in_root(root: &ShadowRoot, id: &str) -> Option<Element> {
-        root.get_element_by_id(id)
-    }
-
     #[wasm_bindgen(inline_js = "
 const OPENGRID_LIFECYCLE = Symbol(\"opengrid.lifecycle\");
 
@@ -152,7 +144,7 @@ export function __opengrid_define_element(name, observed, connected, disconnecte
 }
 
 #[cfg(target_arch = "wasm32")]
-pub use wasm::{attach_open_shadow_root, define, element_in_root};
+pub use wasm::{attach_open_shadow_root, define};
 
 #[cfg(test)]
 mod tests {
