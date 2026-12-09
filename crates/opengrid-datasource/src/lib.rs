@@ -24,6 +24,7 @@ mod capabilities;
 mod error;
 mod result;
 mod source;
+mod tree_level;
 pub mod wire;
 
 pub use capabilities::DataSourceCapabilities;
@@ -32,3 +33,5 @@ pub use error::{DataSourceError, tree_cycle, tree_duplicate_key};
 pub use opengrid_query::FLAT_COLUMNS;
 pub use result::{FlatTree, QueryResult, TreeLevel};
 pub use source::{DataSource, SendDataSource};
+#[doc(hidden)]
+pub use tree_level::{no_tree_level, tree_level_from_rows};

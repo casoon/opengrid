@@ -16,8 +16,7 @@
 //! temporary database.
 
 use opengrid_connector::{DataSourceError, QueryResult, Value};
-use opengrid_datasource::TreeLevel;
-use opengrid_query::{AggregateFn, ValidatedQuery, ValidatedTree};
+use opengrid_query::{ValidatedQuery, ValidatedTree};
 use opengrid_sql::{CompiledQuery, Dialect};
 use rusqlite::Connection;
 use rusqlite::types::Value as Sql;
@@ -116,26 +115,11 @@ fn answer(
         number(count.and_then(|row| row.first())),
         number(count.and_then(|row| row.get(1))),
     );
-    let aggregate_schema = if tree.aggregate.is_empty() {
-        Default::default()
-    } else {
-        tree.aggregate_schema.clone()
-    };
     if number(count.and_then(|row| row.get(2))) == 0 {
         // A node that does not exist has no children.
-        let mut result = QueryResult::new(
-            query.output_schema.clone(),
-            vec![Vec::new(); query.output_schema.len()],
-            0,
-        );
-        result.tree = Some(TreeLevel {
-            matches,
-            orphans,
-            aggregate_schema,
-            aggregates: vec![Vec::new(); tree.aggregate.len()],
-            ..TreeLevel::default()
-        });
-        return Ok(result);
+        return Ok(opengrid_datasource::no_tree_level(
+            query, tree, matches, orphans,
+        ));
     }
 
     let total = rows(connection, &compiler.tree_total(tree).map_err(compile)?, 1)?
@@ -147,45 +131,14 @@ fn answer(
     // node's shown children counted, sorted among siblings (T6, ties by the
     // key) and paged — and the subtree aggregates (T7).
     let (statement, output) = compiler.tree_level(query, tree).map_err(compile)?;
-    let width = query.output_schema.len();
-    let mut columns: Vec<Vec<Value>> = vec![Vec::new(); width];
-    let mut children = Vec::new();
-    let mut matched = Vec::new();
-    let mut aggregates: Vec<Vec<Value>> = vec![Vec::new(); tree.aggregate.len()];
-    for row in rows(connection, &statement, output.len())? {
-        for (index, cell) in row.into_iter().enumerate() {
-            let (name, data_type) = &output[index];
-            let value = read(cell, *data_type, name)?;
-            if index < width {
-                columns[index].push(value);
-            } else if index == width {
-                children.push(match value {
-                    Value::Int64(n) => u64::try_from(n).unwrap_or(0),
-                    _ => 0,
-                });
-            } else if index == width + 1 {
-                matched.push(value == Value::Bool(true));
-            } else {
-                // A node with no match at or below it (S11): nothing to count,
-                // nothing else to aggregate.
-                let position = index - width - 2;
-                aggregates[position].push(match (value, tree.aggregate[position].function) {
-                    (Value::Null, AggregateFn::Count) => Value::Int64(0),
-                    (value, _) => value,
-                });
-            }
-        }
-    }
-
-    let mut result = QueryResult::new(query.output_schema.clone(), columns, total);
-    result.tree = Some(TreeLevel {
-        children,
-        matched,
+    opengrid_datasource::tree_level_from_rows(
+        query,
+        tree,
+        &output,
+        rows(connection, &statement, output.len())?,
+        read,
+        total,
         matches,
         orphans,
-        aggregate_schema,
-        aggregates,
-        flat: None,
-    });
-    Ok(result)
+    )
 }
