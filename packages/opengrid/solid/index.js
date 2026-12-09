@@ -44,40 +44,13 @@
 import { createComponent, createEffect, merge, omit, onFlush, onSettled } from "solid-js";
 import { Dynamic } from "@solidjs/web";
 import { connect } from "../loader.js";
+import { ELEMENTS, OPTION_CALLBACKS, OPTION_VALUES } from "../src/elements.js";
 
 /** The options of `connect` that are values; the page's props of that name. */
-const VALUES = [
-  "provider",
-  "texts",
-  "formats",
-  "presentation",
-  "choices",
-  "view",
-  "defaultView",
-  "actions",
-  "cellActions",
-  "toolbarItems",
-  "presets",
-  "presetOptions",
-  "validators",
-  "cellTemplates",
-  "detailRenderer",
-];
+const VALUES = OPTION_VALUES;
 
 /** The options of `connect` that are callbacks. */
-const CALLBACKS = [
-  "onViewChange",
-  "onSelectionChange",
-  "onCellChange",
-  "onRowAdd",
-  "onPaste",
-  "onBulkChange",
-  "onRowAction",
-  "onCellAction",
-  "onToolbarAction",
-  "onDrillDown",
-  "onSourceReplaced",
-];
+const CALLBACKS = OPTION_CALLBACKS;
 
 /**
  * Builds one component.
@@ -191,65 +164,22 @@ function component(tag, displayName, attributes, booleans) {
 }
 
 export const OpengridGrid = component(
-  "opengrid-grid",
+  ELEMENTS.grid.tag,
   "OpengridGrid",
-  {
-    label: "label",
-    datasource: "datasource",
-    columns: "columns",
-    windowSize: "window-size",
-    pageSize: "page-size",
-    mode: "mode",
-    groupBy: "group-by",
-    tree: "tree",
-    treeKey: "tree-key",
-    rowKey: "row-key",
-    rowMuted: "row-muted",
-    filter: "filter",
-    collation: "collation",
-    addRow: "add-row",
-    editLocked: "edit-locked",
-    editToggle: "edit-toggle",
-    enterMoves: "enter-moves",
-    filterDelay: "filter-delay",
-    filterMinChars: "filter-min-chars",
-    search: "search",
-    facets: "facets",
-    toolbar: "toolbar",
-    columnMenu: "column-menu",
-    filterBuilder: "filter-builder",
-    filterCaseSensitive: "filter-case-sensitive",
-    selection: "selection",
-    density: "density",
-    theme: "theme",
-  },
-  ["search", "facets", "toolbar", "columnMenu", "filterBuilder", "filterCaseSensitive", "selection", "addRow", "editLocked", "editToggle"],
+  ELEMENTS.grid.attributes,
+  ELEMENTS.grid.booleans,
 );
 
 export const OpengridTable = component(
-  "opengrid-table",
+  ELEMENTS.table.tag,
   "OpengridTable",
-  { label: "label", datasource: "datasource", columns: "columns", theme: "theme" },
-  [],
+  ELEMENTS.table.attributes,
+  ELEMENTS.table.booleans,
 );
 
 export const OpengridPivot = component(
-  "opengrid-pivot",
+  ELEMENTS.pivot.tag,
   "OpengridPivot",
-  {
-    label: "label",
-    datasource: "datasource",
-    rows: "rows",
-    columns: "columns",
-    values: "values",
-    sort: "sort",
-    collapsed: "collapsed",
-    toolbar: "toolbar",
-    fields: "fields",
-    measures: "measures",
-    filter: "filter",
-    drillDown: "drill-down",
-    theme: "theme",
-  },
-  ["toolbar", "drillDown"],
+  ELEMENTS.pivot.attributes,
+  ELEMENTS.pivot.booleans,
 );
