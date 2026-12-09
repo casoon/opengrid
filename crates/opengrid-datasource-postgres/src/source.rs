@@ -101,7 +101,7 @@ impl PostgresDataSource {
     }
 
     /// The same, over TLS (issue #220). `tls` is any `tokio-postgres` TLS
-    /// connector: [`rustls_connector`](crate::rustls_connector) with the `tls`
+    /// connector: `rustls_connector` with the `tls`
     /// feature, `postgres-native-tls`, or your own.
     ///
     /// **TLS is required, not tried.** Left to the connection string,
