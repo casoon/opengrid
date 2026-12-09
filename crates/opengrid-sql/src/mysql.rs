@@ -312,7 +312,7 @@ impl Dialect for MySql {
 
 /// A column as the text the connector reads back: the form the wire format
 /// uses, a timestamp as ISO-8601 in UTC with microseconds (S9).
-pub fn read_as_text(column: &str, data_type: DataType) -> String {
+fn read_as_text(column: &str, data_type: DataType) -> String {
     match data_type {
         DataType::Timestamp => format!("DATE_FORMAT({column}, '%Y-%m-%dT%H:%i:%s.%fZ')"),
         _ => format!("CAST({column} AS CHAR)"),

@@ -19,7 +19,17 @@ Two things belong in every release entry and are easy to leave out:
 
 ## [Unreleased]
 
+### Added
+
+- **Rust:** `opengrid-sql` reads an answer back as text for the connectors that need it:
+  `wrap_for_reading`, `value_from_text`, `columns_of`, `output_of` and `count_of_rows`. The
+  PostgreSQL and MySQL connectors share them instead of a copy each
+  ([#677](https://github.com/casoon/opengrid/issues/677)).
+
 ### Removed
+
+- **Rust:** `opengrid_sql::mysql_read_as_text` is gone; `Dialect::read_column` on `MySql` gives the
+  same expression ([#677](https://github.com/casoon/opengrid/issues/677)).
 
 - **Rust:** `opengrid-datasource-postgres` no longer re-exports `CompileError`, `CompiledQuery` and
   `QueryCompiler`; import them from `opengrid-sql`, where they are defined. `PostgresCompiler` stays

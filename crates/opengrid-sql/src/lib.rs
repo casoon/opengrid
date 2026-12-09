@@ -27,12 +27,14 @@ mod compiler;
 mod dialect;
 mod mysql;
 mod postgres;
+mod read;
 mod sqlite;
 mod tree;
 
 pub use compiler::{CompileError, CompiledQuery, Compiler, GROUPING_PREFIX, QueryCompiler};
 pub use dialect::{Dialect, Sql, quote_ident};
-pub use mysql::{MySql, read_as_text as mysql_read_as_text};
+pub use mysql::MySql;
 pub use postgres::Postgres;
+pub use read::{columns_of, count_of_rows, output_of, value_from_text, wrap_for_reading};
 pub use sqlite::{COLLATION, FOLD, Sqlite};
 pub use tree::{TREE_CHILDREN, TREE_MATCHED};
