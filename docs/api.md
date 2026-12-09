@@ -1547,10 +1547,9 @@ What the grid does on a touch screen, and what a page does around it (issue #526
 
 With `tree` set, the rows are a hierarchy — each row names its parent in the
 `tree` field, by the key in `tree-key` — and the grid is a **`treegrid`** that
-loads a level at a time: the roots first, a node's children when it is opened.
-Each level comes with every node's child count, so a leaf shows no chevron and
-offers nothing to open. Rows are indented by depth in the first column. A walk-through is
-the guide [A tree in the grid](../guides/tree/).
+loads a level at a time. Rows are indented by depth in the first column. How it
+loads, filters, selects and sums is the guide [A tree in the grid](../guides/tree/);
+the rules are these:
 
 | | |
 |---|---|
@@ -1560,24 +1559,13 @@ the guide [A tree in the grid](../guides/tree/).
 | Filter | A match keeps the path to it: its ancestors are shown as **context**, muted and described with `treeContext`, through `aria-describedby`. The status line counts matches, not the context. |
 | Orphans | A row whose parent does not exist is a root, and the status line says how many there are (`treeOrphans`). |
 | Order | Siblings are sorted by the grid's sort; the hierarchy is never broken by it. |
-| Summaries | A column's aggregate — from `set_columns`, the column menu or the view's `aggregates`, as in groups — is shown on every node **with children** as its subtree's summary beside its own value: `120 · Σ 1,450`, said `subtreeCell` ("120 · Σ 1,450, Sum of the subtree"). Over the node and all its descendants, from the raw rows, and with a filter over the matches only — context does not count (rule T7). A leaf shows its own value. |
+| Summaries | A column's aggregate — from `set_columns`, the column menu or the view's `aggregates` — on every node **with children**, over its subtree: `120 · Σ 1,450`, said `subtreeCell`, or `subtreeOnly` for a node without a value of its own. With a filter over the matches only (rule T7) — see [Summaries over subtrees](../guides/tree/#summaries-over-subtrees). |
 | Size | A level holds at most 10 000 nodes — a larger one is refused with `treeLevelTooLarge`; narrow it with a filter. |
 | Refused | `page-size` alongside: a tree scrolls (`treeRefused`). `group-by` alongside is not used (`treeGroupIgnored`), and the toolbar's + Group is `aria-disabled` and says so. |
 | View | `expanded` holds the open nodes, each as `[key]`, and travels in the [view](#the-view). |
+| Selection | By key (`tree-key`), a node by itself, never with its children. `Shift` extends over the nodes shown; `Ctrl`/`Cmd`+`A` and the selection header select **every node shown**, since a closed level was never loaded. `opengrid-selection-change` is `{ count, keys }`, the shown nodes first, without `rows` and `ranges`; the [view](#the-view) carries them as `selected`, and `set_view` restores them — see [Selecting by key](#selecting-by-key). |
+| Editing | Off — see [What a tree does not do](../guides/tree/#what-a-tree-does-not-do). |
 | Export | `get_query` asks for the whole tree, flat: every node depth-first, with `level`, `path` (its keys from the root) and, with a filter, `match` — see [Exporting](../guides/export/). |
-
-**In a tree, the selection names nodes by their key** (`tree-key`), so it
-stays when nodes close over it and when the grid is sorted or filtered — a key
-names a record, not a position. A node is selected by itself, never with its
-children. `Shift` extends over the nodes shown; `Ctrl`/`Cmd`+`A` and the
-selection header select **every node shown**, since a closed level was never
-loaded. `opengrid-selection-change` is `{ count, keys }` — the selected nodes, the
-shown ones first, and their number; it has no `rows` and no `ranges`. The
-[view](#the-view) carries the nodes as `selected`, and `set_view` restores
-them — see [Selecting by key](#selecting-by-key).
-
-**Editing is off in a tree**: an edit would be reported against a display
-position, which moves on every toggle.
 
 ## `<opengrid-table>`
 
@@ -1937,10 +1925,10 @@ view change: it has its own event.
 
 ## Exporting the view
 
-What a page exports is what the reader sees — and the grid knows that better than the page:
-the filter row, the facets and the free-text search and-ed together, the sort, the shown
-columns in their order. `get_query(host)` hands it out, exactly as the grid asks its provider,
-but **without a window**: no `offset`, no `limit`, every match.
+`get_query(host)` answers the query of what the reader sees, exactly as the grid asks its
+provider, but **without a window**: no `offset`, no `limit`, every match. What it holds, and
+how a page uses it — a button, the formula guard, reading a file back into opengrid, the errors
+to handle — is the [Exporting](../guides/export/) guide.
 
 ```js
 const query = loader.module.get_query(grid);
@@ -1952,6 +1940,7 @@ const query = loader.module.get_query(grid);
 | Hidden columns | are not in `select`; moved ones are in their new place. |
 | Grouped | The rows, not the group or total rows, ordered by their groups first (ascending, NULL last) and then by the sort — the order the reader sees. |
 | The selection | is not in it. It names positions under exactly this query's sort, so an export of the selection is this query plus the positions from `opengrid-selection-change` — or, where the grid [selects by key](#selecting-by-key), plus its `keys`. |
+| `null` | A grid without a query yet (not connected, no `datasource`, no columns), one whose filter does not hold — its status line says why — and `<opengrid-table>` and `<opengrid-pivot>`. |
 
 **Without an element** (issue #144). The engine answers the query of a view it is
 handed: `engine.view_query(source, columns, view)` — `columns` is the grid's
@@ -1966,12 +1955,6 @@ a value of its column.
 const query = JSON.parse(engine.view_query("orders", JSON.stringify(["id", "country", "amount"]), JSON.stringify(view)));
 const { total_count } = JSON.parse(engine.execute(JSON.stringify({ ...query, limit: 0 })));
 ```
-| `null` | A grid without a query yet (not connected, no `datasource`, no columns), one whose filter does not hold — its status line says why — and `<opengrid-table>` and `<opengrid-pivot>`. |
-
-The grid has no export button: what to export, in which format, under which name, is the
-page's (the same line as for saving an edit). How a page uses what follows — a button, the
-formula guard, reading a file back into opengrid, the errors to handle — is the
-[Exporting](../guides/export/) guide.
 
 ### `exportRows(provider, query, options)`
 
@@ -2009,12 +1992,8 @@ Any other key is an error, and so is a CSV option on a JSON export.
 
 | | |
 |---|---|
-| Values | Raw, in the wire notation — not the display formats: a decimal exact, a date `YYYY-MM-DD`, a timestamp ISO in UTC with microseconds, `NaN`/`Infinity`/`-Infinity` spelled out. A [scaled integer column](#scaled-integer-columns) is its **stored integer** — `612` for `6,12 €`. The CSV header and the JSON keys are the field names, in column order. |
-| CSV | RFC 4180, UTF-8 with a byte order mark, CRLF, `,` or `;`. NULL is an empty unquoted field, the empty string `""`. The formula guard applies to text columns only. `text/csv;charset=utf-8`. |
-| JSON | One array of row objects. `application/json`. |
-| Pieces | `offset`/`limit` windows of `chunkSize` under the query's sort. The total is the first piece's `total_count`; the pieces stop at it. |
-| Order | A window is only stable under a total order, and the grid's sort may tie — against PostgreSQL a row could repeat or go missing between two pieces. So every selected column not yet in the sort is appended, ascending. The export is then deterministic, and rows equal in every selected column look the same whichever comes first. **Within a tie the export follows the columns, not the grid:** two rows the grid showed in one order may come in the other. One tie is left: `-0.0` and `0.0` compare equal, so a source that does not order them may swap them between two pieces. |
-| A changing source | The tie-breaker fixes ties, not rows that come or go while the export runs — they shift the windows. So it is **detected and refused**: a piece whose `total_count` differs from the first one's, or that ends before the total, rejects the export with an error (code `source_changed`), and there is no `Blob`. A change that keeps the count and only moves a row is not visible to the export; for such a source, export from a snapshot. |
+| The file | Raw values in the wire notation, never the display formats; the CSV header and the JSON keys are the field names, in column order. A CSV is RFC 4180, `text/csv;charset=utf-8`; a JSON export one array of row objects, `application/json`. Each type's notation: [What is exported](../guides/export/#what-is-exported). |
+| Pieces | `offset`/`limit` windows of `chunkSize` under the query's sort, with every selected column not yet in the sort appended, ascending, so the order is total. The total is the first piece's `total_count`; a piece that reports another count, or ends before the total, rejects the export (`source_changed`). How and why: [In the browser](../guides/export/#in-the-browser). |
 | `mode` | The provider is asked with the mode `""` — its own default. |
 | `query` | Without `offset` and `limit`, with a `select`, without `group` and `aggregate` — the rows of a view. `get_query` gives exactly that; `null` from it is an error here. |
 
@@ -2022,8 +2001,8 @@ Any other key is an error, and so is a CSV option on a JSON export.
 
 A provider with an `export(query, options)` method exports by itself, and `exportRows` lets
 it: `createRestProvider` has one, `POST /export/{source}` of an `opengrid-server`. Then the
-whole export is **one streamed request** instead of pieces — against PostgreSQL one statement
-read through a cursor, instead of `OFFSET` windows that get dearer with every piece.
+whole export is **one streamed request** instead of pieces, with the same bytes — what a page
+notices is in [Over a server](../guides/export/#over-a-server).
 
 ```js
 const rest = createRestProvider({ url, source: "orders", token });
@@ -2034,13 +2013,11 @@ const same = await rest.export(query, { format: "csv", delimiter: ";" });
 
 | | |
 |---|---|
-| The file | The same bytes the pieces would have made: `exportRows` checks the options the same way and sends the same query, tie-breaker included; the server writes it with the same `opengrid-export`. |
 | Options | `format`, `signal`, `maxRows`, `onProgress` and the CSV options — `exportRows`' own, without `chunkSize`. Any other key is an error. |
 | `maxRows` | The server sends the row count before the rows (`X-Total-Count`); more than `maxRows` is an error (`too_many_rows`) before the body is read, and so is an answer without a readable count. The server has its own bound, `max_export_rows` — more is its `413` (`limit_exceeded`), with a sentence, before the first byte; too many exports at once are its `503` (`busy`). |
 | `onProgress` | Called once, at the end, with `{ rows, total }`. |
 | `signal` | Aborts the request, the download included: an `AbortError`, no `Blob`. The server notices at its next piece and ends the database query. |
-| Rules | The server's for `/query`, unchanged: the token, `allowed_fields`, the tenant's `row_filter`. |
-| A break | A failure after the first byte cannot be a status any more; the server breaks the connection off, and the export rejects — never a shorter file. A client that takes no piece for the server's timeout is broken off too. |
+| A break | After the first byte, a failure breaks the connection off and the export rejects — never a shorter file; so does a client that takes no piece for the server's timeout. |
 | Redirects | Not followed, by any request of `createRestProvider` or `createPivotProvider`: the token goes to the configured URL and nowhere else. |
 
 ### Exporting a pivot
