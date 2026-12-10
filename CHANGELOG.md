@@ -24,11 +24,7 @@ Two things belong in every release entry and are easy to leave out:
 - **Pages:** the project site shows the changelog at
   [/changelog/](https://casoon.github.io/opengrid/changelog/); its links lead to the site's docs
   instead of files in the repository.
-
-### Changed
-
 - **Pages:** the project site uses the current shared theme (0.27.0).
-
 
 ## [1.0.0-rc.1] - 2026-12-10
 
