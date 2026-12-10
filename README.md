@@ -62,9 +62,9 @@ as the npm package, so give every `opengrid-*` crate the same one:
 
 ```toml
 [dependencies]
-opengrid-server = "0.25"           # the gateway, as a library
-opengrid-connector-sqlite = "0.25" # or opengrid-connector-postgres
-opengrid-engine = "0.25"           # the engine alone, native
+opengrid-server = "1.0.0-rc.1"           # the gateway, as a library
+opengrid-connector-sqlite = "1.0.0-rc.1" # or opengrid-connector-postgres
+opengrid-engine = "1.0.0-rc.1"           # the engine alone, native
 ```
 
 While the version is 0.x, a minor bump may break the Rust API

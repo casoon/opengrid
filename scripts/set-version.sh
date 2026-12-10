@@ -22,9 +22,14 @@ perl -pi -e "s/(path = \"crates\/opengrid-[a-z-]+\", version = \")[^\"]+(\")/\${
 # A crate that names a sibling by path in its own manifest (`opengrid-serve`, #486).
 perl -pi -e "s/(path = \"\.\.\/opengrid-[a-z-]+\", version = \")[^\"]+(\")/\${1}$version\${2}/" crates/*/Cargo.toml
 # The README's `[dependencies]` example names the minor ("0.14"), which is what
-# a program writes in its Cargo.toml.
-minor="$(echo "$version" | sed -E 's/^([0-9]+\.[0-9]+).*/\1/')"
-perl -pi -e "s/^(opengrid-[a-z-]+ = \")[0-9]+\.[0-9]+(\")/\${1}$minor\${2}/" README.md
+# a program writes in its Cargo.toml — for a prerelease the whole version, since
+# cargo matches a prerelease only when the requirement names one ("1.0" does not
+# select 1.0.0-rc.1).
+case "$version" in
+    *-*) minor="$version" ;;
+    *) minor="$(echo "$version" | sed -E 's/^([0-9]+\.[0-9]+).*/\1/')" ;;
+esac
+perl -pi -e "s/^(opengrid-[a-z-]+ = \")[0-9]+\.[0-9]+(\.[0-9]+-[0-9A-Za-z.-]+)?(\")/\${1}$minor\${3}/" README.md
 # The npm package; the framework adapters are its subpaths (#27).
 perl -0pi -e "s/(\"version\": \")[^\"]+(\")/\${1}$version\${2}/" packages/opengrid/package.json
 # The MCP server (#140) carries the same number.
