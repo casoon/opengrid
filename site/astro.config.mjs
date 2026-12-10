@@ -35,9 +35,6 @@ export default defineConfig({
         'getting-started': 'Getting started',
         guides: 'Guides',
       },
-      // CHANGELOG.md writes `## [x.y.z] — date` (em dash) and has package-prefixed releases;
-      // the theme reads `## [x.y.z] - YYYY-MM-DD`. The docs link the file on GitHub instead.
-      changelog: false,
       // The examples need the WASM modules in a browser; the first-look page runs them live.
       showcase: false,
       // The live demos run on their own site; the few elements run in this page are at `/first-look/`.
