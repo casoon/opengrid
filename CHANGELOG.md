@@ -22,6 +22,7 @@ Two things belong in every release entry and are easy to leave out:
 ### Changed
 
 - **Pages:** the project site uses the current shared theme (0.27.0).
+- **Pages:** the footer links the matching CASOON service page.
 
 
 ## [1.0.0-rc.1] - 2026-12-10

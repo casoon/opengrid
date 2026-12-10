@@ -9,6 +9,7 @@ export default defineConfig({
   integrations: [
     casoonPages({
       name: 'opengrid',
+      casoon: { path: '/datenbank-entwicklung/', label: 'Datenbank-Entwicklung' },
       description:
         'A portable Rust/WASM data and query engine, with an accessible data grid, table and pivot delivered as Web Components.',
       tagline: 'Rust/WASM data grid as Web Components',
