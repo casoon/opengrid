@@ -25,6 +25,8 @@ Two things belong in every release entry and are easy to leave out:
   `PostgresConnector`, named like the SQLite and MySQL connectors. 0.25 is the last version of
   `opengrid-datasource-postgres` and `PostgresDataSource`; only the names change
   ([#677](https://github.com/casoon/opengrid/issues/677)).
+- **Contributors:** a prerelease such as `1.0.0-rc.1` is published to npm under the dist-tag
+  `next` and marked as a prerelease on GitHub; npm 11 refused it without a tag.
 
 ### Added
 

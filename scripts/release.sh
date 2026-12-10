@@ -47,6 +47,8 @@ else
     tag="v$version"
     packages=("casoon-opengrid-$version.tgz" "casoon-opengrid-mcp-$version.tgz")
 fi
+# A prerelease goes to npm under `next`, as the release workflow publishes it.
+case "$version" in *-*) dist_tag=next ;; *) dist_tag=latest ;; esac
 
 # --- The commit -------------------------------------------------------------
 
@@ -86,7 +88,7 @@ echo "  version  $version"
 echo "  commit   ${commit:0:7} ($(git log -1 --format=%s "$commit"))"
 echo "  CI run   $run"
 for file in "${packages[@]}"; do
-    echo "  publish  $file (by the release workflow)"
+    echo "  publish  $file under $dist_tag (by the release workflow)"
 done
 echo "  tag      $tag on ${commit:0:7}"
 echo
@@ -95,7 +97,7 @@ echo
 
 if $dry_run; then
     for file in "${packages[@]}"; do
-        npm publish --dry-run "$dest/$file" >/dev/null 2>&1 || fail "npm publish --dry-run refused $file"
+        npm publish --dry-run --tag "$dist_tag" "$dest/$file" >/dev/null 2>&1 || fail "npm publish --dry-run refused $file"
         echo "dry run: $file would publish"
     done
     echo "dry run: nothing was published, no tag was set."

@@ -159,7 +159,9 @@ inventory.
 - [ ] Approve **Publish to npm** in the run of the Release workflow the tag started
       (environment `npm`). The workflow publishes **the tarballs from the CI run of the
       release commit**, never a rebuild, through npm Trusted Publishing: no token, and the
-      packages carry provenance. The CI artifacts expire after 90 days: a tag set on a commit older than that fails the publish, correctly but surprisingly — release from a recent commit. Interrupted halfway, run the job again: what is on npm is
+      packages carry provenance. A prerelease (`1.0.0-rc.1`) goes out under the dist-tag
+      `next`, so `npm install @casoon/opengrid` keeps the last release, and its GitHub
+      release is marked as a prerelease. The CI artifacts expire after 90 days: a tag set on a commit older than that fails the publish, correctly but surprisingly — release from a recent commit. Interrupted halfway, run the job again: what is on npm is
       skipped.
 
 ### `@casoon/opengrid-mcp`

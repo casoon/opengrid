@@ -52,6 +52,9 @@ jobs:
             opengrid-mcp-v*) version="${tag#opengrid-mcp-v}"; packages=("casoon-opengrid-mcp-$version.tgz") ;;
             *) version="${tag#v}"; packages=("casoon-opengrid-$version.tgz" "casoon-opengrid-mcp-$version.tgz") ;;
           esac
+          # A prerelease (`1.0.0-rc.1`) goes out under `next`, so `npm install`
+          # keeps the last release; npm 11 refuses a prerelease without a tag.
+          case "$version" in *-*) dist_tag=next ;; *) dist_tag=latest ;; esac
           for file in "${packages[@]}"; do
             [ -f "dist/$file" ] || { echo "the artifact has no $file" >&2; exit 1; }
             manifest=$(tar -xzOf "dist/$file" package/package.json)
@@ -64,7 +67,7 @@ jobs:
               continue
             fi
             # `./`: npm reads `dist/<file>` as the GitHub repository `dist/<file>`.
-            npm publish --access public "./dist/$file"
+            npm publish --access public --tag "$dist_tag" "./dist/$file"
           done
 
   # The Rust crates (#241). Same gate as the npm job: the tag's commit needs a
@@ -148,4 +151,7 @@ jobs:
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md
+        run: |
+          prerelease=()
+          case "$GITHUB_REF_NAME" in *-*) prerelease=(--prerelease) ;; esac
+          gh release create "$GITHUB_REF_NAME" --verify-tag "${prerelease[@]}" --title "$GITHUB_REF_NAME" --notes-file notes.md
