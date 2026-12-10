@@ -19,14 +19,22 @@ Two things belong in every release entry and are easy to leave out:
 
 ## [Unreleased]
 
-### Changed
+## [1.0.0-rc.1] - 2026-12-10
 
-- **Rust:** the PostgreSQL crate is `opengrid-connector-postgres` now, and its type
-  `PostgresConnector`, named like the SQLite and MySQL connectors. 0.25 is the last version of
-  `opengrid-datasource-postgres` and `PostgresDataSource`; only the names change
-  ([#677](https://github.com/casoon/opengrid/issues/677)).
-- **Contributors:** a prerelease such as `1.0.0-rc.1` is published to npm under the dist-tag
-  `next` and marked as a prerelease on GitHub; npm 11 refused it without a tag.
+The first release candidate for 1.0. The public API is frozen: no breaking change is planned
+before `1.0.0`, and what still changes is a fix. On npm it is published under the dist-tag
+`next` (`npm install @casoon/opengrid@next`), so a plain install keeps 0.25; the crates are
+prereleases, which cargo takes only when asked for by name (`opengrid-engine = "1.0.0-rc.1"`).
+
+Not yet verified by a screen reader: no pass with assistive technology has been recorded for this
+release ([#5](https://github.com/casoon/opengrid/issues/5)). The keyboard and `axe-core` checks run on
+every change. The manual Safari and Firefox pass and the pass on touch devices are still open
+([#666](https://github.com/casoon/opengrid/issues/666), [#667](https://github.com/casoon/opengrid/issues/667)).
+
+**What breaks:** nothing for a page — no element, attribute, event, part, text key or module
+function is renamed or removed. An event now spells an infinite float `Infinity`/`-Infinity`
+instead of `inf`. In Rust: the PostgreSQL crate and type are renamed, and five unused or
+duplicated public items and the compiler re-exports of the PostgreSQL crate are gone (below).
 
 ### Added
 
@@ -42,11 +50,22 @@ Two things belong in every release entry and are easy to leave out:
   PostgreSQL and MySQL connectors share them instead of a copy each
   ([#677](https://github.com/casoon/opengrid/issues/677)).
 
+### Changed
+
+- **Rust:** the PostgreSQL crate is `opengrid-connector-postgres` now, and its type
+  `PostgresConnector`, named like the SQLite and MySQL connectors. 0.25 is the last version of
+  `opengrid-datasource-postgres` and `PostgresDataSource`; only the names change
+  ([#677](https://github.com/casoon/opengrid/issues/677)).
+- **Contributors:** a prerelease such as `1.0.0-rc.1` is published to npm under the dist-tag
+  `next` and marked as a prerelease on GitHub; npm 11 refused it without a tag.
+- **Contributors:** `just set-version` writes a prerelease's whole version into the README's
+  `[dependencies]` example, since cargo does not match `1.0.0-rc.1` with `"1.0"`.
+
 ### Removed
 
 - **Rust:** `opengrid_sql::mysql_read_as_text` is gone; `Dialect::read_column` on `MySql` gives the
   same expression ([#677](https://github.com/casoon/opengrid/issues/677)).
-- **Rust:** `opengrid-datasource-postgres` no longer re-exports `CompileError`, `CompiledQuery` and
+- **Rust:** the PostgreSQL crate no longer re-exports `CompileError`, `CompiledQuery` and
   `QueryCompiler`; import them from `opengrid-sql`, where they are defined. `PostgresCompiler` stays
   ([#677](https://github.com/casoon/opengrid/issues/677)).
 - **Rust:** four public items that nothing used are gone: `DataType::is_decimal` and `DataType::is_exact` in `opengrid-types`, `Bitmap::all_set` in `opengrid-columns` and `Number::is_float` in `opengrid-json` ([#677](https://github.com/casoon/opengrid/issues/677)).
