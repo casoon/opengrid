@@ -9,6 +9,7 @@ export default defineConfig({
   integrations: [
     casoonPages({
       name: 'opengrid',
+      casoon: { path: '/datenbank-entwicklung/', label: 'Datenbank-Entwicklung' },
       description:
         'A portable Rust/WASM data and query engine, with an accessible data grid, table and pivot delivered as Web Components.',
       tagline: 'Rust/WASM data grid as Web Components',
@@ -35,9 +36,6 @@ export default defineConfig({
         'getting-started': 'Getting started',
         guides: 'Guides',
       },
-      // CHANGELOG.md writes `## [x.y.z] — date` (em dash) and has package-prefixed releases;
-      // the theme reads `## [x.y.z] - YYYY-MM-DD`. The docs link the file on GitHub instead.
-      changelog: false,
       // The examples need the WASM modules in a browser; the first-look page runs them live.
       showcase: false,
       // The live demos run on their own site; the few elements run in this page are at `/first-look/`.

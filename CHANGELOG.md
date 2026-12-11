@@ -7,7 +7,7 @@ the npm package on npm.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
-with the `0.x` reading written down in [docs/releasing.md](docs/releasing.md): a
+with the `0.x` reading written down in [docs/releasing.md](https://github.com/casoon/opengrid/blob/main/docs/releasing.md): a
 minor bump may break the API, a patch bump may not.
 
 Two things belong in every release entry and are easy to leave out:
@@ -21,6 +21,11 @@ Two things belong in every release entry and are easy to leave out:
 
 ### Changed
 
+- **Pages:** the project site shows the changelog at
+  [/changelog/](https://casoon.github.io/opengrid/changelog/); its links lead to the site's docs
+  instead of files in the repository.
+- **Pages:** the project site uses the current shared theme (0.27.0).
+- **Pages:** the footer links the matching CASOON service page.
 - **Contributors:** `scripts/vo-log.mjs` reads VoiceOver again: its AppleScript named a variable
   `front`, an AppleScript keyword, and failed on its first poll; nothing spoken yet is no longer
   logged as `missing value` ([#668](https://github.com/casoon/opengrid/issues/668)).
@@ -579,7 +584,7 @@ and `Values::Int64` changed their shape, see *Changed*). The npm package's API i
   `push_columns`, `end_columns` and `abort_columns`, as it reads CSV in pieces. An engine module
   without them still loads rows, as JSON text
   ([#445](https://github.com/casoon/opengrid/issues/445)).
-- **Package, engine:** a CSV file can be read piece by piece: `provider.loadStream(name, source, schema, { chunkSize? })` on the worker and the local provider takes a `File`/`Blob`, a `ReadableStream` of bytes or an async iterable, and the engine module has `begin_csv`, `push_csv`, `end_csv` and `abort_csv` (Rust: `ingest::CsvLoader`). Only a piece and the columns are in memory, not the whole file as well: a 43 MB file loaded from a `fetch` stream takes about 30 MiB less in the browser than `load` of its bytes (the engine's module 118 MiB instead of 78–90 MiB). The pieces may end anywhere; the table, the errors and their line numbers are those of the whole file (#427). [Data you already have](docs/guides/data-you-have.md) has a section on it.
+- **Package, engine:** a CSV file can be read piece by piece: `provider.loadStream(name, source, schema, { chunkSize? })` on the worker and the local provider takes a `File`/`Blob`, a `ReadableStream` of bytes or an async iterable, and the engine module has `begin_csv`, `push_csv`, `end_csv` and `abort_csv` (Rust: `ingest::CsvLoader`). Only a piece and the columns are in memory, not the whole file as well: a 43 MB file loaded from a `fetch` stream takes about 30 MiB less in the browser than `load` of its bytes (the engine's module 118 MiB instead of 78–90 MiB). The pieces may end anywhere; the table, the errors and their line numbers are those of the whole file (#427). [Data you already have](https://casoon.github.io/opengrid/docs/guides/data-you-have/) has a section on it.
 - **Columns:** `ColumnBuilder` has typed pushes, `push_bool`, `push_i64`, `push_f64`,
   `push_decimal`, `push_date` and `push_timestamp`, for a cell that has just been read as that type.
   A column of another type, or a decimal of another scale, is refused with an error
@@ -644,7 +649,7 @@ and `Values::Int64` changed their shape, see *Changed*). The npm package's API i
   65,536 rows, instead of as one JSON text. A million rows reach the first rows in 0.27 s instead
   of 1.2 s, and the page holds 386 MiB instead of 847; 100,000 rows in 0.1 s instead of 0.17 s and
   128 MiB instead of 158. The table and every refusal are the same, and anything that is not
-  plain still goes as JSON text. See [Data you already have](docs/guides/data-you-have.md)
+  plain still goes as JSON text. See [Data you already have](https://casoon.github.io/opengrid/docs/guides/data-you-have/)
   ([#445](https://github.com/casoon/opengrid/issues/445)).
 - **Engine:** a CSV file loads in less than half the time: a million rows of ten columns in
   0.44 s instead of 1.0 s, 100,000 in 59 ms instead of 118, and a file read piece by piece
@@ -684,12 +689,12 @@ every change.
 
 - **Query:** a sort key may order text by a locale: `"collation": "de"` (rule S4a). The engine,
   SQLite and PostgreSQL give the same order for Latin, Greek and Cyrillic text. See
-  [Query semantics](docs/guides/query-semantics.mdx)
+  [Query semantics](https://casoon.github.io/opengrid/docs/guides/query-semantics/)
   ([#391](https://github.com/casoon/opengrid/issues/391)).
 - **Query:** the capability `collation`; the planner leaves a sort by a locale to the client where
   a source does not declare it.
 - **Grid:** `collation="de"` sorts the grid's text columns by a locale (`collation` in the
-  framework components). See [Sorting text by a locale](docs/api.md#sorting-text-by-a-locale).
+  framework components). See [Sorting text by a locale](https://casoon.github.io/opengrid/docs/api/#sorting-text-by-a-locale).
 - **Package:** the collation module, `collation/`, about 330 KiB brotli. The providers load it
   when a query first sorts by a locale in the browser, and not otherwise; `Engine.set_collator`
   and `Planner.set_collator` take it.
@@ -729,12 +734,12 @@ every change.
   `get_export_headers(grid)` answers, and a server takes them as `header.<column>` parameters on
   `POST /export/{source}`. A column without a band keeps its field name; JSON has no header row and
   refuses the option ([#353](https://github.com/casoon/opengrid/issues/353),
-  [export guide](docs/guides/export.md#naming-the-band), [Column bands](docs/api.md#column-bands)).
+  [export guide](https://casoon.github.io/opengrid/docs/guides/export/#naming-the-band), [Column bands](https://casoon.github.io/opengrid/docs/api/#column-bands)).
 - **Grid:** hide a whole band from its cell. `Delete` on a band's cell, or *Hide band* in its menu
   (`Alt`+`↓`, `Shift`+`F10` or the context-menu key with `column-menu`), hides every column the band
   spans in one step and names the band in the status line; the column list brings it back, and a band
   that is all there is stays ([#352](https://github.com/casoon/opengrid/issues/352),
-  [Column bands](docs/api.md#column-bands)).
+  [Column bands](https://casoon.github.io/opengrid/docs/api/#column-bands)).
 - **Export:** XLSX without a server ([#332](https://github.com/casoon/opengrid/issues/332)).
   `exportRows(provider, query, { format: "xlsx" })` now writes the workbook in the tab for the
   engine in the tab, a worker and the hybrid provider — the same writer and the same type rules as
@@ -742,7 +747,7 @@ every change.
   `exportRows` loads the first time and a page that never exports to Excel does not fetch. The
   workbook is held in memory, so a workbook in the tab is bounded by `maxRows` (250 000 by
   default; about 120 MB at 100 000 rows) and by Excel's 1 048 575 rows
-  ([export guide](docs/guides/export.md#xlsx)).
+  ([export guide](https://casoon.github.io/opengrid/docs/guides/export/#xlsx)).
 - **Grid:** a whole record as a form. `Shift`+`F2` on a data cell opens the record in a native modal
   dialog built from the schema — one labelled field per column, the editor its cell would open, a
   column the page fills shown and not editable. Saving checks every field first (the schema, a required
@@ -750,7 +755,7 @@ every change.
   the first one; otherwise it fires one `opengrid-cell-change` per changed field and the record is **one**
   undo step. A cancelable `opengrid-record-open` lets a page open its own form instead. Needs `row-key`;
   off while grouped and in a tree ([#325](https://github.com/casoon/opengrid/issues/325),
-  [Editing a whole record](docs/api.md#editing-a-whole-record)).
+  [Editing a whole record](https://casoon.github.io/opengrid/docs/api/#editing-a-whole-record)).
 - **Grid:** a block of cells, marked and copied. `Shift`+arrows, `Shift`+click and dragging mark the
   rectangle between where it began and the focus, announced as a size („3 by 4 cells“) and drawn with
   `data-range`; `Ctrl`/`Cmd`+`C` copies it as values, tab-separated, which a spreadsheet reads and the
@@ -758,20 +763,20 @@ every change.
   guard (a leading `'`), which pasting into a text column takes off again. A copy covers the loaded
   rows and says so otherwise; the row selection stays its own thing
   ([#327](https://github.com/casoon/opengrid/issues/327),
-  [Copying a range of cells](docs/api.md#copying-a-range-of-cells)).
+  [Copying a range of cells](https://casoon.github.io/opengrid/docs/api/#copying-a-range-of-cells)).
 - **Grid:** cell templates. `set_cell_templates(host, { column: ({ value, text, row, key }) => Node })`
   (and `cellTemplates` in `connect` and the React, Vue and Svelte adapters) shows a node the page builds —
   a link, a badge, a small bar — instead of a cell's text. Never an HTML string; the source's value stays
   what search, filters, export, copy and events read. The cell stays one stop of the grid pattern:
   `Enter` goes into its controls, `Escape` comes back. Cells are drawn again when their row changes under
-  them ([#317](https://github.com/casoon/opengrid/issues/317), [Cell templates](docs/api.md#cell-templates)).
+  them ([#317](https://github.com/casoon/opengrid/issues/317), [Cell templates](https://casoon.github.io/opengrid/docs/api/#cell-templates)).
 - **Query:** `icontains` and `istarts_with` — `contains` and `starts_with` ignoring case, both sides
   folded with Unicode's lowercase mapping and no locale (`Müller` is found by `müller`; `ß` stays, a
   final `Σ` becomes `ς`, a Turkish `İ` becomes `i` and a combining dot). The engine, SQLite (a function
   the connector registers) and PostgreSQL (`lower` under ICU's `und-x-icu`, so the database needs ICU)
   agree on the new `fold-cases` of the conformance suite. The filter row offers them
   ([#323](https://github.com/casoon/opengrid/issues/323),
-  [query semantics](docs/guides/query-semantics.mdx)). Locale collation of sorting is
+  [query semantics](https://casoon.github.io/opengrid/docs/guides/query-semantics/)). Locale collation of sorting is
   [#391](https://github.com/casoon/opengrid/issues/391).
 - **Server, provider, grid:** a source that changes. `GET /watch/{source}` is an optional,
   notification-only stream (Server-Sent Events, same token, no rows); the application says when data
@@ -780,21 +785,21 @@ every change.
   status line says once that the data changed and a **Refresh** button (or `refresh(grid)`) runs the
   query again, keeping the view, the focus by record, the selection by key and the history
   ([#328](https://github.com/casoon/opengrid/issues/328),
-  [protocol](docs/protocol.md#watching-a-source), [A source that changes](docs/api.md#a-source-that-changes)).
+  [protocol](https://casoon.github.io/opengrid/docs/protocol/#watching-a-source), [A source that changes](https://casoon.github.io/opengrid/docs/api/#a-source-that-changes)).
 - **Grid:** filters joined by `or`. The search expression takes `or` and parentheses —
   `country = DE or (qty ≥ 900 and customer = Alpha)`, `and` binding tighter — and a value in double
   quotes. An expression the filter row cannot hold — one with an `or`, or with two conditions on
   one column — becomes the grid's one **nested filter**: one chip in words, and-ed onto the filter
   row, the facets, the search and the page's `filter`, in every query the grid sends; every other
-  expression still writes the filter row ([#324](https://github.com/casoon/opengrid/issues/324), [Search](docs/api.md#search),
-  [Nested filter](docs/api.md#nested-filter)).
+  expression still writes the filter row ([#324](https://github.com/casoon/opengrid/issues/324), [Search](https://casoon.github.io/opengrid/docs/api/#search),
+  [Nested filter](https://casoon.github.io/opengrid/docs/api/#nested-filter)).
 - **Grid:** a builder for the nested filter — a native modal `<dialog>` with conditions in groups
   that match *all* or *any*. The filter's chip opens it; the new attribute `filter-builder` puts
   *Advanced filter* into the toolbar to start one (`filterBuilder` in the framework components).
   New parts `filter-builder`, `filter-builder-dialog` and `chip-edit` ([#324](https://github.com/casoon/opengrid/issues/324)).
 - **Grid:** the view carries the nested filter as `where`, in the wire form of a query's filter
   (type `ViewFilter`); `set_view` restores it and refuses one that names an unknown column, `not`
-  or `in` ([#324](https://github.com/casoon/opengrid/issues/324), [The view](docs/api.md#the-view)).
+  or `in` ([#324](https://github.com/casoon/opengrid/issues/324), [The view](https://casoon.github.io/opengrid/docs/api/#the-view)).
 - **Texts:** `queryOr`, `queryUnclosed`, `queryUnopened`, `queryMissingCondition`,
   `queryMissingJoin`, `filterApplied`, `filterBuilder`, `filterBuilderJoin`, `filterBuilderAll`,
   `filterBuilderAny`, `filterBuilderCondition`, `filterBuilderGroup`, `filterBuilderAddCondition`,
@@ -803,15 +808,15 @@ every change.
   `exportPivot(provider, pivot, { format: "xlsx" })` answers the shown pivot as one flat sheet: the
   header row and the rows of its CSV, numbers and dates as typed cells. Over `createPivotProvider`
   and `createRestProvider`, from `POST /pivot/{source}?format=xlsx`
-  ([export guide](docs/guides/export.md#a-pivot-as-a-workbook)).
+  ([export guide](https://casoon.github.io/opengrid/docs/guides/export/#a-pivot-as-a-workbook)).
 - **Elements:** right-to-left layout for `<opengrid-grid>`, `<opengrid-table>` and
   `<opengrid-pivot>`, taken from `dir` on the element or an ancestor: the columns run from the
   right, and in the grid `←` and `→` follow what is on the screen
-  ([#320](https://github.com/casoon/opengrid/issues/320), [Right to left](docs/api.md#right-to-left)).
+  ([#320](https://github.com/casoon/opengrid/issues/320), [Right to left](https://casoon.github.io/opengrid/docs/api/#right-to-left)).
 - **Export:** a print path for paper and PDF. `prepare_print(grid)` builds a plain table of every
   match of the view, shown only in `@media print` in place of the grid, and `window.print()` prints
   it; a table, a pivot and a grid print black on white whatever the look
-  ([#334](https://github.com/casoon/opengrid/issues/334), [Printing the view](docs/api.md#printing-the-view)).
+  ([#334](https://github.com/casoon/opengrid/issues/334), [Printing the view](https://casoon.github.io/opengrid/docs/api/#printing-the-view)).
 - **Grid:** pinned columns. `pin: "start"` or `pin: "end"` in `set_columns` keeps a column in
   place while the others scroll sideways; the reader changes it on the header cell with
   `Alt`+`Shift`+`←`/`→` or from the column menu's *Pin* group, and the view holds that choice as
@@ -819,29 +824,29 @@ every change.
   more than half of the grid's width they scroll with the others until there is room again. New
   texts `pinGroup`, `pinNone`, `pinStart`, `pinEnd`, `columnPinnedStart`, `columnPinnedEnd`,
   `columnUnpinned` and `pinsReleased`
-  ([#316](https://github.com/casoon/opengrid/issues/316), [Pinned columns](docs/api.md#pinned-columns)).
+  ([#316](https://github.com/casoon/opengrid/issues/316), [Pinned columns](https://casoon.github.io/opengrid/docs/api/#pinned-columns)).
 - **Grid:** column bands, a header above several columns. A column names its band in
   `set_columns` (`band: "Address"`), and the columns that name the same one share a header cell in
   a row above their own; one level. A band is always in one piece: a column moves inside its band,
   `Ctrl`/`Cmd`+`←`/`→` on the band's cell moves the band with its columns, hiding its last shown
   column hides it, and pinning one of its columns pins the band. The arrow keys cross the two
   header rows, and a data cell names its band and its column as its headers. New part `band`
-  ([#319](https://github.com/casoon/opengrid/issues/319), [Column bands](docs/api.md#column-bands)).
+  ([#319](https://github.com/casoon/opengrid/issues/319), [Column bands](https://casoon.github.io/opengrid/docs/api/#column-bands)).
 - **Grid:** lookup columns. `lookup: { key: label }` in `set_columns` gives a `utf8` or `int64`
   column that stores keys the labels a reader reads: the cell and a group's header show the label,
   the editor is the combobox over the labels, the filter row and the "+ Filter" dialog offer a
   choice among them, and `list` and `pills` facets list them. The value stays the key — in the
   query, the view, the events and every export — and the column **sorts and groups by the key, not
   by the label**; its only aggregate is `count`
-  ([#326](https://github.com/casoon/opengrid/issues/326), [Lookup columns](docs/api.md#lookup-columns)).
+  ([#326](https://github.com/casoon/opengrid/issues/326), [Lookup columns](https://casoon.github.io/opengrid/docs/api/#lookup-columns)).
 - **Grid:** `filter`, the page's filter — a wire filter as JSON, and-ed onto every query the grid
   sends. It is not the reader's: no chip, not in the view, and "remove all" leaves it
-  ([#330](https://github.com/casoon/opengrid/issues/330), [The page's filter](docs/api.md#the-pages-filter)).
+  ([#330](https://github.com/casoon/opengrid/issues/330), [The page's filter](https://casoon.github.io/opengrid/docs/api/#the-pages-filter)).
 - **Pivot:** the rows behind a cell. With `drill-down`, every value is a button that fires
   `opengrid-drill-down` with the cell's filter — NULL and empty-string groups apart, totals by the
   dimensions they lie in, the pivot's own filter included — and the page shows the rows, in a grid
   through its `filter`; `onDrillDown` in `connect` and the framework components
-  ([#330](https://github.com/casoon/opengrid/issues/330), [Drilling down](docs/api.md#drilling-down)).
+  ([#330](https://github.com/casoon/opengrid/issues/330), [Drilling down](https://casoon.github.io/opengrid/docs/api/#drilling-down)).
 - **Grid:** a grouped grid with `row-key` selects rows: opening and closing a group never changes
   what is selected, a group header is not selected, and select-all takes every row of the filter,
   open or not ([#322](https://github.com/casoon/opengrid/issues/322)).
@@ -854,11 +859,11 @@ every change.
   `min`, `max`) — computed by the source,
   chosen from a measure's chip in the toolbar, named in the headers and the exports
   ([#329](https://github.com/casoon/opengrid/issues/329),
-  [Calculated measures](docs/api.md#calculated-measures)).
+  [Calculated measures](https://casoon.github.io/opengrid/docs/api/#calculated-measures)).
 - **Texts:** a German translation ships with the npm package as `@casoon/opengrid/texts/de` — every
   text of the grid, the table and the pivot, with `lang: "de"`, to hand to `set_texts` or to the
   `texts` of `connect`; a page that does not import it does not load it
-  ([#333](https://github.com/casoon/opengrid/issues/333), [Texts](docs/api.md#texts)).
+  ([#333](https://github.com/casoon/opengrid/issues/333), [Texts](https://casoon.github.io/opengrid/docs/api/#texts)).
 
 ### Changed
 
@@ -998,7 +1003,7 @@ its editor through new answers, scrolls a result of any length and does less wor
 - **Rust crates on crates.io:** the portable crates, the connectors and `opengrid-server` (fourteen
   in all) are published with every release at the npm package's version, through crates.io Trusted
   Publishing; `opengrid-wasm` and the `opengrid-web-*` crates stay unpublished
-  ([#241](https://github.com/casoon/opengrid/issues/241), [releasing](docs/releasing.md#rust-crates)).
+  ([#241](https://github.com/casoon/opengrid/issues/241), [releasing](https://github.com/casoon/opengrid/blob/main/docs/releasing.md#rust-crates)).
 - **PostgreSQL over TLS** ([#220](https://github.com/casoon/opengrid/issues/220)).
   `PostgresDataSource::connect_with_tls` takes any `tokio-postgres` TLS connector and **requires**
   TLS (`sslmode=prefer` would fall back to clear text, so it is lifted to `require`; `disable` is
@@ -1946,7 +1951,7 @@ and engine loads about 334 KiB instead of 537 KiB.
   application hands in its own source without changing the server. The server still checks
   the token, the allowed fields and the row filter before a connector sees a query.
   PostgreSQL and the local engine are reference connectors. See
-  [Connectors](docs/guides/connectors.md).
+  [Connectors](https://casoon.github.io/opengrid/docs/guides/connectors/).
 - **Sources that only hand out rows** ([#46](https://github.com/casoon/opengrid/issues/46)).
   `RowSource` (`schema`, `scan` in pieces) wrapped in `Rows` is a full connector: the engine
   answers every query on the server. `max_scan_rows` (default 1 000 000) bounds the rows one
@@ -1957,7 +1962,7 @@ and engine loads about 334 KiB instead of 537 KiB.
   a `Report` (`assert_ok()` for tests); `suite_dir`, `fixture_schema`, `fixture_csv` say where
   the fixture is. A `Connector` runs through `opengrid_connector::AsSource`.
 - **The server protocol, and a runner that proves a server** ([#48](https://github.com/casoon/opengrid/issues/48)).
-  [`docs/protocol.md`](docs/protocol.md) describes what an opengrid server speaks — endpoints,
+  [`docs/protocol.md`](https://casoon.github.io/opengrid/docs/protocol/) describes what an opengrid server speaks — endpoints,
   the query object, both result forms, errors, export — and the four duties of a server:
   token, row filter, field allowlist, bounds. `opengrid-conformance --endpoint <url> --token <t>`
   runs the whole suite over HTTP in both result forms against any server, in any language
@@ -1995,7 +2000,7 @@ and engine loads about 334 KiB instead of 537 KiB.
 
   **What breaks:** `opengrid-server <config.toml>` is gone, and with it `Config`,
   `Registry::build` and `opengrid_server::build`. Write the sources as code —
-  [Connectors](docs/guides/connectors.md) shows how; `examples/server/src/main.rs` has the
+  [Connectors](https://casoon.github.io/opengrid/docs/guides/connectors/) shows how; `examples/server/src/main.rs` has the
   former demo configurations as functions.
 
 - **The built-in providers answer bytes.** `createLocalProvider` and `createWorkerProvider`
@@ -2156,7 +2161,7 @@ tested.
   and `workerUrl` passed (docs/guides/frameworks.md).
 - **A frozen public API**, written down in `docs/api.md` and held by a test.
 - **TypeScript declarations** (`loader.d.ts`) for everything in
-  [docs/api.md](docs/api.md), resolved through the package's `exports`. The
+  [docs/api.md](https://casoon.github.io/opengrid/docs/api/), resolved through the package's `exports`. The
   event `detail`s are typed on the element and on the document; a view, a
   column configuration or a text key the API does not take is a compile error.
 - **`opengrid-export`** — a query result as CSV (RFC 4180, UTF-8 with a byte
@@ -2201,7 +2206,7 @@ tested.
   connection off rather than ending a short file. `Content-Disposition` names
   the file after the source, `X-Total-Count` carries the row count. A million
   rows from PostgreSQL keep the server under 40 MiB (measured in
-  [docs/guides/where-queries-run.mdx](docs/guides/where-queries-run.mdx)).
+  [docs/guides/where-queries-run.mdx](https://casoon.github.io/opengrid/docs/guides/where-queries-run/)).
   `createRestProvider(...).export(query, options)` fetches it as a `Blob`, and
   `exportRows` uses a provider's `export` when there is one — one request
   instead of pieces, the same file. No request of the REST or pivot provider
@@ -2217,14 +2222,14 @@ tested.
   wire format — and `busy` (`503`, try again later) is kept apart from
   `limit_exceeded` (`413`, narrow the request). Typed as `CodedError` and
   `ErrorCode`, frozen with the rest of the API, and listed with their statuses
-  in [docs/api.md → Errors](docs/api.md#errors).
+  in [docs/api.md → Errors](https://casoon.github.io/opengrid/docs/api/#errors).
 - Under the formula guard, the CSV option `null` may not start like a formula
   (`=`, `+`, `-`, `@`, a tab): it is written into every empty cell unguarded.
   `exportRows`, `get_pivot` and the server refuse it with a sentence.
 - Against PostgreSQL, a query with aggregates and no grouping reports
   `total_count` 1 — its one row — as the local engine does, instead of the
   number of rows it aggregated.
-- **An export guide** ([docs/guides/export.md](docs/guides/export.md)): what an export
+- **An export guide** ([docs/guides/export.md](https://casoon.github.io/opengrid/docs/guides/export/)): what an export
   holds and why raw values, the browser and the server path, a pivot as shown, the formula
   guard and when to switch it off, NULL in a CSV, reading an export back into opengrid, and
   the errors a page handles. The framework guide shows the export for each adapter.
@@ -2314,7 +2319,7 @@ tested.
 - No CDN build, no documentation site beyond the project page. Adapters exist for
   React, Vue and Svelte; Angular uses a directive over `connect`, run in an
   Angular 22 example; the rest use `connect` directly
-  ([docs/guides/frameworks.md](docs/guides/frameworks.md)). Hydration is tested
+  ([docs/guides/frameworks.md](https://casoon.github.io/opengrid/docs/guides/frameworks/)). Hydration is tested
   in all three adapters; Vite's development server only checked by hand; not
   tested: React 18 rendering on the server, SvelteKit, Nuxt, Next.js and Astro
   as real applications. A Vite production build needs `loadOpengrid({ moduleUrl })`.
