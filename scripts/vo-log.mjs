@@ -74,10 +74,13 @@ if (scenarios.length === 0) {
 
 // --- The speech source -------------------------------------------------------------------
 
+// `frontApp`, not `front`: `front` is an AppleScript keyword (an insertion point), and setting it
+// fails with -10006. Nothing spoken yet is `missing value`, which is no phrase.
 const SCRIPT = `
-tell application "System Events" to set front to name of first process whose frontmost is true
+tell application "System Events" to set frontApp to name of first process whose frontmost is true
 tell application "VoiceOver" to set p to content of last phrase
-return front & (ASCII character 9) & p`;
+if p is missing value then set p to ""
+return frontApp & (ASCII character 9) & p`;
 
 let mockLines = null;
 if (opt.mock) mockLines = readFileSync(opt.mock, "utf8").split("\n").filter((l) => l.length > 0);
