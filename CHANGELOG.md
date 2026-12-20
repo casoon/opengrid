@@ -24,7 +24,7 @@ Two things belong in every release entry and are easy to leave out:
 - **Pages:** the project site shows the changelog at
   [/changelog/](https://casoon.github.io/opengrid/changelog/); its links lead to the site's docs
   instead of files in the repository.
-- **Pages:** the project site uses the current shared theme (0.30.2).
+- **Pages:** the project site uses the current shared theme (0.30.4).
 - **Pages:** the footer links the matching CASOON service page.
 - **Contributors:** `scripts/vo-log.mjs` reads VoiceOver again: its AppleScript named a variable
   `front`, an AppleScript keyword, and failed on its first poll; nothing spoken yet is no longer
