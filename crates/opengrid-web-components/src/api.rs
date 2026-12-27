@@ -516,7 +516,7 @@ queryMissingValue queryOperatorContains queryOperatorEq queryOperatorGt queryOpe
 queryUnknownColumn queryUnopened queryWrongOperator rangeCopied rangeSize rangeUnloaded recordDone recordNothing recordSave recordTitle \
 redoAdded redoCell redoNothing redoPaste redoRecord rowAdded rowMuted rowsOne rowsOther runningTotal searchChip searchHint searchLabel searchPlaceholder searchSuggestions selectAll \
 selectedAll selectionCleared selectionMissing shareOfColumn shareOfRow shareOfTotal sortAscending sortClear sortDescending sortKey sourceChanged sourceHybrid sourceLocal sourceRefresh \
-sourceRemote sourceWorker subtotal subtreeCell subtreeOnly toolbarGroup toolbarRefused total totalRow treeContext treeGroupIgnored treeLevelTooLarge treeOrphans treeRefused typeBool typeDate \
+sourceRemote sourceWorker subtotal subtreeCell subtreeOnly tooManyValues toolbarGroup toolbarRefused total totalRow treeContext treeGroupIgnored treeLevelTooLarge treeOrphans treeRefused typeBool typeDate \
 typeInteger typeList typeNumber typeText typeTime undoAdded undoCell undoNothing undoPaste undoRecord ungroupColumn unlockColumn validationError validationWarning valueLabel
 ";
         assert_eq!(surface(), expected);

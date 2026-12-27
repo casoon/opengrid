@@ -940,6 +940,7 @@ the innermost one asks once more, when it is first opened: for the groups under 
 | Status line | Counts **rows**, not display positions — five headers are not five matches. Opening and closing is said once, with the result that follows. |
 | Groupable | Text, booleans, whole numbers and dates. A decimal, a float or a timestamp repeats too rarely to group by and is refused. |
 | Refused | More than three levels, a column the grid does not show, or `page-size` alongside: the grid says why in the status line and stays ungrouped. |
+| Size | The groups of a level come in one answer. A source that caps it (`opengrid-server` at `max_limit`, 10 000 by default) and has more is refused with `tooManyValues`; narrow it with a filter. A list or pills facet says the same in place of its values. |
 | View | `group` and `expanded` (paths of keys; a NULL key is `null`) travel in the [view](#the-view). |
 
 **Aggregates** go into the group rows and into a **grand total**, the last row
@@ -2671,6 +2672,7 @@ boolean reads — that is `set_formats`.
 | `subtreeOnly` | `{shown}, {aggregate} of the subtree` — the same for a node without a value of its own: "Σ 1,450, Sum of the subtree" | `{shown}`, `{aggregate}`, `{total}` |
 | `treeOrphans` | `Without a parent, shown at the top: {count}` | `{count}` |
 | `treeLevelTooLarge` | `{count} rows at one level; a level holds at most {max} — choose a filter` | `{count}`, `{max}` |
+| `tooManyValues` | `{count} different values; the source sends at most {max} — choose a filter` — a [grouping](#grouping) or a facet with more values than the source sends in one answer | `{count}`, `{max}` |
 | `treeRefused` / `treeGroupIgnored` | `no tree with page-size: a tree scrolls` / `group-by is not used in a tree` | |
 | `filterAny` / `booleanTrue` / `booleanFalse` | `any` / `yes` / `no` — the filter row's choice for a boolean column | |
 | `sourceLocal` / `sourceWorker` / `sourceRemote` / `sourceHybrid` | `local · wasm` / `worker · wasm` / `server` / `hybrid` — the footer's source, by the provider's `kind` | |

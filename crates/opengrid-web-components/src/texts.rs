@@ -241,6 +241,9 @@ pub struct GridTexts {
     pub subtree_only: String,
     pub tree_orphans: String,
     pub tree_level_too_large: String,
+    /// More groups or facet values than the source sends (issue #708):
+    /// `{count}`, `{max}`.
+    pub too_many_values: String,
     pub tree_refused: String,
     pub tree_group_ignored: String,
     /// A boolean column's filter choice (issue #60): no filter, `true`,
@@ -644,6 +647,7 @@ pub(crate) const KEYS: &[&str] = &[
     "subtreeOnly",
     "treeOrphans",
     "treeLevelTooLarge",
+    "tooManyValues",
     "treeRefused",
     "treeGroupIgnored",
     "filterAny",
@@ -944,6 +948,9 @@ impl Default for GridTexts {
             tree_orphans: "Without a parent, shown at the top: {count}".to_owned(),
             tree_level_too_large:
                 "{count} rows at one level; a level holds at most {max} \u{2014} choose a filter"
+                    .to_owned(),
+            too_many_values:
+                "{count} different values; the source sends at most {max} \u{2014} choose a filter"
                     .to_owned(),
             tree_refused: "no tree with page-size: a tree scrolls".to_owned(),
             tree_group_ignored: "group-by is not used in a tree".to_owned(),
@@ -1434,6 +1441,15 @@ impl GridTexts {
     pub fn tree_level_too_large(&self, count: u64, max: u64) -> String {
         fill(
             &fill(&self.tree_level_too_large, "count", &count.to_string()),
+            "max",
+            &max.to_string(),
+        )
+    }
+
+    /// More groups or facet values than the source sends (issue #708).
+    pub fn too_many_values(&self, count: u64, max: u64) -> String {
+        fill(
+            &fill(&self.too_many_values, "count", &count.to_string()),
             "max",
             &max.to_string(),
         )
@@ -2064,6 +2080,7 @@ mod host {
         overwrite(&mut texts.subtree_only, string("subtreeOnly"));
         overwrite(&mut texts.tree_orphans, string("treeOrphans"));
         overwrite(&mut texts.tree_level_too_large, string("treeLevelTooLarge"));
+        overwrite(&mut texts.too_many_values, string("tooManyValues"));
         overwrite(&mut texts.tree_refused, string("treeRefused"));
         overwrite(&mut texts.tree_group_ignored, string("treeGroupIgnored"));
         overwrite(&mut texts.filter_any, string("filterAny"));
