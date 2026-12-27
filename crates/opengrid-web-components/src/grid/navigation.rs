@@ -127,6 +127,15 @@ impl ActiveCell {
             Self::Data(cell) => Some(cell.row),
         }
     }
+
+    /// The same cell in the row `to` makes of its row; a header stays.
+    pub fn in_row(self, to: impl FnOnce(u64) -> u64) -> Self {
+        match self {
+            Self::Select { row } => Self::Select { row: to(row) },
+            Self::Data(cell) => Self::Data(CellRef::new(to(cell.row), cell.col)),
+            header => header,
+        }
+    }
 }
 
 /// A key the grid handles (decoded from a `keydown` in the element).

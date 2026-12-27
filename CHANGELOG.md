@@ -71,6 +71,9 @@ Two things belong in every release entry and are easy to leave out:
 - **Grid:** a grouping or a facet with more values than the source sends in one answer says so
   (`tooManyValues`) instead of showing some of them as all
   ([#708](https://github.com/casoon/opengrid/issues/708)).
+- **Grid:** with `page-size`, a changed filter, search, facet, sort or view starts at the first
+  page instead of showing an empty one, and the arrow keys stop at the end of the page
+  ([#720](https://github.com/casoon/opengrid/issues/720)).
 
 ## [1.0.0-rc.1] - 2026-12-10
 

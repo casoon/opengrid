@@ -849,7 +849,7 @@ fn move_with_key(
     key: GridKey,
 ) {
     event.prevent_default();
-    let (active, ncols, total_count, bands) = {
+    let (active, ncols, bands) = {
         let runtime = runtime.borrow();
         // The bands the header shows (issue #319); none is the one-row header.
         let bands: Vec<(usize, usize)> = runtime.view.as_ref().map_or_else(Vec::new, |view| {
@@ -862,19 +862,21 @@ fn move_with_key(
             runtime.active,
             // The action columns are places on the row like any other.
             runtime.state.schema().len() + actions_of(host).len(),
-            runtime.state.row_count(),
             bands,
         )
     };
+    // The keys walk what is rendered: every row, or the page.
+    let area = paging_of(host, runtime);
     let next = grid::move_banded(
-        active,
+        active.in_row(|row| row.saturating_sub(area.base)),
         key,
         ncols,
-        total_count,
+        area.rows,
         viewport_rows,
         shows_selection(host),
         &bands,
-    );
+    )
+    .in_row(|row| area.base + row);
     go_to(host, runtime, key, active, next);
 }
 
@@ -897,7 +899,15 @@ pub(super) fn go_to(
             .unwrap_or_else(|| pool_of(host));
         (runtime.state.row_count(), runtime.state.window(), pool)
     };
-    let reload = grid::requested_window(key, next, window, total_count, pool);
+    let area = paging_of(host, runtime);
+    // A page has no window to move: a row past its end is its last one.
+    let (next, reload) = if area.size.is_some() {
+        let last = area.base + area.rows.saturating_sub(1);
+        (next.in_row(|row| row.clamp(area.base, last)), None)
+    } else {
+        let reload = grid::requested_window(key, next, window, total_count, pool);
+        (next, reload)
+    };
 
     runtime.borrow_mut().set_active(next);
     match reload {
