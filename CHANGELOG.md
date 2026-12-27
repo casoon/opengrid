@@ -46,6 +46,10 @@ Two things belong in every release entry and are easy to leave out:
 - **Server:** a source that only hands out rows (`Rows`) averages integers of any size, and answers a
   cycle in a tree as an error of the data instead of an outage
   ([#707](https://github.com/casoon/opengrid/issues/707)).
+- **Pivot:** a measure whose alias has more than 60 characters no longer stops the engine or the
+  server ([#704](https://github.com/casoon/opengrid/issues/704)).
+- **Pivot:** the answer to a pivot without row dimensions and without a matching row can be read
+  ([#704](https://github.com/casoon/opengrid/issues/704)).
 
 ## [1.0.0-rc.1] - 2026-12-10
 
