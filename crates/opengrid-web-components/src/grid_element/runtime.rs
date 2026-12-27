@@ -37,10 +37,15 @@ pub(super) struct ScrollRuntime {
     pub(super) scroll_echo: Option<(bool, i32)>,
 }
 
+/// The filter and the sort keys a page belongs to.
+type Paged = (Option<FilterExpr>, Vec<(String, &'static str)>);
+
 /// What a query is asked and answered with: the generation, the page, the types learned.
 pub(super) struct QueryRuntime {
     /// The 0-based page, while `page-size` is set.
     pub(super) page: u64,
+    /// The filter and the sort `page` is a page of: under others it means nothing.
+    pub(super) paged: Option<Paged>,
     /// Bumped per query; a result from an older generation is discarded.
     pub(super) generation: u64,
     /// A focus request that a newer query superseded. The answer that does land
@@ -296,6 +301,7 @@ fn fresh_runtime(
         },
         query: QueryRuntime {
             page: 0,
+            paged: None,
             generation: 0,
             pending_focus: false,
             queries: 0,

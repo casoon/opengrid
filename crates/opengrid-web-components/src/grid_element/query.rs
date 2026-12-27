@@ -95,10 +95,8 @@ pub(crate) fn run_query(host: &HtmlElement, kind: QueryKind, focus: bool) {
         run_tree(host, &grid_runtime, kind, focus);
         return;
     }
-    let pool = pool_of(host);
-    sync_page_window(host, &grid_runtime);
-    let pool =
-        grid::parse_page_size(host.get_attribute(PAGE_SIZE_ATTRIBUTE).as_deref()).unwrap_or(pool);
+    let page_size = grid::parse_page_size(host.get_attribute(PAGE_SIZE_ATTRIBUTE).as_deref());
+    let pool = page_size.unwrap_or_else(|| pool_of(host));
 
     // Into a local first: in the `match` scrutinee the `borrow()` would live
     // for the whole expression, and the `borrow_mut()` in the error arm would
@@ -116,6 +114,19 @@ pub(crate) fn run_query(host: &HtmlElement, kind: QueryKind, focus: bool) {
             return;
         }
     };
+    if let Some(size) = page_size {
+        // Another filter or another order: page 3 of it has nothing to do with
+        // the page 3 the reader was on.
+        let mut runtime = grid_runtime.borrow_mut();
+        let paged = Some((filter.clone(), runtime.state.sort_keys()));
+        if runtime.query.paged != paged {
+            if runtime.query.paged.is_some() {
+                turn_to(&mut runtime, 0, size);
+            }
+            runtime.query.paged = paged;
+        }
+    }
+    sync_page_window(host, &grid_runtime);
     let (sorts, offset, generation) = {
         let mut runtime = grid_runtime.borrow_mut();
         let generation = runtime.query.generation + 1;
@@ -158,8 +169,27 @@ pub(crate) fn run_query(host: &HtmlElement, kind: QueryKind, focus: bool) {
     spawn_local(async move {
         let answered = JsFuture::from(promise).await;
         let outcome = measured(&host, provider_kind, started, answered);
+        // The source has fewer rows than before, and the page is past the end:
+        // its last page is what is left of it.
+        if let (Some(size), Ok(result)) = (page_size, &outcome)
+            && offset > 0
+            && offset >= result.total_count
+            && let Some(runtime) = runtime(&host)
+            && runtime.borrow().query.generation == generation
+        {
+            let last = grid::Paging::count(result.total_count, size) - 1;
+            turn_to(&mut runtime.borrow_mut(), last, size);
+            return run_query(&host, kind, focus);
+        }
         settle(&host, generation, outcome, focus, kind);
     });
+}
+
+/// Makes `page` the page shown; an active row keeps its place on it.
+fn turn_to(runtime: &mut GridRuntime, page: u64, size: u64) {
+    runtime.query.page = page;
+    let active = runtime.active.in_row(|row| page * size + row % size);
+    runtime.set_active(active);
 }
 
 /// Remembers the types a result brought.
