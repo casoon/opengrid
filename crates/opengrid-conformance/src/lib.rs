@@ -241,91 +241,6 @@ fn names(columns: &[FieldName]) -> Vec<String> {
     columns.iter().map(|column| column.to_string()).collect()
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use opengrid_types::{Date, Decimal, Timestamp};
-
-    fn table(rows: Vec<Vec<Value>>) -> Table {
-        Table::new(
-            vec![FieldName::new("v").unwrap()],
-            rows.into_iter().map(|row| vec![row[0].clone()]).collect(),
-        )
-    }
-
-    #[test]
-    fn identical_tables_compare_equal() {
-        let t = table(vec![vec![Value::Int64(1)], vec![Value::Null]]);
-        assert_eq!(compare(&t, &t, RowOrder::Ordered), Ok(()));
-    }
-
-    #[test]
-    fn ordered_comparison_sees_swapped_rows_as_a_difference() {
-        let a = table(vec![vec![Value::Int64(1)], vec![Value::Int64(2)]]);
-        let b = table(vec![vec![Value::Int64(2)], vec![Value::Int64(1)]]);
-        assert!(compare(&a, &b, RowOrder::Ordered).is_err());
-        assert_eq!(compare(&a, &b, RowOrder::Unordered), Ok(()));
-    }
-
-    #[test]
-    fn nan_equals_nan_and_negative_zero_equals_zero() {
-        assert!(values_equal(
-            &Value::Float64(f64::NAN),
-            &Value::Float64(f64::NAN)
-        ));
-        assert!(values_equal(&Value::Float64(-0.0), &Value::Float64(0.0)));
-        assert!(!values_equal(
-            &Value::Float64(f64::NAN),
-            &Value::Float64(1.0)
-        ));
-    }
-
-    #[test]
-    fn floats_are_compared_with_a_tolerance() {
-        assert!(values_equal(
-            &Value::Float64(1.0),
-            &Value::Float64(1.0 + 1e-15)
-        ));
-        assert!(!values_equal(&Value::Float64(1.0), &Value::Float64(1.001)));
-    }
-
-    #[test]
-    fn decimals_are_compared_exactly() {
-        let a = Value::Decimal(Decimal::new(1250, 2));
-        assert!(values_equal(&a, &Value::Decimal(Decimal::new(1250, 2))));
-        assert!(!values_equal(&a, &Value::Decimal(Decimal::new(1251, 2))));
-    }
-
-    #[test]
-    fn different_types_are_never_equal() {
-        assert!(!values_equal(&Value::Int64(1), &Value::Float64(1.0)));
-        assert!(!values_equal(&Value::Null, &Value::Utf8(String::new())));
-    }
-
-    #[test]
-    fn columns_and_row_counts_must_match() {
-        let a = table(vec![vec![Value::Int64(1)]]);
-        let b = table(vec![vec![Value::Int64(1)], vec![Value::Int64(2)]]);
-        assert!(compare(&a, &b, RowOrder::Ordered).is_err());
-        let other_columns = Table::new(vec![FieldName::new("w").unwrap()], vec![]);
-        assert!(compare(&a, &other_columns, RowOrder::Ordered).is_err());
-    }
-
-    #[test]
-    fn date_and_timestamp_compare_on_their_value() {
-        let date = Date::from_ymd(2026, 1, 1).unwrap();
-        assert!(values_equal(&Value::Date(date), &Value::Date(date)));
-        assert!(values_equal(
-            &Value::Timestamp(Timestamp::from_micros(1)),
-            &Value::Timestamp(Timestamp::from_micros(1))
-        ));
-        assert!(!values_equal(
-            &Value::Timestamp(Timestamp::from_micros(1)),
-            &Value::Timestamp(Timestamp::from_micros(2))
-        ));
-    }
-}
-
 /// Where the suite lives: `cases/` and `data/` (issue #47).
 pub fn suite_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -478,5 +393,90 @@ async fn check_cases<S: DataSource>(source: &S, directory: &str, schema: &Schema
     Report {
         cases: checked.len(),
         failures,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use opengrid_types::{Date, Decimal, Timestamp};
+
+    fn table(rows: Vec<Vec<Value>>) -> Table {
+        Table::new(
+            vec![FieldName::new("v").unwrap()],
+            rows.into_iter().map(|row| vec![row[0].clone()]).collect(),
+        )
+    }
+
+    #[test]
+    fn identical_tables_compare_equal() {
+        let t = table(vec![vec![Value::Int64(1)], vec![Value::Null]]);
+        assert_eq!(compare(&t, &t, RowOrder::Ordered), Ok(()));
+    }
+
+    #[test]
+    fn ordered_comparison_sees_swapped_rows_as_a_difference() {
+        let a = table(vec![vec![Value::Int64(1)], vec![Value::Int64(2)]]);
+        let b = table(vec![vec![Value::Int64(2)], vec![Value::Int64(1)]]);
+        assert!(compare(&a, &b, RowOrder::Ordered).is_err());
+        assert_eq!(compare(&a, &b, RowOrder::Unordered), Ok(()));
+    }
+
+    #[test]
+    fn nan_equals_nan_and_negative_zero_equals_zero() {
+        assert!(values_equal(
+            &Value::Float64(f64::NAN),
+            &Value::Float64(f64::NAN)
+        ));
+        assert!(values_equal(&Value::Float64(-0.0), &Value::Float64(0.0)));
+        assert!(!values_equal(
+            &Value::Float64(f64::NAN),
+            &Value::Float64(1.0)
+        ));
+    }
+
+    #[test]
+    fn floats_are_compared_with_a_tolerance() {
+        assert!(values_equal(
+            &Value::Float64(1.0),
+            &Value::Float64(1.0 + 1e-15)
+        ));
+        assert!(!values_equal(&Value::Float64(1.0), &Value::Float64(1.001)));
+    }
+
+    #[test]
+    fn decimals_are_compared_exactly() {
+        let a = Value::Decimal(Decimal::new(1250, 2));
+        assert!(values_equal(&a, &Value::Decimal(Decimal::new(1250, 2))));
+        assert!(!values_equal(&a, &Value::Decimal(Decimal::new(1251, 2))));
+    }
+
+    #[test]
+    fn different_types_are_never_equal() {
+        assert!(!values_equal(&Value::Int64(1), &Value::Float64(1.0)));
+        assert!(!values_equal(&Value::Null, &Value::Utf8(String::new())));
+    }
+
+    #[test]
+    fn columns_and_row_counts_must_match() {
+        let a = table(vec![vec![Value::Int64(1)]]);
+        let b = table(vec![vec![Value::Int64(1)], vec![Value::Int64(2)]]);
+        assert!(compare(&a, &b, RowOrder::Ordered).is_err());
+        let other_columns = Table::new(vec![FieldName::new("w").unwrap()], vec![]);
+        assert!(compare(&a, &other_columns, RowOrder::Ordered).is_err());
+    }
+
+    #[test]
+    fn date_and_timestamp_compare_on_their_value() {
+        let date = Date::from_ymd(2026, 1, 1).unwrap();
+        assert!(values_equal(&Value::Date(date), &Value::Date(date)));
+        assert!(values_equal(
+            &Value::Timestamp(Timestamp::from_micros(1)),
+            &Value::Timestamp(Timestamp::from_micros(1))
+        ));
+        assert!(!values_equal(
+            &Value::Timestamp(Timestamp::from_micros(1)),
+            &Value::Timestamp(Timestamp::from_micros(2))
+        ));
     }
 }
