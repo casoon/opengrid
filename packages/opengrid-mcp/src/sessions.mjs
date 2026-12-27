@@ -29,6 +29,8 @@ export class Sessions {
       // The revision of the model's last view: a reader's change made on an
       // older one was made on a view the reader no longer has.
       modelRevision: 1,
+      // The change being made now, which the next one waits for (`inTurn`).
+      changing: Promise.resolve(),
     };
     this.sessions.set(session.id, session);
     while (this.sessions.size > this.max) {
@@ -44,6 +46,17 @@ export class Sessions {
       this.sessions.set(id, session);
     }
     return session;
+  }
+
+  /**
+   * Runs a change of the session after those before it (#706). A change counts
+   * its rows before it is applied; without the turns, a view the model sets
+   * during a slow count would be overwritten by the older change.
+   */
+  inTurn(session, change) {
+    const run = session.changing.then(change);
+    session.changing = run.catch(() => {});
+    return run;
   }
 
   /** The model's view: the selection goes with the old one, as in the grid. */

@@ -54,6 +54,12 @@ Two things belong in every release entry and are easy to leave out:
   mixed their files into one source ([#698](https://github.com/casoon/opengrid/issues/698)).
 - **Export:** `exportRows` exports views with list columns; it was refused, because the lists were
   added to the sort ([#701](https://github.com/casoon/opengrid/issues/701)).
+- **MCP:** integers beyond 2^53 stay exact in filters and in the rows `opengrid_selection` answers,
+  where such an integer is a string of its digits
+  ([#706](https://github.com/casoon/opengrid/issues/706)).
+- **MCP:** a view the model sets while a change of the reader is being counted is no longer
+  overwritten, and a selection is read under the query it was made on
+  ([#706](https://github.com/casoon/opengrid/issues/706)).
 
 ## [1.0.0-rc.1] - 2026-12-10
 
