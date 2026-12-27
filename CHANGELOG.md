@@ -30,6 +30,12 @@ Two things belong in every release entry and are easy to leave out:
   `front`, an AppleScript keyword, and failed on its first poll; nothing spoken yet is no longer
   logged as `missing value` ([#668](https://github.com/casoon/opengrid/issues/668)).
 
+### Fixed
+
+- **Editing:** closing an editor or saving the record form without typing changes nothing and
+  fires no event, also over `NULL`, line breaks and spaces at the ends; typed text keeps its
+  spaces ([#727](https://github.com/casoon/opengrid/issues/727)).
+
 ## [1.0.0-rc.1] - 2026-12-10
 
 The first release candidate for 1.0. The public API is frozen: no breaking change is planned
