@@ -131,3 +131,20 @@ test("a REST provider's change stream tells the grid, and a 4xx ends it", async 
   expect(refused - before).toBeLessThanOrEqual(2);
   await page.evaluate(() => window.__provider.terminate());
 });
+
+test("a refresh that drops a selection by position says so to the page", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => {
+    const grid = document.querySelector("opengrid-grid");
+    window.__selected = [];
+    grid.addEventListener("opengrid-selection-change", (event) => window.__selected.push(event.detail.count));
+    grid.removeAttribute("row-key");
+    grid.setAttribute("selection", "");
+  });
+  await expect(page.locator('opengrid-grid td[data-row="2"][data-col="1"]')).toBeVisible();
+  await shadow(page, (root) => root.querySelector('td[data-row="2"][data-col="1"]').focus());
+  await page.keyboard.press("Space");
+  await expect.poll(() => page.evaluate(() => window.__selected)).toEqual([1]);
+  await page.evaluate(() => window.__module.refresh(document.querySelector("opengrid-grid")));
+  await expect.poll(() => page.evaluate(() => window.__selected)).toEqual([1, 0]);
+});

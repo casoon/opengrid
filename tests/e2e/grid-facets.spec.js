@@ -267,3 +267,27 @@ test("has no axe violations with all four kinds of facet", async ({ page }) => {
   await expect.poll(() => status(page)).toBe("21 matches");
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
+
+// So are the values a facet lists (issue #722).
+test("another provider brings its own facet values", async ({ page }) => {
+  const total = async () => Object.values(await counts(page, "country")).reduce((sum, count) => sum + Number(count), 0);
+  await expect.poll(total).toBe(200);
+  const before = Object.keys(await counts(page, "customer")).length;
+  await page.evaluate(async () => {
+    const { Engine } = await import("/examples/engine-demo/pkg/opengrid_wasm.js");
+    const text = async (url) => (await fetch(url)).text();
+    const lines = (await text("/tests/e2e/fixtures/grid-virtual.csv")).split("\n").slice(0, 21);
+    const engine = new Engine();
+    engine.load_csv(
+      "orders",
+      new TextEncoder().encode(`${lines.join("\n")}\n`),
+      await text("/crates/opengrid-conformance/data/orders.schema.json"),
+    );
+    window.__opengridModule.set_provider(document.querySelector("opengrid-grid"), {
+      execute: (json) => engine.execute(json),
+    });
+  });
+  await expect.poll(total).toBe(20);
+  expect(Object.keys(await counts(page, "customer")).length).toBeLessThan(before);
+  expect(Object.values(await counts(page, "customer")).map(Number)).not.toContain(0);
+});

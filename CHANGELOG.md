@@ -30,6 +30,12 @@ Two things belong in every release entry and are easy to leave out:
   `front`, an AppleScript keyword, and failed on its first poll; nothing spoken yet is no longer
   logged as `missing value` ([#668](https://github.com/casoon/opengrid/issues/668)).
 
+### Fixed
+
+- **Grid:** `refresh` no longer shows an added row twice once it is saved, and says when it drops
+  a selection; `set_provider` on a grid in the page asks for the groups, the tree and the facet
+  values of the new source ([#722](https://github.com/casoon/opengrid/issues/722)).
+
 ## [1.0.0-rc.1] - 2026-12-10
 
 The first release candidate for 1.0. The public API is frozen: no breaking change is planned
