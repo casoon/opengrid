@@ -94,3 +94,34 @@ test("a pivot's label is mirrored, not asked again", async ({ page }) => {
   await page.waitForTimeout(300);
   expect(await page.evaluate(() => window.__asked)).toBe(0);
 });
+
+// Without a row dimension the grand total is the whole answer, not what is left
+// of an empty one (issue #726).
+test("a pivot without a row dimension says what it found", async ({ page }) => {
+  await page.goto("/tests/e2e/fixtures/pivot-local.html");
+  await page.waitForFunction(() => window.__ready === true);
+  const settled = (attributes) =>
+    page.evaluate(async (attributes) => {
+      const pivot = document.querySelector("opengrid-pivot");
+      const answered = new Promise((resolve) => {
+        let timer;
+        pivot.addEventListener("opengrid-query", () => {
+          clearTimeout(timer);
+          timer = setTimeout(resolve, 100);
+        });
+      });
+      for (const [name, value] of Object.entries(attributes)) {
+        if (value === null) pivot.removeAttribute(name);
+        else pivot.setAttribute(name, value);
+      }
+      await answered;
+      return pivot.shadowRoot.querySelector('[part="status"]').textContent;
+    }, attributes);
+  const none = JSON.stringify({ field: "zone", op: "eq", value: "nowhere" });
+  const max = '[{"fn":"count","as":"n"},{"field":"id","fn":"max","as":"top"}]';
+
+  expect(await settled({ rows: null, columns: "zone" })).toBe("1 match");
+  expect(await settled({ columns: null, values: max })).toBe("1 match");
+  expect(await settled({ filter: none })).toBe("No matches");
+  expect(await settled({ filter: null, rows: "zone" })).toBe("3 matches");
+});
