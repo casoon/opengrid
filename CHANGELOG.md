@@ -63,6 +63,8 @@ Two things belong in every release entry and are easy to leave out:
 - **Server:** the remembered row count of a query lives `count_cache_ttl` from when it was
   counted, however often it is read, and a query that runs while the source changes no longer puts
   the old count back ([#705](https://github.com/casoon/opengrid/issues/705)).
+- **Formats:** a column of dates with `kind: "date"` shows its day in every time zone; west of UTC
+  it showed the day before ([#699](https://github.com/casoon/opengrid/issues/699)).
 
 ## [1.0.0-rc.1] - 2026-12-10
 

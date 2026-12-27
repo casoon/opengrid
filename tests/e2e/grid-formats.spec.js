@@ -114,3 +114,53 @@ test.describe("the page's language", () => {
     expect((await queries(page)).length).toBe(before);
   });
 });
+
+// A date is a day, not a moment (S9): it reads the same in every time zone,
+// also where the page gives one for its timestamps. A timestamp is a moment and
+// reads in the reader's zone.
+for (const [timezoneId, stamp] of [
+  ["America/New_York", "31.12.2023, 20:30"],
+  ["Pacific/Kiritimati", "01.01.2024, 15:30"],
+]) {
+  test.describe(`dates in ${timezoneId}`, () => {
+    test.use({ timezoneId });
+
+    test("a date keeps its day, a timestamp the reader's zone", async ({ page }) => {
+      await open(page);
+      await page.evaluate(async () => {
+        const { createLocalProvider, loadOpengrid } = await import("/packages/opengrid/loader.js");
+        const { Engine } = await import("/examples/engine-demo/pkg/opengrid_wasm.js");
+        const engine = new Engine();
+        engine.load_csv(
+          "days",
+          new TextEncoder().encode("d,at\n2024-01-01,2024-01-01T01:30:00Z\n"),
+          JSON.stringify({
+            fields: [
+              { name: "d", type: "date", nullable: false },
+              { name: "at", type: "timestamp", nullable: false },
+            ],
+          }),
+        );
+        const { module } = await loadOpengrid();
+        const host = document.querySelector("opengrid-grid");
+        host.setAttribute("datasource", "days");
+        host.setAttribute("columns", "d,at");
+        window.__setFormats({
+          d: { kind: "date", locale: "de-DE" },
+          at: { kind: "date", locale: "de-DE", dateStyle: "medium", timeStyle: "short" },
+        });
+        module.set_provider(host, createLocalProvider(engine));
+      });
+      const first = async (col) => (await column(page, col))[0];
+      await expect.poll(() => first(0)).toBe("1.1.2024");
+      expect(await first(1)).toBe(stamp);
+
+      await page.evaluate(() =>
+        window.__setFormats({
+          d: { kind: "date", locale: "de-DE", timeZone: "America/New_York", dateStyle: "short" },
+        }),
+      );
+      await expect.poll(() => first(0)).toBe("01.01.24");
+    });
+  });
+}
