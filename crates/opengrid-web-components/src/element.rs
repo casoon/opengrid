@@ -82,7 +82,7 @@ pub fn set_provider(host: &HtmlElement, provider: JsValue) {
         "opengrid-grid" => crate::grid_element::start(host),
         #[cfg(feature = "pivot")]
         "opengrid-pivot" => crate::pivot_element::run(host),
-        _ => run_query(host, None, None),
+        _ => rerun(host),
     }
 }
 
@@ -109,7 +109,7 @@ pub fn set_formats(host: &HtmlElement, formats: JsValue) {
         "opengrid-grid" => crate::grid_element::rerender(host),
         #[cfg(feature = "pivot")]
         "opengrid-pivot" => crate::pivot_element::run(host),
-        _ => run_query(host, None, None),
+        _ => rerun(host),
     }
 }
 
@@ -263,7 +263,7 @@ pub fn set_columns(host: &HtmlElement, columns: JsValue) {
     }
     match tag.as_str() {
         // The table checks it against the next answer (issue #29).
-        TABLE_TAG => run_query(host, None, None),
+        TABLE_TAG => rerun(host),
         // The pivot reads its titles with the next answer (issue #104).
         #[cfg(feature = "pivot")]
         "opengrid-pivot" => crate::pivot_element::run(host),
@@ -495,7 +495,7 @@ pub fn set_texts(host: &HtmlElement, values: JsValue) {
         "opengrid-grid" => crate::grid_element::retext(host),
         #[cfg(feature = "pivot")]
         "opengrid-pivot" => crate::pivot_element::run(host),
-        _ => run_query(host, None, None),
+        _ => rerun(host),
     }
 }
 
@@ -518,7 +518,7 @@ fn on_connected(host: HtmlElement) {
             replaced.unchecked_ref(),
         );
     }
-    run_query(&host, None, None);
+    rerun(&host);
 }
 
 /// The source this table shows was replaced: the same query runs again over
@@ -530,8 +530,14 @@ fn on_source_replaced(event: Event) {
     else {
         return;
     };
+    rerun(&host);
+}
+
+/// Runs the query again with the sort the reader has: the rows, the texts or the
+/// look changed, not what was asked for.
+fn rerun(host: &HtmlElement) {
     let sort = host.shadow_root().and_then(|root| current_sort(&root));
-    run_query(&host, sort, None);
+    run_query(host, sort, None);
 }
 
 /// Nothing to tear down: the root and its listener die with the host, and what

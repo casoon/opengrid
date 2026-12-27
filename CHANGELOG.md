@@ -30,6 +30,11 @@ Two things belong in every release entry and are easy to leave out:
   `front`, an AppleScript keyword, and failed on its first poll; nothing spoken yet is no longer
   logged as `missing value` ([#668](https://github.com/casoon/opengrid/issues/668)).
 
+### Fixed
+
+- **Table:** `set_texts`, `set_formats`, `set_columns`, `set_provider` and moving the element in
+  the page keep the sort the reader chose ([#725](https://github.com/casoon/opengrid/issues/725)).
+
 ## [1.0.0-rc.1] - 2026-12-10
 
 The first release candidate for 1.0. The public API is frozen: no breaking change is planned
