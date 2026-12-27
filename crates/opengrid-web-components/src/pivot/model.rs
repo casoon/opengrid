@@ -753,6 +753,24 @@ pub struct PivotModel {
 }
 
 impl PivotModel {
+    /// Whether no row of the source is in the answer. The grand total is always
+    /// there, so with a row dimension "nothing" is that row alone. Without one
+    /// it is all there ever is: then no column value came, and the measures hold
+    /// nothing — NULL, or 0 for one of `counts`, the aliases that count.
+    pub fn nothing_matched(&self, counts: &[&str]) -> bool {
+        if !self.row_dimensions.is_empty() {
+            return self.rows.len() <= 1;
+        }
+        self.columns.iter().all(|column| column.path.is_empty())
+            && self.rows.iter().all(|row| {
+                row.iter().zip(&self.columns).all(|(value, column)| {
+                    value.is_null()
+                        || (counts.contains(&column.measure.as_str())
+                            && value.as_f64() == Some(0.0))
+                })
+            })
+    }
+
     /// The group path of row `index`: its dimension values down to its level.
     pub fn path(&self, index: usize) -> &[Value] {
         let level = usize::from(self.levels[index]).min(self.row_dimensions.len());

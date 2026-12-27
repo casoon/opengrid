@@ -988,3 +988,43 @@ fn the_skeleton_is_a_status_line_and_an_empty_table() {
     assert!(markup.contains("table"));
     assert!(!markup.contains("tbody"));
 }
+
+/// The grand total is a row of its own accord, so alone it means nothing
+/// matched — unless there is no row dimension and it is the whole answer.
+#[test]
+fn an_answer_without_rows_is_told_from_one_without_a_row_dimension() {
+    let model = |rows: &[&str], columns: Vec<ColumnHeader>, cells: Vec<Value>| PivotModel {
+        row_dimensions: rows.iter().map(|name| (*name).to_owned()).collect(),
+        column_dimensions: Vec::new(),
+        sort: Vec::new(),
+        collapsed: Vec::new(),
+        drill_down: false,
+        calcs: Vec::new(),
+        columns,
+        levels: vec![0],
+        rows: vec![cells],
+    };
+    let column = |path: Vec<Value>, measure: &str| ColumnHeader {
+        path,
+        measure: measure.to_owned(),
+    };
+    let measures = || vec![column(Vec::new(), "n"), column(Vec::new(), "total")];
+    let zero = || Value::from(0);
+
+    // The total row alone, under a row dimension.
+    assert!(
+        model(
+            &["zone"],
+            measures(),
+            vec![Value::Null, zero(), Value::Null]
+        )
+        .nothing_matched(&["n"])
+    );
+    // No dimension: nothing counted, nothing summed — or a sum that is 0.
+    assert!(model(&[], measures(), vec![zero(), Value::Null]).nothing_matched(&["n"]));
+    assert!(!model(&[], measures(), vec![zero(), zero()]).nothing_matched(&["n"]));
+    // A column dimension: a value of it came, or none did.
+    let north = vec![column(vec![Value::from("north")], "total")];
+    assert!(!model(&[], north, vec![Value::Null]).nothing_matched(&[]));
+    assert!(model(&[], Vec::new(), Vec::new()).nothing_matched(&[]));
+}

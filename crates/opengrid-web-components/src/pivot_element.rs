@@ -211,9 +211,18 @@ pub(crate) fn run(host: &HtmlElement) {
                         let (bytes, form) = answer_size(&value);
                         let rows = model.rows.len() as u64;
                         dispatch_query(&host, kind, ms, rows, rows, bytes, form);
-                        // The grand total is always a row, so "no matches" means
-                        // nothing but the total came back.
-                        let (mut status, state) = if model.rows.len() <= 1 {
+                        let measures = view_of(&host).values;
+                        let counts: Vec<&str> = measures
+                            .iter()
+                            .filter(|measure| {
+                                measure.get("fn").and_then(opengrid_json::Json::as_str)
+                                    == Some("count")
+                            })
+                            .filter_map(|measure| {
+                                measure.get("as").and_then(opengrid_json::Json::as_str)
+                            })
+                            .collect();
+                        let (mut status, state) = if model.nothing_matched(&counts) {
                             (texts.empty.clone(), "empty")
                         } else {
                             (texts.matches(model.rows.len() as u64), "ready")
