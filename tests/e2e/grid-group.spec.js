@@ -610,6 +610,9 @@ test.describe("a source that caps its answer", () => {
     );
     await expect.poll(() => status(page)).toContain("the source sends at most 2");
   });
+});
+
+
 // The groups and their counts are read once per filter, not with every query:
 // another source has others (issue #722).
 test("another provider brings its own groups", async ({ page }) => {

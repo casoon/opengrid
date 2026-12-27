@@ -314,6 +314,9 @@ test("a facet with more values than the source sends says so", async ({ page }) 
   });
   await expect.poll(async () => Object.keys(await counts(page, "customer")).length).toBeGreaterThan(0);
   expect(await facet("customer")).not.toContain("the source sends");
+});
+
+
 // So are the values a facet lists (issue #722).
 test("another provider brings its own facet values", async ({ page }) => {
   const total = async () => Object.values(await counts(page, "country")).reduce((sum, count) => sum + Number(count), 0);
