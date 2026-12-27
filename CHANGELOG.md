@@ -52,6 +52,8 @@ Two things belong in every release entry and are easy to leave out:
   ([#704](https://github.com/casoon/opengrid/issues/704)).
 - **Loader:** several `loadStream` calls on one provider at the same time wait for each other. They
   mixed their files into one source ([#698](https://github.com/casoon/opengrid/issues/698)).
+- **Export:** `exportRows` exports views with list columns; it was refused, because the lists were
+  added to the sort ([#701](https://github.com/casoon/opengrid/issues/701)).
 
 ## [1.0.0-rc.1] - 2026-12-10
 
