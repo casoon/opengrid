@@ -174,3 +174,70 @@ async fn mysql_answers_every_pivot_case_like_the_engine() {
     assert!(differences.is_empty(), "{}", differences.join("\n"));
     assert!(paths.len() >= 20, "the suite shrank");
 }
+
+/// A filter MySQL can say in part (`icontains` is the engine's): the rest still
+/// narrows the rows it sends, so the bound on them counts the narrow set.
+#[tokio::test]
+async fn mysql_keeps_the_parts_of_a_filter_it_can_say() {
+    use opengrid_query::{Limits, Query};
+
+    let Some(mysql) = connector("og_partial_filter", "words.schema.json", "words.csv").await else {
+        return;
+    };
+    let mysql = mysql.max_engine_rows(3);
+    let query: Query = opengrid_json::from_str(
+        r#"{"source":"t","select":["id"],"sort":[{"field":"id"}],
+            "filter":{"and":[
+              {"field":"id","op":"lte","value":3},
+              {"field":"word","op":"icontains","value":"müller"}]}}"#,
+    )
+    .expect("a query");
+    let query = query
+        .validate(&my::schema_of("words.schema.json"), &Limits::default())
+        .expect("valid");
+    let answer = mysql
+        .execute(query)
+        .await
+        .expect("three rows, not thirteen");
+    assert_eq!(answer.row_count(), 3);
+}
+
+/// A sum past the type rule S12 gives it is an error, not the largest number
+/// that fits.
+#[tokio::test]
+async fn a_sum_that_does_not_fit_is_an_error() {
+    use mysql_async::prelude::Queryable;
+    use opengrid_query::{Limits, Query};
+
+    let Some(url) = my::url() else {
+        return;
+    };
+    let table = "og_sum_overflow";
+    let mut connection = my::connect(&url).await;
+    for sql in [
+        format!("DROP TABLE IF EXISTS {table}"),
+        format!("CREATE TABLE {table} (whole BIGINT, exact DECIMAL(38,0))"),
+        format!(
+            "INSERT INTO {table} VALUES (9223372036854775807, {nines}), (1, 1)",
+            nines = "9".repeat(38)
+        ),
+    ] {
+        connection.query_drop(sql).await.expect("the table");
+    }
+    let schema: opengrid_types::Schema = opengrid_json::from_str(
+        r#"{"fields":[{"name":"whole","type":"int64","nullable":true},
+             {"name":"exact","type":{"decimal":{"precision":38,"scale":0}},"nullable":true}]}"#,
+    )
+    .expect("a schema");
+    let mysql = MySqlConnector::connect(&url, table, schema.clone()).expect("a connector");
+    for field in ["whole", "exact"] {
+        let query: Query = opengrid_json::from_str(&format!(
+            r#"{{"source":"t","aggregate":[{{"fn":"sum","as":"s","field":"{field}"}}]}}"#
+        ))
+        .expect("a query");
+        let query = query.validate(&schema, &Limits::default()).expect("valid");
+        let answer = mysql.execute(query).await;
+        assert!(answer.is_err(), "{field}: {:?}", answer.map(|a| a.columns));
+    }
+    my::drop_table(&mut connection, table).await;
+}

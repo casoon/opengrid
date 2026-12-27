@@ -48,17 +48,17 @@ SELECT "customer" AS "customer", count(*) AS "rows" FROM "orders" GROUP BY "cust
 SELECT "country" AS "country", count(*) AS "rows" FROM "orders" GROUP BY "country" ORDER BY ("country" IS NULL) ASC, "country" COLLATE utf8mb4_0900_bin ASC
 
 # s11-aggregate-without-group-yields-one-row
-SELECT count(*) AS "rows", CAST(sum("amount") AS DECIMAL(38,2)) AS "s", CAST(avg("amount") AS DOUBLE) AS "a", min("amount") AS "lo", max("amount") AS "hi" FROM "orders" WHERE "country" COLLATE utf8mb4_0900_bin = ?
+SELECT count(*) AS "rows", sum("amount") AS "s", CAST(avg("amount") AS DOUBLE) AS "a", min("amount") AS "lo", max("amount") AS "hi" FROM "orders" WHERE "country" COLLATE utf8mb4_0900_bin = ?
   1 = Utf8("XX")
 
 # s11-aggregates-ignore-null
-SELECT CAST(sum("amount") AS DECIMAL(38,2)) AS "s", min("qty") AS "lo", max("qty") AS "hi" FROM "orders" WHERE "id" IN (?, ?, ?)
+SELECT sum("amount") AS "s", min("qty") AS "lo", max("qty") AS "hi" FROM "orders" WHERE "id" IN (?, ?, ?)
   1 = Int64(1)
   2 = Int64(2)
   3 = Int64(3)
 
 # s11-aggregates-on-all-null-set
-SELECT count(*) AS "rows", count("amount") AS "with_amount", count("qty") AS "with_qty", CAST(sum("amount") AS DECIMAL(38,2)) AS "s", CAST(avg("qty") AS DOUBLE) AS "a", min("amount") AS "lo", max("amount") AS "hi" FROM "orders" WHERE "id" IN (?, ?)
+SELECT count(*) AS "rows", count("amount") AS "with_amount", count("qty") AS "with_qty", sum("amount") AS "s", CAST(avg("qty") AS DOUBLE) AS "a", min("amount") AS "lo", max("amount") AS "hi" FROM "orders" WHERE "id" IN (?, ?)
   1 = Int64(3)
   2 = Int64(5)
 
@@ -83,7 +83,7 @@ SELECT min("amount") AS "lo", max("amount") AS "hi" FROM "orders" WHERE "id" IN 
   2 = Int64(2)
 
 # s12-sum-of-decimal-widens-to-38
-SELECT CAST(sum("amount") AS DECIMAL(38,2)) AS "total" FROM "orders" WHERE "id" IN (?, ?)
+SELECT sum("amount") AS "total" FROM "orders" WHERE "id" IN (?, ?)
   1 = Int64(1)
   2 = Int64(2)
 
@@ -93,7 +93,7 @@ SELECT sum("ratio") AS "total" FROM "orders" WHERE "id" IN (?, ?)
   2 = Int64(2)
 
 # s12-sum-of-int64-stays-int64
-SELECT CAST(sum("qty") AS SIGNED) AS "total" FROM "orders" WHERE "id" IN (?, ?)
+SELECT sum("qty") AS "total" FROM "orders" WHERE "id" IN (?, ?)
   1 = Int64(1)
   2 = Int64(2)
 
@@ -132,7 +132,7 @@ SELECT "id" AS "id", CAST(MONTH("ordered_on") AS SIGNED) AS "ordered_month" FROM
   1 = Int64(6)
 
 # s15-grouping-by-month-counts-every-month
-SELECT CAST(MONTH("ordered_on") AS SIGNED) AS "ordered_month", count(*) AS "rows", CAST(sum("qty") AS SIGNED) AS "total" FROM "orders" GROUP BY CAST(MONTH("ordered_on") AS SIGNED) ORDER BY ("ordered_month" IS NULL) ASC, "ordered_month" ASC LIMIT ?
+SELECT CAST(MONTH("ordered_on") AS SIGNED) AS "ordered_month", count(*) AS "rows", sum("qty") AS "total" FROM "orders" GROUP BY CAST(MONTH("ordered_on") AS SIGNED) ORDER BY ("ordered_month" IS NULL) ASC, "ordered_month" ASC LIMIT ?
   1 = Int64(4)
 
 # s15-the-year-turns-at-one-microsecond
