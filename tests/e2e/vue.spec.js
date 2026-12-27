@@ -106,6 +106,15 @@ test.describe("in the browser", () => {
     expect(await page.evaluate(() => window.__queries.length)).toBe(2);
   });
 
+  test("a new provider that comes with a new view is asked once, for that view (issue #755)", async ({ page }) => {
+    // Vue runs the watchers in the order of the template, and there the provider stands first.
+    await page.getByRole("button", { name: "New provider, saved view" }).click();
+    await expect.poll(() => ariaSort(page, 1)).toBe("ascending");
+    await page.waitForTimeout(250);
+    const queries = await page.evaluate(() => window.__reopened.map((q) => JSON.parse(q)));
+    expect(queries.map((query) => query.sort)).toEqual([[{ field: "customer", direction: "asc" }]]);
+  });
+
   test("a selection reaches Vue", async ({ page }) => {
     await page.evaluate(() =>
       document

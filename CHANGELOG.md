@@ -129,6 +129,8 @@ Two things belong in every release entry and are easy to leave out:
   every element on the page ([#753](https://github.com/casoon/opengrid/issues/753)).
 - **Pivot:** every `set_columns` option but `title` is reported, as documented; eight were ignored
   without a word ([#754](https://github.com/casoon/opengrid/issues/754)).
+- **Vue:** a new `provider` that comes with a new `view` is asked once, for that view; it was asked for
+  the old one first ([#755](https://github.com/casoon/opengrid/issues/755)).
 
 ## [1.0.0-rc.1] - 2026-12-10
 

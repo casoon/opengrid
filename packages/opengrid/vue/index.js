@@ -29,15 +29,17 @@
  *   (docs/api.md §Connecting). Only an unmount disconnects. A
  *   view that changed while the grid was away waited in `connect` (there is no
  *   view to set on a detached element); reactivation hands it over.
- * - **Watchers run after the render** (`flush: "post"`), so the element has
- *   its new attributes before an option follows: a new `datasource` and a new
- *   `provider` together ask once, a view naming a new column finds it.
+ * - **What changed goes over after the render, in one `update`**
+ *   (`flush: "post"`), so the element has its new attributes before an option
+ *   follows, and `connect` puts the options in order: a new `datasource`, a new
+ *   `provider` and a new view together ask once, a view naming a new column
+ *   finds it.
  * - **The view is controlled like in React:** a view the page does not take
  *   back from `update:view` is written again — on the next tick, once Vue has
  *   had its chance to pass the new one down.
  */
 
-import { defineComponent, h, nextTick, onActivated, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { defineComponent, h, nextTick, onActivated, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
 import { connect } from "../loader.js";
 import { ELEMENTS, OPTION_VALUES } from "../src/elements.js";
 
@@ -109,21 +111,30 @@ function component(tag, name, attributes, booleans) {
       });
 
       // A changed option is passed on, and one that went away is passed as
-      // `undefined`, which resets it (`connect`).
+      // `undefined`, which resets it (`connect`). The watchers only collect:
+      // one `update` each would ask a new provider with the old view first
+      // (issue #755).
+      let changed = {};
+      const changes = shallowRef(0);
+      const collect = (option) => (value) => {
+        changed[option] = value;
+        changes.value += 1;
+      };
       for (const option of SHALLOW) {
-        watch(
-          () => props[option],
-          (value) => connection?.update({ [option]: value }),
-          { flush: "post" },
-        );
+        watch(() => props[option], collect(option));
       }
       for (const option of DEEP) {
-        watch(
-          () => props[option],
-          (value) => connection?.update({ [option]: value }),
-          { deep: true, flush: "post" },
-        );
+        watch(() => props[option], collect(option), { deep: true });
       }
+      watch(
+        changes,
+        () => {
+          const options = changed;
+          changed = {};
+          connection?.update(options);
+        },
+        { flush: "post" },
+      );
       onActivated(() => connection?.update({}));
 
       expose({
