@@ -83,6 +83,8 @@ Two things belong in every release entry and are easy to leave out:
 - **Worker:** a worker that cannot start (a missing file, a CSP that blocks it) is an error in the
   grid instead of "Loading …" without end, and the next call tries again
   ([#724](https://github.com/casoon/opengrid/issues/724)).
+- **Table:** `set_texts`, `set_formats`, `set_columns`, `set_provider` and moving the element in
+  the page keep the sort the reader chose ([#725](https://github.com/casoon/opengrid/issues/725)).
 
 ## [1.0.0-rc.1] - 2026-12-10
 

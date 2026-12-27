@@ -204,6 +204,48 @@ test("a late answer to an earlier query is not drawn over the newest", async ({ 
   expect(cells).toEqual(["customer"]);
 });
 
+// The sort is the reader's; a new text or format is no reason to drop it (issue #725).
+for (const [name, change] of [
+  ["set_texts", (module, table) => module.set_texts(table, { empty: "none" })],
+  ["set_formats", (module, table) => module.set_formats(table, { qty: (text) => text })],
+  ["set_columns", (module, table) => module.set_columns(table, { qty: { title: "Quantity" } })],
+  ["set_provider", (module, table) => module.set_provider(table, window.__counting)],
+  ["moving the element", (_, table) => table.parentElement.append(table)],
+]) {
+  test(`${name} keeps the sort`, async ({ page }) => {
+    const table = page.locator("opengrid-table");
+    await table.locator('button[data-column="customer"]').click();
+    await expect.poll(() => ariaSortFor(page, "customer")).toBe("ascending");
+    await table.locator('button[data-column="customer"]').click();
+    await expect.poll(() => ariaSortFor(page, "customer")).toBe("descending");
+
+    // Counts the queries, so the check below is after the one the call runs.
+    await page.evaluate(
+      async ({ change }) => {
+        const { loadOpengrid } = await import("/packages/opengrid/loader.js");
+        const { module } = await loadOpengrid();
+        const table = document.querySelector("opengrid-table");
+        const inner = table[Symbol.for("opengrid.provider")];
+        window.__sorts = [];
+        window.__counting = {
+          async execute(json, mode) {
+            const answer = await inner.execute(json, mode);
+            window.__sorts.push(JSON.parse(json).sort ?? []);
+            return answer;
+          },
+        };
+        table[Symbol.for("opengrid.provider")] = window.__counting;
+        new Function("module", "table", `(${change})(module, table)`)(module, table);
+      },
+      { change: change.toString() },
+    );
+    await expect.poll(() => page.evaluate(() => window.__sorts.length)).toBeGreaterThan(0);
+    expect(await page.evaluate(() => window.__sorts.at(-1))).toEqual([{ field: "customer", direction: "desc" }]);
+    await expect.poll(() => firstColumn(page)).toEqual(["Gamma", "Beta", "Beta", "Alpha", "Alpha"]);
+    expect(await ariaSortFor(page, "customer")).toBe("descending");
+  });
+}
+
 test("has no axe violations", async ({ page }) => {
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations).toEqual([]);
