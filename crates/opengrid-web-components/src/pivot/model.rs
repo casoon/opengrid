@@ -874,6 +874,32 @@ pub fn parse_result(json: &str) -> Result<PivotModel, String> {
         );
     }
 
+    // The drawing slices the cells by dimension and by level, and the header by
+    // the columns' paths: an answer that does not add up stops here, with a
+    // sentence, and not there, with every element on the page (issue #753).
+    if cells.len() != row_dimensions.len() + columns.len() {
+        return Err(format!(
+            "result has {} columns of cells, not one per dimension and column ({})",
+            cells.len(),
+            row_dimensions.len() + columns.len()
+        ));
+    }
+    if let Some(level) = levels
+        .iter()
+        .find(|level| usize::from(**level) > row_dimensions.len())
+    {
+        return Err(format!(
+            "result has a row of level {level}, but {} row dimensions",
+            row_dimensions.len()
+        ));
+    }
+    if columns
+        .iter()
+        .any(|column| column.path.len() != columns[0].path.len())
+    {
+        return Err("result has column paths of different lengths".to_owned());
+    }
+
     Ok(PivotModel {
         row_dimensions,
         column_dimensions: Vec::new(),

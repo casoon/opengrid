@@ -122,6 +122,13 @@ Two things belong in every release entry and are easy to leave out:
   ([#751](https://github.com/casoon/opengrid/issues/751)).
 - **Grid:** `set_columns(host, {})`, and `presentation: undefined` of `connect`, take the presentation
   away; everything but pins stayed ([#756](https://github.com/casoon/opengrid/issues/756)).
+- **Pivot:** the keyboard focus stays on a control whose name holds a backslash and comes back after a
+  reload, and it is no longer taken from a reader who went on to another field
+  ([#752](https://github.com/casoon/opengrid/issues/752)).
+- **Pivot:** a malformed answer of a page's own provider is an error in the status line; it stopped
+  every element on the page ([#753](https://github.com/casoon/opengrid/issues/753)).
+- **Pivot:** every `set_columns` option but `title` is reported, as documented; eight were ignored
+  without a word ([#754](https://github.com/casoon/opengrid/issues/754)).
 
 ## [1.0.0-rc.1] - 2026-12-10
 
