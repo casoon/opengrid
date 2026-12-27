@@ -804,3 +804,33 @@ test("without a row-key a grouped grid selects nothing, as before", async ({ pag
   ).toBe(false);
   expect(await headerCheck(page)).toBe("false");
 });
+
+// A header is no record: a click opens or closes its group and is not about the
+// selection. It cleared it, and the page never heard (issue #728).
+test("a click on a group header or the total leaves the selection", async ({ page }) => {
+  await open(page);
+  await openAlpha(page);
+  await press(page, 2, " ");
+  await press(page, 4, " ");
+  const picked = await selectedIds(page);
+  expect(picked).toHaveLength(2);
+  const told = (await events(page)).length;
+
+  const click = (position) =>
+    page.locator(`opengrid-grid td[data-row="${position}"][data-col="0"]`).click();
+  // Alpha closes and opens again.
+  await click(1);
+  await expect.poll(() => rowcount(page)).toBe(7 + 9);
+  await click(1);
+  await expect.poll(() => rowcount(page)).toBe(7 + 9 + 6);
+  await expect.poll(() => selectedIds(page)).toEqual(picked);
+
+  // DE closes, the total is clicked, DE opens again.
+  await click(0);
+  await expect.poll(() => rowcount(page)).toBe(7);
+  await page.locator('opengrid-grid tr[data-kind="total"] td').last().click();
+  await click(0);
+  await expect.poll(() => rowcount(page)).toBe(7 + 9 + 6);
+  await expect.poll(() => selectedIds(page)).toEqual(picked);
+  expect((await events(page)).length).toBe(told);
+});
