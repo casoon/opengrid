@@ -732,7 +732,8 @@ pub fn split<'a>(aggregates: &[(String, Summary)], values: &'a [Value]) -> Vec<&
 /// explicitly the way compilers are told to).
 ///
 /// No `limit`: the groups are what the display list is computed from, and a
-/// display list computed from some of them would lie about `aria-rowcount`.
+/// display list computed from some of them would lie about `aria-rowcount`. A
+/// source may still cap its answer: see [`cut_off`].
 pub fn group_query_json(
     source: &str,
     column: &str,
@@ -787,6 +788,13 @@ pub fn total_from(result: &opengrid_datasource::QueryResult) -> Vec<Value> {
         .skip(1)
         .map(|column| column.first().cloned().unwrap_or(Value::Null))
         .collect()
+}
+
+/// How many groups there are and how many came, when the source sent only some:
+/// it caps an answer to a query without a `limit` (issue #708).
+pub fn cut_off(result: &opengrid_datasource::QueryResult) -> Option<(u64, u64)> {
+    let received = result.row_count() as u64;
+    (result.total_count > received).then_some((result.total_count, received))
 }
 
 /// Reads a group query's result into groups, in the order it came.

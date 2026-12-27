@@ -68,6 +68,9 @@ Two things belong in every release entry and are easy to leave out:
 - **MySQL:** a sum that does not fit its type is an error instead of the largest number that does,
   a failed statement no longer interrupts the next one on its connection, and `icontains` keeps
   the rest of the filter in the database ([#703](https://github.com/casoon/opengrid/issues/703)).
+- **Grid:** a grouping or a facet with more values than the source sends in one answer says so
+  (`tooManyValues`) instead of showing some of them as all
+  ([#708](https://github.com/casoon/opengrid/issues/708)).
 
 ## [1.0.0-rc.1] - 2026-12-10
 

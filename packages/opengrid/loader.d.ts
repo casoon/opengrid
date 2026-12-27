@@ -1302,6 +1302,7 @@ export type TextKey =
   | "subtreeOnly"
   | "treeOrphans"
   | "treeLevelTooLarge"
+  | "tooManyValues"
   | "treeRefused"
   | "treeGroupIgnored"
   | "filterAny"

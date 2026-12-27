@@ -125,6 +125,12 @@ pub(super) struct FacetRuntime {
     pub(super) facets: Vec<(String, crate::facets::Selection)>,
     /// Each list facet's values without any filter — what the facet lists.
     pub(super) facet_domain: std::collections::BTreeMap<String, Vec<grouping::Group>>,
+    /// The facets with more values than the source sends. What they list is the
+    /// values under the other filters, once those come whole.
+    pub(super) facet_partial: std::collections::BTreeSet<String>,
+    /// The facets even those did not come whole for: how many values there are
+    /// and how many came. Nothing is listed.
+    pub(super) facet_cut_off: std::collections::BTreeMap<String, (u64, u64)>,
     /// The counts under every filter but the facet's own, by key.
     pub(super) facet_counts:
         std::collections::BTreeMap<String, std::collections::BTreeMap<String, u64>>,
@@ -327,6 +333,8 @@ fn fresh_runtime(
         facet: FacetRuntime {
             facets: Vec::new(),
             facet_domain: Default::default(),
+            facet_partial: Default::default(),
+            facet_cut_off: Default::default(),
             facet_counts: Default::default(),
             facet_queries: 0,
             facet_generation: 0,
