@@ -159,9 +159,10 @@ test("the new row is never selected: click, modifier click and select-all leave 
   await page.keyboard.down("Shift");
   await clickDraft({});
   await page.keyboard.up("Shift");
-  await page.keyboard.down("Control");
+  // On a Mac the modifier is Command: Control and a click open the context menu.
+  await page.keyboard.down("ControlOrMeta");
   await clickDraft({});
-  await page.keyboard.up("Control");
+  await page.keyboard.up("ControlOrMeta");
   // The key for a row selection, with the focus in the new row, does nothing either.
   await page.keyboard.press("Space");
   await page.keyboard.press("Control+a");
