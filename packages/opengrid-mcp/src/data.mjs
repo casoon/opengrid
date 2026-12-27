@@ -9,6 +9,8 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { initSync, Engine } from "@casoon/opengrid/engine/opengrid_wasm.js";
 
+import { exactQuery, parseExact } from "./rows.mjs";
+
 const require = createRequire(import.meta.url);
 initSync({ module: readFileSync(require.resolve("@casoon/opengrid/engine/opengrid_wasm_bg.wasm")) });
 
@@ -179,10 +181,12 @@ export class Data {
 
   /**
    * Runs a query (an object) on the source it names, after checking it
-   * against the allowed fields. Answers the result in the wire JSON.
+   * against the allowed fields. Answers the result in the wire JSON. A large
+   * integer in the filter may be its digits, as `parseExact` reads it.
    */
-  async execute(query) {
-    const source = this.source(query.source);
+  async execute(asked) {
+    const source = this.source(asked.source);
+    const query = exactQuery(asked, source.fields);
     try {
       this.checker.execute(JSON.stringify(query));
     } catch (error) {
@@ -204,7 +208,7 @@ export class Data {
   viewQuery(name, view) {
     const source = this.source(name);
     try {
-      return JSON.parse(this.checker.view_query(name, JSON.stringify(source.columns), JSON.stringify(view ?? {})));
+      return parseExact(this.checker.view_query(name, JSON.stringify(source.columns), JSON.stringify(view ?? {})));
     } catch (error) {
       throw new DataError("validation", String(error.message ?? error), "view");
     }

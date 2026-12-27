@@ -7,6 +7,7 @@
 import { App } from "@modelcontextprotocol/ext-apps";
 
 import { register, set_provider, get_query, set_view } from "./elements.js";
+import { parseExact } from "../src/rows.mjs";
 
 const TEXTS = {
   en: {
@@ -93,7 +94,7 @@ function start(opened) {
   grid.setAttribute("toolbar", "");
   set_provider(grid, {
     execute: async (queryJson) =>
-      (await tool("opengrid_query", { sessionId: opened.sessionId, query: JSON.parse(queryJson) })).content[0].text,
+      (await tool("opengrid_query", { sessionId: opened.sessionId, query: parseExact(queryJson) })).content[0].text,
   });
   grid.addEventListener("opengrid-view-change", (event) => {
     if (applying) return;
@@ -102,7 +103,8 @@ function start(opened) {
   grid.addEventListener("opengrid-selection-change", (event) => {
     selected = event.detail.rows;
     showButton();
-    sync({ selected }).catch(() => {});
+    // The positions are read under the query they were made on (#706).
+    sync({ selected, query: get_query(grid) ?? undefined }).catch(() => {});
   });
   main.prepend(grid);
   if (opened.view && Object.keys(opened.view).length) {

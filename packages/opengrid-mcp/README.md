@@ -103,7 +103,7 @@ source answers `unavailable` and is described when it is next opened.
 | `opengrid_open` | model | Opens a source as a grid in the chat. Answers with the session, the columns and the count — no rows. |
 | `opengrid_set_view` | model | Sets the whole view (opengrid's `get_view` JSON). A view naming an unknown column is refused as a whole. Answers with the new count. |
 | `opengrid_describe` | model | What the reader sees: view, query, count, size of the selection. No rows. |
-| `opengrid_selection` | model | The selected rows as `{ column: value }`, 100 by default, 500 at most; more are cut and said. |
+| `opengrid_selection` | model | The selected rows as `{ column: value }`, 100 by default, 500 at most; more are cut and said. An `int64` beyond 2^53 is a string of its digits. |
 | `opengrid_query` | grid only | The grid's own queries — its window, its counts. |
 | `opengrid_sync` | grid only | The reader's changes in, the model's view out. |
 

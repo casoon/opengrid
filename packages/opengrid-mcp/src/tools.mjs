@@ -6,7 +6,7 @@ import { registerAppResource, registerAppTool, RESOURCE_MIME_TYPE } from "@model
 import { z } from "zod";
 
 import { DataError } from "./data.mjs";
-import { rowsOf, runsOf } from "./rows.mjs";
+import { restoreDigits, rowsOf, runsOf } from "./rows.mjs";
 
 export const GRID_URI = "ui://opengrid/grid";
 const VIEW_HTML = fileURLToPath(new URL("../dist/view.html", import.meta.url));
@@ -192,9 +192,11 @@ export function registerTools(server, data, sessions) {
     guarded(async ({ sessionId, view }) => {
       const session = sessionOf(sessions, sessionId);
       const query = data.viewQuery(session.source, view);
-      const total = await data.count(query);
-      sessions.setView(session, view, query, total);
-      return answer({ sessionId, view, total, revision: session.revision }, `${summary(session)}.`);
+      return sessions.inTurn(session, async () => {
+        const total = await data.count(query);
+        sessions.setView(session, view, query, total);
+        return answer({ sessionId, view, total, revision: session.revision }, `${summary(session)}.`);
+      });
     }),
   );
 
@@ -230,7 +232,7 @@ export function registerTools(server, data, sessions) {
     "opengrid_selection",
     {
       title: "The selected rows",
-      description: `The rows the reader selected, as objects { column: value }, in the grid's order. At most ${SELECTION_LIMIT} by default, ${SELECTION_MAX} at most; more are cut and said.`,
+      description: `The rows the reader selected, as objects { column: value }, in the grid's order; an integer beyond 2^53 is a string. At most ${SELECTION_LIMIT} by default, ${SELECTION_MAX} at most; more are cut and said.`,
       inputSchema: z.object({
         sessionId: z.string(),
         limit: z.number().int().min(1).max(SELECTION_MAX).optional(),
@@ -299,15 +301,20 @@ export function registerTools(server, data, sessions) {
     },
     guarded(async ({ sessionId, revision, change }) => {
       const session = sessionOf(sessions, sessionId);
-      // A stale change is dropped; the answer hands the grid the model's view.
-      if (change && !sessions.isStale(session, revision)) {
-        // The count of a new query is the server's to say, not the view's.
-        const query = change.query ?? undefined;
-        if (query && query.source !== session.source) {
-          throw new DataError("validation", `the session's source is ${session.source}`, "change.query.source");
-        }
-        const total = query ? await data.count(query) : undefined;
-        sessions.readerChanged(session, { ...change, query, total });
+      if (change) {
+        await sessions.inTurn(session, async () => {
+          // A stale change is dropped; the answer hands the grid the model's view.
+          if (sessions.isStale(session, revision)) return;
+          const query = change.query ? restoreDigits(change.query, change.view ?? session.view) : undefined;
+          if (query && query.source !== session.source) {
+            throw new DataError("validation", `the session's source is ${session.source}`, "change.query.source");
+          }
+          // The count of a new query is the server's to say, not the view's. A
+          // selection comes with the query it was made on, mostly the same one.
+          const same = query && JSON.stringify(query) === JSON.stringify(session.query);
+          const total = query && !same ? await data.count(query) : undefined;
+          sessions.readerChanged(session, { ...change, query, total });
+        });
       }
       return answer({
         sessionId,

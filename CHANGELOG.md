@@ -30,6 +30,15 @@ Two things belong in every release entry and are easy to leave out:
   `front`, an AppleScript keyword, and failed on its first poll; nothing spoken yet is no longer
   logged as `missing value` ([#668](https://github.com/casoon/opengrid/issues/668)).
 
+### Fixed
+
+- **MCP:** integers beyond 2^53 stay exact in filters and in the rows `opengrid_selection` answers,
+  where such an integer is a string of its digits
+  ([#706](https://github.com/casoon/opengrid/issues/706)).
+- **MCP:** a view the model sets while a change of the reader is being counted is no longer
+  overwritten, and a selection is read under the query it was made on
+  ([#706](https://github.com/casoon/opengrid/issues/706)).
+
 ## [1.0.0-rc.1] - 2026-12-10
 
 The first release candidate for 1.0. The public API is frozen: no breaking change is planned
