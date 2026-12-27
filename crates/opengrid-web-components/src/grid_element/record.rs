@@ -245,13 +245,7 @@ fn read_value(data_type: DataType, nullable: bool, text: &str) -> Result<Value, 
             Err(String::new())
         };
     }
-    let parsed = if data_type.is_list() {
-        Value::from_wire_str(text, &data_type).ok()
-    } else {
-        grid::literal(text, data_type)
-            .and_then(|json| Value::from_json_typed(&json, &data_type).ok())
-    };
-    parsed.ok_or_else(|| text.to_owned())
+    typed_value(text, data_type).ok_or_else(|| text.to_owned())
 }
 
 /// Reads every field, saves the changed ones as cell edits — or, if a field is
@@ -312,6 +306,13 @@ fn apply(host: &HtmlElement, dialog: &HtmlDialogElement) {
         match outcome {
             Ok(value) => {
                 let cell = CellRef::new(row, col);
+                // A field nobody touched keeps the value it shows.
+                let value = if is_untouched(&editor) {
+                    let borrowed = runtime.borrow();
+                    borrowed.state.cell(cell).cloned().unwrap_or(Value::Null)
+                } else {
+                    value
+                };
                 // The page is told a number in the wire notation, as before.
                 let text = if numeric {
                     crate::formats::event_text(&value)

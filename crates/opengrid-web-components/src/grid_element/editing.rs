@@ -611,6 +611,8 @@ pub(super) fn build_editor(
     // A column with choices is edited in the type-ahead combobox (issue #185),
     // over the list of the row — of every one of the rows, for several (#636).
     if let Some(editor) = combo::build(host, document, col, name, data_type, current, typed, rows) {
+        let opened = typed.map_or_else(|| editor_text(&editor), |_| current.to_owned());
+        let _ = editor.set_attribute(OPENED_ATTRIBUTE, &opened);
         return Some(editor);
     }
     let editor: Element = {
@@ -634,11 +636,19 @@ pub(super) fn build_editor(
                 let _ = input.set_attribute("checked", "");
             }
         } else if let Ok(field) = input.clone().dyn_into::<HtmlInputElement>() {
-            match typed {
-                Some(typed) if kind != "date" => field.set_value(typed),
-                _ if numeric => field.set_value(&number::opening_text(host, current, scale)),
-                _ => field.set_value(current),
+            if numeric {
+                field.set_value(&number::opening_text(host, current, scale));
+            } else {
+                field.set_value(current);
             }
+        }
+        // Read back: the browser keeps no line break, and no date it cannot read.
+        let _ = input.set_attribute(OPENED_ATTRIBUTE, &editor_text(&input));
+        if let Some(typed) = typed
+            && !matches!(kind, "date" | "checkbox")
+            && let Some(field) = input.dyn_ref::<HtmlInputElement>()
+        {
+            field.set_value(typed);
         }
         input
     };
@@ -664,6 +674,29 @@ pub(super) fn editor_text(editor: &Element) -> String {
             .unwrap_or_default(),
     }
 }
+
+/// The value a text means in a column of `data_type`, in the wire notation the
+/// filter row reads too — but text is taken as it was typed, with its spaces.
+pub(super) fn typed_value(text: &str, data_type: DataType) -> Option<Value> {
+    if data_type == DataType::Utf8 {
+        return Some(Value::Utf8(text.to_owned()));
+    }
+    if data_type.is_list() {
+        // The JSON array the combobox wrote (issue #185).
+        return Value::from_wire_str(text, &data_type).ok();
+    }
+    grid::literal(text, data_type).and_then(|json| Value::from_json_typed(&json, &data_type).ok())
+}
+
+/// Whether an editor holds the text it opened with. It says nothing about the
+/// value then: a field shows `NULL` as an empty text and a text without its line
+/// breaks, and neither is an edit (issue #727).
+pub(super) fn is_untouched(editor: &Element) -> bool {
+    editor.get_attribute(OPENED_ATTRIBUTE).as_deref() == Some(&editor_text(editor))
+}
+
+/// The text an editor opened with, before a character typed on the cell.
+const OPENED_ATTRIBUTE: &str = "data-opened";
 
 /// Closes the editor, optionally taking what it holds.
 ///
@@ -749,11 +782,14 @@ pub(super) fn end_edit(host: &HtmlElement, commit: bool) -> bool {
     // hears of it with the record (`opengrid-row-add`, issue #183).
     let in_draft = runtime.borrow().state.row_kind(cell.row) == RowKind::Draft;
     let mut rejected = None;
+    // Nothing typed is nothing to take. A new row has no value yet: there an
+    // unticked checkbox confirmed is "no".
+    let take = commit && (in_draft || !editor.as_ref().is_some_and(is_untouched));
     // **An empty editor means NULL** — on a column that may hold one. It is the
     // only way to clear a value — a number that cannot be read is refused above,
     // not taken for it. On a required column it is a refusal, not an empty
     // string.
-    if commit
+    if take
         && typed.as_deref().is_some_and(str::is_empty)
         && !matches!(data_type, DataType::Utf8 | DataType::Bool)
     {
@@ -771,19 +807,15 @@ pub(super) fn end_edit(host: &HtmlElement, commit: bool) -> bool {
         } else {
             rejected = Some(String::new());
         }
-    } else if commit && let Some(text) = typed.as_deref() {
+    } else if take && let Some(text) = typed.as_deref() {
         // One notation: the same parser the filter row and the wire format use,
         // so a value typed into a cell means what it would have meant anywhere
         // else (E13, S8, S9).
-        let parsed = if data_type.is_list() {
-            // The JSON array the combobox wrote (issue #185).
-            Value::from_wire_str(text, &data_type).ok()
-        } else if numeric {
+        let parsed = if numeric {
             // Read above already: in the page's notation (issue #535).
             number::read(host, data_type, scale, text).ok()
         } else {
-            grid::literal(text, data_type)
-                .and_then(|json| Value::from_json_typed(&json, &data_type).ok())
+            typed_value(text, data_type)
         };
         match parsed {
             Some(value) => {

@@ -121,6 +121,7 @@ export default {
   "subtreeOnly": "{shown}, {aggregate} im Teilbaum",
   "treeOrphans": "Ohne Elternzeile, oben angezeigt: {count}",
   "treeLevelTooLarge": "{count} Zeilen auf einer Ebene; eine Ebene fasst höchstens {max} – bitte filtern",
+  "tooManyValues": "{count} verschiedene Werte; die Quelle liefert höchstens {max} – bitte filtern",
   "treeRefused": "Kein Baum mit page-size: Ein Baum scrollt",
   "treeGroupIgnored": "group-by wird in einem Baum nicht verwendet",
   "filterAny": "beliebig",

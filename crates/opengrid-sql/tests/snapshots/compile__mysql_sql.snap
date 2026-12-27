@@ -42,23 +42,23 @@ SELECT "id" AS "id" FROM "orders" WHERE ("id" = ? OR "id" = ?) ORDER BY ("id" IS
   2 = Int64(50)
 
 # s10-empty-string-is-not-the-null-group
-SELECT "customer" AS "customer", count(*) AS "rows" FROM "orders" GROUP BY "customer" ORDER BY ("customer" IS NULL) ASC, "customer" COLLATE utf8mb4_0900_bin ASC
+SELECT * FROM (SELECT "customer" COLLATE utf8mb4_0900_bin AS "customer", count(*) AS "rows" FROM "orders" GROUP BY "customer" COLLATE utf8mb4_0900_bin) AS "grouped" ORDER BY ("customer" IS NULL) ASC, "customer" COLLATE utf8mb4_0900_bin ASC
 
 # s10-null-forms-its-own-group
-SELECT "country" AS "country", count(*) AS "rows" FROM "orders" GROUP BY "country" ORDER BY ("country" IS NULL) ASC, "country" COLLATE utf8mb4_0900_bin ASC
+SELECT * FROM (SELECT "country" COLLATE utf8mb4_0900_bin AS "country", count(*) AS "rows" FROM "orders" GROUP BY "country" COLLATE utf8mb4_0900_bin) AS "grouped" ORDER BY ("country" IS NULL) ASC, "country" COLLATE utf8mb4_0900_bin ASC
 
 # s11-aggregate-without-group-yields-one-row
-SELECT count(*) AS "rows", CAST(sum("amount") AS DECIMAL(38,2)) AS "s", CAST(avg("amount") AS DOUBLE) AS "a", min("amount") AS "lo", max("amount") AS "hi" FROM "orders" WHERE "country" COLLATE utf8mb4_0900_bin = ?
+SELECT count(*) AS "rows", sum("amount") AS "s", CAST(avg("amount") AS DOUBLE) AS "a", min("amount") AS "lo", max("amount") AS "hi" FROM "orders" WHERE "country" COLLATE utf8mb4_0900_bin = ?
   1 = Utf8("XX")
 
 # s11-aggregates-ignore-null
-SELECT CAST(sum("amount") AS DECIMAL(38,2)) AS "s", min("qty") AS "lo", max("qty") AS "hi" FROM "orders" WHERE "id" IN (?, ?, ?)
+SELECT sum("amount") AS "s", min("qty") AS "lo", max("qty") AS "hi" FROM "orders" WHERE "id" IN (?, ?, ?)
   1 = Int64(1)
   2 = Int64(2)
   3 = Int64(3)
 
 # s11-aggregates-on-all-null-set
-SELECT count(*) AS "rows", count("amount") AS "with_amount", count("qty") AS "with_qty", CAST(sum("amount") AS DECIMAL(38,2)) AS "s", CAST(avg("qty") AS DOUBLE) AS "a", min("amount") AS "lo", max("amount") AS "hi" FROM "orders" WHERE "id" IN (?, ?)
+SELECT count(*) AS "rows", count("amount") AS "with_amount", count("qty") AS "with_qty", sum("amount") AS "s", CAST(avg("qty") AS DOUBLE) AS "a", min("amount") AS "lo", max("amount") AS "hi" FROM "orders" WHERE "id" IN (?, ?)
   1 = Int64(3)
   2 = Int64(5)
 
@@ -74,7 +74,7 @@ SELECT count(*) AS "rows", count("qty") AS "with_qty" FROM "orders" WHERE "id" I
   3 = Int64(3)
 
 # s11-group-over-empty-set-yields-no-row
-SELECT "country" AS "country", count(*) AS "rows" FROM "orders" WHERE "country" COLLATE utf8mb4_0900_bin = ? GROUP BY "country"
+SELECT "country" COLLATE utf8mb4_0900_bin AS "country", count(*) AS "rows" FROM "orders" WHERE "country" COLLATE utf8mb4_0900_bin = ? GROUP BY "country" COLLATE utf8mb4_0900_bin
   1 = Utf8("XX")
 
 # s12-min-max-keep-the-input-type
@@ -82,8 +82,16 @@ SELECT min("amount") AS "lo", max("amount") AS "hi" FROM "orders" WHERE "id" IN 
   1 = Int64(1)
   2 = Int64(2)
 
+# s12-min-max-of-a-boolean
+SELECT * FROM (SELECT "customer" COLLATE utf8mb4_0900_bin AS "customer", min("flag") AS "lo", max("flag") AS "hi" FROM "orders" WHERE "id" IN (?, ?, ?, ?, ?) GROUP BY "customer" COLLATE utf8mb4_0900_bin) AS "grouped" ORDER BY ("customer" IS NULL) ASC, "customer" COLLATE utf8mb4_0900_bin ASC
+  1 = Int64(1)
+  2 = Int64(2)
+  3 = Int64(4)
+  4 = Int64(9)
+  5 = Int64(10)
+
 # s12-sum-of-decimal-widens-to-38
-SELECT CAST(sum("amount") AS DECIMAL(38,2)) AS "total" FROM "orders" WHERE "id" IN (?, ?)
+SELECT sum("amount") AS "total" FROM "orders" WHERE "id" IN (?, ?)
   1 = Int64(1)
   2 = Int64(2)
 
@@ -93,7 +101,7 @@ SELECT sum("ratio") AS "total" FROM "orders" WHERE "id" IN (?, ?)
   2 = Int64(2)
 
 # s12-sum-of-int64-stays-int64
-SELECT CAST(sum("qty") AS SIGNED) AS "total" FROM "orders" WHERE "id" IN (?, ?)
+SELECT sum("qty") AS "total" FROM "orders" WHERE "id" IN (?, ?)
   1 = Int64(1)
   2 = Int64(2)
 
@@ -132,7 +140,7 @@ SELECT "id" AS "id", CAST(MONTH("ordered_on") AS SIGNED) AS "ordered_month" FROM
   1 = Int64(6)
 
 # s15-grouping-by-month-counts-every-month
-SELECT CAST(MONTH("ordered_on") AS SIGNED) AS "ordered_month", count(*) AS "rows", CAST(sum("qty") AS SIGNED) AS "total" FROM "orders" GROUP BY CAST(MONTH("ordered_on") AS SIGNED) ORDER BY ("ordered_month" IS NULL) ASC, "ordered_month" ASC LIMIT ?
+SELECT * FROM (SELECT CAST(MONTH("ordered_on") AS SIGNED) AS "ordered_month", count(*) AS "rows", sum("qty") AS "total" FROM "orders" GROUP BY CAST(MONTH("ordered_on") AS SIGNED)) AS "grouped" ORDER BY ("ordered_month" IS NULL) ASC, "ordered_month" ASC LIMIT ?
   1 = Int64(4)
 
 # s15-the-year-turns-at-one-microsecond
@@ -140,7 +148,7 @@ SELECT "id" AS "id", CAST(YEAR("created_at") AS SIGNED) AS "created_year", CAST(
   1 = Int64(5)
 
 # s15-year-is-a-column-like-any-other
-SELECT CAST(YEAR("ordered_on") AS SIGNED) AS "ordered_year", count(*) AS "rows" FROM "orders" GROUP BY CAST(YEAR("ordered_on") AS SIGNED) ORDER BY ("ordered_year" IS NULL) ASC, "ordered_year" ASC
+SELECT * FROM (SELECT CAST(YEAR("ordered_on") AS SIGNED) AS "ordered_year", count(*) AS "rows" FROM "orders" GROUP BY CAST(YEAR("ordered_on") AS SIGNED)) AS "grouped" ORDER BY ("ordered_year" IS NULL) ASC, "ordered_year" ASC
 
 # s2-in-empty-list-matches-nothing
 SELECT "id" AS "id" FROM "orders" WHERE FALSE
@@ -192,6 +200,31 @@ SELECT "note" AS "note" FROM "orders" WHERE "note" COLLATE utf8mb4_0900_bin IN (
   7 = Utf8("z")
   8 = Utf8("ä")
   9 = Utf8("é")
+
+# s4-groups-of-text-are-binary
+SELECT * FROM (SELECT "note" COLLATE utf8mb4_0900_bin AS "note", count(*) AS "rows" FROM "orders" WHERE "id" IN (?, ?, ?, ?) GROUP BY "note" COLLATE utf8mb4_0900_bin) AS "grouped" ORDER BY ("note" IS NULL) ASC, "note" COLLATE utf8mb4_0900_bin ASC
+  1 = Int64(4)
+  2 = Int64(5)
+  3 = Int64(9)
+  4 = Int64(10)
+
+# s4-min-max-of-text-is-binary
+SELECT min("note" COLLATE utf8mb4_0900_bin) AS "lo", max("note" COLLATE utf8mb4_0900_bin) AS "hi" FROM "orders" WHERE "id" IN (?, ?, ?, ?, ?, ?)
+  1 = Int64(4)
+  2 = Int64(5)
+  3 = Int64(6)
+  4 = Int64(8)
+  5 = Int64(9)
+  6 = Int64(10)
+
+# s4-sort-by-a-text-aggregate
+SELECT * FROM (SELECT "customer" COLLATE utf8mb4_0900_bin AS "customer", min("note" COLLATE utf8mb4_0900_bin) AS "lo" FROM "orders" WHERE "id" IN (?, ?, ?, ?, ?, ?) GROUP BY "customer" COLLATE utf8mb4_0900_bin) AS "grouped" ORDER BY ("lo" IS NULL) ASC, "lo" COLLATE utf8mb4_0900_bin ASC
+  1 = Int64(1)
+  2 = Int64(4)
+  3 = Int64(5)
+  4 = Int64(6)
+  5 = Int64(9)
+  6 = Int64(10)
 
 # s5-contains-is-case-sensitive
 SELECT "id" AS "id" FROM "orders" WHERE INSTR("note" COLLATE utf8mb4_0900_bin, ?) > 0 ORDER BY ("id" IS NULL) ASC, "id" ASC

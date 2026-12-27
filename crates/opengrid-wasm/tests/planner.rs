@@ -203,3 +203,70 @@ fn every_split_gives_the_same_answer_in_the_binary_form() {
         assert_eq!(as_json(&answer), alone, "{caps}");
     }
 }
+
+/// An answer the source cut at its own limit is refused, in both forms: the
+/// rest of the query would be computed on some of the rows (issue #697).
+#[test]
+fn a_truncated_source_answer_is_refused() {
+    let remote = engine();
+    let planner = Planner::build(ORDERS_SCHEMA, &capabilities(&[]), "auto").expect("planner");
+    let query = r#"{"source":"orders","select":[],
+        "aggregate":[{"field":"id","fn":"count","as":"n"}]}"#;
+    let plan: opengrid_json::Json =
+        opengrid_json::from_str(&planner.plan_json(query, "").expect("a plan")).expect("JSON");
+    let client = plan["client"].to_string();
+
+    // What a server with `max_limit` 10 answers to the source half.
+    let cut = r#"{"source":"orders","select":["id"],"sort":[{"field":"id"}],"limit":10}"#;
+    let json =
+        opengrid_datasource::wire::result_to_json(&remote.execute_result(cut).expect("ten rows"));
+    let bytes = remote.execute_columns(cut).expect("ten rows");
+
+    for error in [
+        planner.finish_result(&client, &json).map(|_| ()),
+        planner.finish_columns(&client, &bytes).map(|_| ()),
+    ] {
+        let error = error.expect_err("ten of fifty rows are not the answer");
+        assert!(error.contains("10 of the 50 rows"), "{error}");
+    }
+}
+
+/// An aggregate that is not in `select` is still in the output, also when the
+/// source aggregates and only the sort is left for here (issue #697).
+#[test]
+fn an_unselected_aggregate_survives_the_split() {
+    let remote = engine();
+    let planner = Planner::build(
+        ORDERS_SCHEMA,
+        &capabilities(&["filter", "group", "aggregate", "paging"]),
+        "auto",
+    )
+    .expect("planner");
+    for sort in ["total", "country"] {
+        let query = format!(
+            r#"{{"source":"orders","select":["country"],"group":["country"],
+                "aggregate":[{{"field":"amount","fn":"sum","as":"total"}}],
+                "sort":[{{"field":"{sort}"}}]}}"#
+        );
+        let alone = opengrid_datasource::wire::result_to_json(
+            &remote.execute_result(&query).expect("one engine answers"),
+        );
+        let (answer, describe) = hybrid(&planner, &remote, &query, "");
+        assert_eq!(describe, "source: group · aggregate | client: sort");
+        assert_eq!(answer, alone, "sorted by {sort}");
+    }
+}
+
+/// `count(*)` alone reads no column, and the rows still have to come (issue #697).
+#[test]
+fn a_lone_count_is_counted_here() {
+    let remote = engine();
+    let query = r#"{"source":"orders","select":[],"aggregate":[{"fn":"count","as":"n"}]}"#;
+    let alone = opengrid_datasource::wire::result_to_json(
+        &remote.execute_result(query).expect("one engine answers"),
+    );
+    let planner = Planner::build(ORDERS_SCHEMA, &capabilities(&[]), "auto").expect("planner");
+    let (answer, describe) = hybrid(&planner, &remote, query, "");
+    assert_eq!(describe, "source: scan | client: aggregate");
+    assert_eq!(answer, alone);
+}

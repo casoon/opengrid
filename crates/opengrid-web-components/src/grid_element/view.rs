@@ -300,7 +300,7 @@ pub(crate) fn write_view(host: &HtmlElement, value: &JsValue, notice: Option<Str
 }
 
 /// Builds the grid around `view`, in one query. With `keep_search` the search
-/// stays as it is: the view is the grid's own, arranged anew ([`rearrange`]),
+/// and the page stay as they are: the view is the grid's own, arranged anew ([`rearrange`]),
 /// not one a page handed in. The caller says whether the view changed
 /// ([`dispatch_view`]).
 pub(super) fn apply_view(
@@ -315,6 +315,11 @@ pub(super) fn apply_view(
         .and_then(|root| search_input(&root))
         .filter(|_| keep_search)
         .map(|input| input.value());
+    let page = if keep_search {
+        runtime.borrow().query.page
+    } else {
+        0
+    };
 
     APPLYING_VIEW.with(|flag| flag.set(true));
 
@@ -379,6 +384,7 @@ pub(super) fn apply_view(
         clear_root(&root);
     }
     reset_runtime(host);
+    runtime.borrow_mut().query.page = page;
     // The page's reason, said with the result (issue #146).
     if let Some(notice) = &notice {
         runtime

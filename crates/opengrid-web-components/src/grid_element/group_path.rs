@@ -135,6 +135,9 @@ pub(super) fn run_grouped(
                 }
                 return run_query(&host, QueryKind::Data, focus);
             }
+            if let Some((count, max)) = grouping::cut_off(&result) {
+                return fail(texts(&host).too_many_values(count, max));
+            }
             let groups = match grouping::groups_from(&result) {
                 Ok(groups) => groups,
                 Err(message) => return fail(message),
@@ -193,6 +196,9 @@ pub(super) fn run_grouped(
                 };
                 if stale(&grid_runtime) {
                     return;
+                }
+                if let Some((count, max)) = grouping::cut_off(&result) {
+                    return fail(texts(&host).too_many_values(count, max));
                 }
                 let children = match grouping::groups_from(&result) {
                     Ok(children) => children,

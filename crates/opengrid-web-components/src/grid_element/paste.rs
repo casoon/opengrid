@@ -111,17 +111,14 @@ pub(super) fn on_paste(event: Event) {
 /// component's own sentences are written in — and the browser's where the page
 /// names none.
 pub(super) fn notation_of(host: &HtmlElement) -> Notation {
-    let lang = host
-        .closest("[lang]")
-        .ok()
-        .flatten()
-        .and_then(|owner| owner.get_attribute("lang"))
-        .unwrap_or_default();
-    let lang = lang.trim();
-    let sample = js_sys::Number::from(1_234_567.5_f64);
-    let shown: String = sample
-        .to_locale_string(if lang.is_empty() { "default" } else { lang })
-        .into();
+    // What is typed and read is in the digits 0–9, whatever the language's own.
+    let latin = js_sys::Object::new();
+    let _ = js_sys::Reflect::set(
+        &latin,
+        &JsValue::from_str("numberingSystem"),
+        &JsValue::from_str("latn"),
+    );
+    let shown = page_number(host, 1_234_567.5, &latin);
     let marks: Vec<char> = shown.chars().filter(|c| !c.is_ascii_digit()).collect();
     match marks.as_slice() {
         [] => Notation::default(),

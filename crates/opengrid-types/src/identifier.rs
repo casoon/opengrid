@@ -53,6 +53,9 @@ macro_rules! identifier {
             }
         }
 
+        // Rust 1.101 suggests `FromStr` instead; that would change the public
+        // API. `unknown_lints`: an older clippy does not know the name.
+        #[allow(unknown_lints, clippy::try_from_instead_of_from_str)]
         impl TryFrom<&str> for $name {
             type Error = InvalidIdentifier;
 

@@ -981,3 +981,55 @@ test.describe("a page tells the failures apart without reading the sentence", ()
     });
   });
 });
+
+// Issue #701: a list has no order, so the tie-breaker leaves list columns out.
+test("a view with list columns is exported, ordered by the others", async ({ page }) => {
+  const outcome = await page.evaluate(async () => {
+    window.__engine.load_rows(
+      "tagged",
+      JSON.stringify([
+        { kind: "b", id: 3, tags: ["x"], sizes: [] },
+        { kind: "a", id: 2, tags: ["y", "z"], sizes: [1, 2] },
+        { kind: "a", id: 1, tags: null, sizes: [3] },
+      ]),
+      JSON.stringify({
+        fields: [
+          { name: "kind", type: "utf8", nullable: false },
+          { name: "id", type: "int64", nullable: false },
+          { name: "tags", type: "list<utf8>", nullable: true },
+          { name: "sizes", type: "list<int64>", nullable: true },
+        ],
+      }),
+    );
+    const query = {
+      source: "tagged",
+      select: ["kind", "tags", "sizes", "id"],
+      sort: [{ field: "kind", direction: "asc" }],
+    };
+    const text = async (options) =>
+      (await window.__exportRows(window.__tab, query, { chunkSize: 2, ...options })).text();
+    // A provider that exports by itself is handed the same sort.
+    let handed;
+    const own = {
+      describe: (name) => window.__tab.describe(name),
+      export: async (whole) => {
+        handed = whole.sort;
+        return new Blob([]);
+      },
+    };
+    await window.__exportRows(own, query);
+    return { csv: await text({ bom: false }), json: JSON.parse(await text({ format: "json" })), handed };
+  });
+  expect(outcome.csv).toBe(
+    'kind,tags,sizes,id\r\na,,[3],1\r\na,"[""y"",""z""]","[1,2]",2\r\nb,"[""x""]",[],3\r\n',
+  );
+  expect(outcome.json).toEqual([
+    { kind: "a", tags: null, sizes: [3], id: 1 },
+    { kind: "a", tags: ["y", "z"], sizes: [1, 2], id: 2 },
+    { kind: "b", tags: ["x"], sizes: [], id: 3 },
+  ]);
+  expect(outcome.handed).toEqual([
+    { field: "kind", direction: "asc" },
+    { field: "id", direction: "asc" },
+  ]);
+});

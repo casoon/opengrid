@@ -91,7 +91,6 @@ fn on_source_replaced(event: Event) {
                 .row()
                 .and_then(|row| runtime.state.row_key(row).cloned());
             runtime.query.replaced = Some(key);
-            runtime.state.added_mut().drop_saved();
             // What the reader did was on the source that is replaced.
             runtime.state.history_mut().clear();
             // A selection names positions, and other records sit in them now.
@@ -102,20 +101,7 @@ fn on_source_replaced(event: Event) {
             if keys_dropped {
                 runtime.state.note_selection_dropped();
             }
-            // The aggregates of a group come from the fresh rows too.
-            runtime.outline.groups_filter = None;
-            if let Some(grouping) = runtime.outline.grouping.as_mut() {
-                grouping.invalidate();
-            }
-            // The levels of a tree are the old source's: without this the
-            // query finds them loaded and asks for nothing.
-            if let Some(tree) = runtime.outline.tree.as_mut() {
-                tree.invalidate();
-            }
-            runtime.outline.tree_asked = None;
-            // So are the values a facet lists and their counts.
-            runtime.facet.facet_domain.clear();
-            runtime.facet.facet_counts.clear();
+            runtime.forget_source();
         }
         if keys_dropped {
             dispatch_keys(&host, &[]);
@@ -636,7 +622,7 @@ pub(super) fn render(host: &HtmlElement, focus_after: bool) {
         let total = borrowed.state.row_count();
         let window = borrowed.state.window();
         let rows = grid::window_rows(window.offset, total, pool as u64);
-        let focus = borrowed.active.data().map(|cell| cell.row);
+        let focus = borrowed.active.row();
         // The pin keeps the focused row from being recycled out from under the
         // focus while **scrolling**. A page change replaces every
         // row, so there is nothing to protect — and pinning would leave the

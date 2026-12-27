@@ -37,10 +37,15 @@ pub(super) struct ScrollRuntime {
     pub(super) scroll_echo: Option<(bool, i32)>,
 }
 
+/// The filter and the sort keys a page belongs to.
+type Paged = (Option<FilterExpr>, Vec<(String, &'static str)>);
+
 /// What a query is asked and answered with: the generation, the page, the types learned.
 pub(super) struct QueryRuntime {
     /// The 0-based page, while `page-size` is set.
     pub(super) page: u64,
+    /// The filter and the sort `page` is a page of: under others it means nothing.
+    pub(super) paged: Option<Paged>,
     /// Bumped per query; a result from an older generation is discarded.
     pub(super) generation: u64,
     /// A focus request that a newer query superseded. The answer that does land
@@ -125,6 +130,12 @@ pub(super) struct FacetRuntime {
     pub(super) facets: Vec<(String, crate::facets::Selection)>,
     /// Each list facet's values without any filter — what the facet lists.
     pub(super) facet_domain: std::collections::BTreeMap<String, Vec<grouping::Group>>,
+    /// The facets with more values than the source sends. What they list is the
+    /// values under the other filters, once those come whole.
+    pub(super) facet_partial: std::collections::BTreeSet<String>,
+    /// The facets even those did not come whole for: how many values there are
+    /// and how many came. Nothing is listed.
+    pub(super) facet_cut_off: std::collections::BTreeMap<String, (u64, u64)>,
     /// The counts under every filter but the facet's own, by key.
     pub(super) facet_counts:
         std::collections::BTreeMap<String, std::collections::BTreeMap<String, u64>>,
@@ -228,6 +239,26 @@ impl GridRuntime {
         self.active = active;
         self.state.set_focus(active.data());
     }
+
+    /// Lets go of what was read from the source and is not asked for with every
+    /// query: the rows changed, or another source stands behind the grid. The
+    /// one place that knows what that is (issue #722).
+    pub(super) fn forget_source(&mut self) {
+        // The next answer has them, and they would stand there twice.
+        self.state.added_mut().drop_saved();
+        // The groups and their aggregates, a tree's levels.
+        self.outline.groups_filter = None;
+        if let Some(grouping) = self.outline.grouping.as_mut() {
+            grouping.invalidate();
+        }
+        if let Some(tree) = self.outline.tree.as_mut() {
+            tree.invalidate();
+        }
+        self.outline.tree_asked = None;
+        // The values a facet lists and their counts.
+        self.facet.facet_domain.clear();
+        self.facet.facet_counts.clear();
+    }
 }
 
 /// Forgets the runtime of a collected host.
@@ -296,6 +327,7 @@ fn fresh_runtime(
         },
         query: QueryRuntime {
             page: 0,
+            paged: None,
             generation: 0,
             pending_focus: false,
             queries: 0,
@@ -327,6 +359,8 @@ fn fresh_runtime(
         facet: FacetRuntime {
             facets: Vec::new(),
             facet_domain: Default::default(),
+            facet_partial: Default::default(),
+            facet_cut_off: Default::default(),
             facet_counts: Default::default(),
             facet_queries: 0,
             facet_generation: 0,

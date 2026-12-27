@@ -380,6 +380,13 @@ pub fn plan(
     // source does keep the grouping, its output schema is the query's own —
     // aggregate aliases and all — and must be left alone.
     if source_query.group.is_empty() && source_query.aggregate.is_empty() {
+        // A lone `count(*)` reads no column, but it counts rows, and a source
+        // refuses a query without any column.
+        if needed.is_empty()
+            && let Some(first) = schema.fields().first()
+        {
+            needed.push(first.name.clone());
+        }
         source_query.select = needed;
         source_query.output_schema = project(schema, &source_query.select);
     }
@@ -390,9 +397,21 @@ pub fn plan(
     // validation error (rule S6).
     let pages_locally = client_steps.contains(&ClientStep::Page);
     let sorts_locally = client_steps.contains(&ClientStep::Sort);
+    // An aggregate that is not in `select` is still in the output. Where the
+    // source did the aggregating it is a plain column here, and has to be named.
+    let select = if query.aggregate.is_empty() || client_steps.contains(&ClientStep::Aggregate) {
+        query.select.clone()
+    } else {
+        query
+            .output_schema
+            .fields()
+            .iter()
+            .map(|field| field.name.clone())
+            .collect()
+    };
     let client_query = ValidatedQuery {
         source: query.source.clone(),
-        select: query.select.clone(),
+        select,
         filter: client_steps
             .contains(&ClientStep::Filter)
             .then(|| query.filter.clone())

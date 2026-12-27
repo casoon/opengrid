@@ -177,3 +177,86 @@ test("a page-size changed after the rows came draws the new page whole", async (
   expect(seen.ids.length).toBe(8);
   expect(seen.rowindexes).toEqual(["2", "3", "4", "5", "6", "7", "8", "9"]);
 });
+
+// Page 3 of another result has nothing to do with the page 3 the reader was on
+// (issue #720): it was an empty page under "17 matches".
+test.describe("a page follows what it is a page of", () => {
+  const toPage = async (page, number) => {
+    for (let at = 1; at < number; at += 1) {
+      await click(page, "page-next");
+      await expect.poll(async () => (await facts(page)).label).toBe(`Page ${at + 1} of 12`);
+    }
+  };
+
+  test("a filter starts at the first page", async ({ page }) => {
+    await open(page);
+    await toPage(page, 3);
+    await page.evaluate(async () => {
+      const { loadOpengrid } = await import("/packages/opengrid/loader.js");
+      const { module } = await loadOpengrid();
+      const grid = document.querySelector("opengrid-grid");
+      module.set_view(grid, { ...module.get_view(grid), filters: [{ column: "id", op: "lte", value: "7" }] });
+    });
+    await expect.poll(async () => (await facts(page)).label).toBe("Page 1 of 2");
+    expect((await facts(page)).ids).toEqual(["1", "2", "3", "4", "5"]);
+  });
+
+  test("a sort starts at the first page", async ({ page }) => {
+    await open(page);
+    await toPage(page, 3);
+    await page.locator('opengrid-grid th[data-col="0"]').focus();
+    await page.keyboard.press("Enter");
+    await expect.poll(async () => (await facts(page)).label).toBe("Page 1 of 12");
+    await page.keyboard.press("Enter");
+    await expect.poll(async () => (await facts(page)).ids[0]).toMatch(/^(1|60)$/);
+  });
+
+  test("a source with fewer rows shows its last page", async ({ page }) => {
+    await open(page);
+    await click(page, "page-last");
+    await expect.poll(async () => (await facts(page)).label).toBe("Page 12 of 12");
+    await page.evaluate(async () => {
+      const text = async (url) => (await fetch(url)).text();
+      const lines = (await text("/tests/e2e/fixtures/grid-long.csv")).split("\n").slice(0, 13);
+      await document
+        .querySelector("opengrid-grid")
+        [Symbol.for("opengrid.provider")].load(
+          "orders",
+          new TextEncoder().encode(`${lines.join("\n")}\n`),
+          await text("/tests/e2e/fixtures/grid-long.schema.json"),
+        );
+    });
+    await expect.poll(async () => (await facts(page)).label).toBe("Page 3 of 3");
+    expect((await facts(page)).rows).toBe(2);
+  });
+
+  test("the keys stay on the page", async ({ page }) => {
+    await open(page);
+    await click(page, "page-next");
+    await expect.poll(async () => (await facts(page)).label).toBe("Page 2 of 12");
+    const at = () =>
+      page.evaluate(() => {
+        const root = document.querySelector("opengrid-grid").shadowRoot;
+        const cell = root.activeElement;
+        return {
+          at: cell && (cell.dataset.row ?? cell.tagName),
+          stops: root.querySelectorAll('table [tabindex="0"]').length,
+        };
+      });
+    await expect.poll(at).toEqual({ at: "5", stops: 1 });
+    for (const [key, row] of [
+      ["ArrowDown", "6"],
+      ["PageDown", "9"],
+      ["ArrowDown", "9"],
+      ["PageUp", "5"],
+      ["Control+End", "9"],
+      ["Control+Home", "TH"],
+      ["ArrowDown", "5"],
+      ["ArrowUp", "TH"],
+    ]) {
+      await page.keyboard.press(key);
+      expect(await at(), key).toEqual({ at: row, stops: 1 });
+    }
+    expect((await facts(page)).label).toBe("Page 2 of 12");
+  });
+});

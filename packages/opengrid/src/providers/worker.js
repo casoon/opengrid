@@ -1,6 +1,6 @@
 /** The provider that runs the engine in a module worker, and the change streams it forwards. Internal. */
 
-import { columnLoader, piecesOf, rowsJson, sizeOf, toTransferable } from "../pack.js";
+import { columnLoader, createQueue, piecesOf, rowsJson, sizeOf, toTransferable } from "../pack.js";
 
 /**
  * A provider that runs the engine inside a module worker.
@@ -52,6 +52,7 @@ export function createWorkerProvider({
   }
 
   const watchers = createWatchers();
+  const streamInTurn = createQueue();
 
   // Rows as packs of columns (issue #445): to the worker, which owns the engine.
   let started = Promise.resolve();
@@ -79,10 +80,37 @@ export function createWorkerProvider({
       worker = workerUrl
         ? new Worker(workerUrl, { type: "module" })
         : new Worker(new URL("../../worker.js", import.meta.url), { type: "module" });
-      worker.onmessage = ({ data }) => onMessage(data);
+      const own = worker;
+      own.onmessage = ({ data }) => onMessage(data);
       ready = request({ type: "init", moduleUrl, wasmUrl });
+      // A worker file that is not there or that the page's CSP blocks answers
+      // nothing: the event is all there is, and it seldom says more than that.
+      own.onerror = (event) => {
+        const reason = event.message ? `: ${event.message}` : "";
+        stop(own, new Error(`the engine worker did not start${reason}`));
+      };
+      ready.then(
+        () => {
+          own.onerror = null;
+        },
+        (error) => stop(own, error),
+      );
     }
     return ready;
+  }
+
+  /** Ends `own`, if it is still the worker, and rejects what waits for it: the next call starts a new one. */
+  function stop(own, error) {
+    if (!own || own !== worker) {
+      return;
+    }
+    own.terminate();
+    worker = undefined;
+    ready = undefined;
+    for (const waiter of pending.values()) {
+      waiter.reject(error);
+    }
+    pending.clear();
   }
 
   return {
@@ -105,16 +133,18 @@ export function createWorkerProvider({
      */
     async loadStream(name, source, schema, options = {}) {
       await start();
-      await request({ type: "load_begin", name, schema, size: sizeOf(source) });
-      try {
-        for await (const buffer of piecesOf(source, options.chunkSize)) {
-          await request({ type: "load_chunk", bytes: buffer }, [buffer]);
+      await streamInTurn(async () => {
+        await request({ type: "load_begin", name, schema, size: sizeOf(source) });
+        try {
+          for await (const buffer of piecesOf(source, options.chunkSize)) {
+            await request({ type: "load_chunk", bytes: buffer }, [buffer]);
+          }
+          await request({ type: "load_end" });
+        } catch (error) {
+          await request({ type: "load_abort" });
+          throw error;
         }
-        await request({ type: "load_end" });
-      } catch (error) {
-        await request({ type: "load_abort" });
-        throw error;
-      }
+      });
       watchers.loaded(name);
     },
 
@@ -182,13 +212,7 @@ export function createWorkerProvider({
 
     /** Stops the worker and rejects everything still in flight. */
     terminate() {
-      worker?.terminate();
-      worker = undefined;
-      ready = undefined;
-      for (const waiter of pending.values()) {
-        waiter.reject(new Error("worker terminated"));
-      }
-      pending.clear();
+      stop(worker, new Error("worker terminated"));
     },
 
     get worker() {

@@ -297,3 +297,20 @@ test.describe("on a touch screen", () => {
     expect(modes).toEqual([["text", "numeric"], ["text", "decimal"], ["text", "numeric"], ["text", "decimal"]]);
   });
 });
+
+// The page's `lang` is the page's to get wrong, and a language's own digits are
+// not what a number is typed in (issue #723).
+for (const lang of ["de_DE", "fa", "ar-EG"]) {
+  test(`a number is edited on a page in ${lang}`, async ({ page }) => {
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(String(error)));
+    await open(page, lang);
+    await focusCell(page, 0, PRICE);
+    await page.keyboard.press("Enter");
+    expect((await editor(page)).value).toBe("1.10");
+    await page.keyboard.press("Escape");
+    await enter(page, 0, PRICE, "1,234.5");
+    await expect.poll(async () => (await changes(page)).map((change) => change.value)).toEqual(["1234.50"]);
+    expect(errors).toEqual([]);
+  });
+}

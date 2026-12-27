@@ -255,12 +255,15 @@ pub(super) fn refresh_facets(host: &HtmlElement) {
                 if grid_runtime.borrow().facet.facet_generation != generation {
                     return;
                 }
-                if let Ok(domain) = grouping::groups_from(&result) {
-                    grid_runtime
-                        .borrow_mut()
-                        .facet
-                        .facet_domain
-                        .insert(column.clone(), domain);
+                let whole = grouping::cut_off(&result).is_none();
+                let mut runtime = grid_runtime.borrow_mut();
+                let facet = &mut runtime.facet;
+                if !whole {
+                    facet.facet_partial.insert(column.clone());
+                    facet.facet_domain.insert(column.clone(), Vec::new());
+                } else if let Ok(domain) = grouping::groups_from(&result) {
+                    facet.facet_partial.remove(&column);
+                    facet.facet_domain.insert(column.clone(), domain);
                 }
             }
             let query = grouping::group_query_json(&source, &column, filter.as_ref(), &[]);
@@ -271,16 +274,28 @@ pub(super) fn refresh_facets(host: &HtmlElement) {
             if grid_runtime.borrow().facet.facet_generation != generation {
                 return;
             }
-            let counts = grouping::groups_from(&result)
-                .unwrap_or_default()
-                .into_iter()
+            let mut runtime = grid_runtime.borrow_mut();
+            let facet = &mut runtime.facet;
+            let mut groups = Vec::new();
+            match grouping::cut_off(&result) {
+                // Some of the values would pass for all of them.
+                Some(counts) => {
+                    facet.facet_cut_off.insert(column.clone(), counts);
+                    facet.facet_partial.insert(column.clone());
+                }
+                None => {
+                    facet.facet_cut_off.remove(&column);
+                    groups = grouping::groups_from(&result).unwrap_or_default();
+                }
+            }
+            let counts = groups
+                .iter()
                 .map(|group| (group.key.to_string(), group.count))
                 .collect();
-            grid_runtime
-                .borrow_mut()
-                .facet
-                .facet_counts
-                .insert(column, counts);
+            if facet.facet_partial.contains(&column) {
+                facet.facet_domain.insert(column.clone(), groups);
+            }
+            facet.facet_counts.insert(column, counts);
         }
         if grid_runtime.borrow().facet.facet_generation != generation {
             return;
@@ -442,7 +457,8 @@ pub(super) fn draw_facets(host: &HtmlElement, root: &ShadowRoot) {
                         .join(",")
                 })
                 .unwrap_or_default();
-            format!("{column}:{}:{keys}", kind.as_str())
+            let cut_off = borrowed.facet.facet_cut_off.get(column);
+            format!("{column}:{}:{keys}:{cut_off:?}", kind.as_str())
         })
         .collect::<Vec<_>>()
         .join("|");
@@ -486,6 +502,15 @@ pub(super) fn draw_facets(host: &HtmlElement, root: &ShadowRoot) {
             if let Some(legend) = new("legend") {
                 legend.set_text_content(Some(texts.column(column)));
                 let _ = fieldset.append_child(&legend);
+            }
+            if let Some((count, max)) = borrowed.facet.facet_cut_off.get(column)
+                && let Some(note) = new("p")
+            {
+                note.set_text_content(Some(&texts.too_many_values(*count, *max)));
+                if !texts.lang.trim().is_empty() {
+                    let _ = note.set_attribute("lang", &texts.lang);
+                }
+                let _ = fieldset.append_child(&note);
             }
             match kind {
                 presentation::FacetKind::List => {

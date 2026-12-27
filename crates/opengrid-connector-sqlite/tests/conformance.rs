@@ -28,6 +28,40 @@ fn sqlite_answers_every_case() {
     assert!(report.cases >= 40, "{report}");
 }
 
+/// A column's own collation decides nothing (S4): the suite over a table whose
+/// text columns are declared `NOCASE` answers the same.
+#[test]
+fn a_nocase_column_compares_groups_and_ranks_by_its_bytes() {
+    let schema = fixture_schema();
+    let stored = schema.stored();
+    let csv = std::fs::read(fixture_csv()).expect("the fixture");
+    let table = load_csv(&csv, &stored, CsvOptions::default()).expect("the rows");
+    let rows = QueryResult::new(stored.clone(), table.to_values(), 0);
+
+    let mut connection = Connection::open_in_memory().expect("an in-memory database");
+    create_table(&connection, "plain", &schema).expect("the table");
+    insert(&mut connection, "plain", &schema, &rows).expect("the rows go in");
+    let definition: String = connection
+        .query_row(
+            "SELECT sql FROM sqlite_master WHERE name = 'plain'",
+            [],
+            |row| row.get(0),
+        )
+        .expect("the definition");
+    let nocase = definition
+        .replace("\"plain\"", "\"orders\"")
+        .replace(" TEXT", " TEXT COLLATE NOCASE");
+    assert!(nocase.contains("NOCASE"), "{nocase}");
+    connection
+        .execute_batch(&format!(
+            "{nocase}; INSERT INTO \"orders\" SELECT * FROM \"plain\";"
+        ))
+        .expect("the same rows, NOCASE");
+
+    let connector = SqliteConnector::new(connection, "orders", schema).expect("a connector");
+    block_on(check_source(&AsSource(&connector))).assert_ok();
+}
+
 /// The list cases (issue #185): a list is its JSON array in a TEXT column and
 /// `json_each` reads the elements — `has`, `has_all` and `is_empty` answer as
 /// the engine does, a NULL list unknown, the empty one empty.

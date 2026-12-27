@@ -28,7 +28,8 @@ import { loadOpengrid } from "./wasm.js";
  * `OFFSET`s. So every selected column not yet in the sort is appended to it,
  * ascending. Rows equal in every selected column look the same whichever copy
  * comes — and within a tie the export follows the columns, not the order the
- * grid happened to show.
+ * grid happened to show. A list column has no order and stays out, where the
+ * provider's `describe` says which columns are lists.
  *
  * **A source that changes is refused, not exported.** The tie-breaker fixes
  * ties; it cannot fix rows that come or go between two pieces — they would
@@ -154,9 +155,10 @@ export async function exportRows(provider, query, options = {}) {
     module.export_csv(NO_ROWS, csvOptions, false, headers);
   }
 
+  const lists = await listColumns(provider, query.source, signal);
   const sort = [...(query.sort ?? [])];
   for (const field of query.select) {
-    if (!sort.some((key) => key.field === field)) {
+    if (!lists.has(field) && !sort.some((key) => key.field === field)) {
       sort.push({ field, direction: "asc" });
     }
   }
@@ -322,6 +324,29 @@ export function countsOf(answer) {
     total_count: Number(view.getBigUint64(8, true)),
     rows: columns === 0 ? 0 : Number(view.getBigUint64(16, true)),
   };
+}
+
+/**
+ * The list columns of `source`. A query that sorts by one is refused (issue #701).
+ *
+ * None where the provider cannot say what its source is. A `describe` that fails
+ * is not the export's error: the source answers the export itself with its own.
+ */
+async function listColumns(provider, source, signal) {
+  if (typeof provider.describe !== "function") {
+    return new Set();
+  }
+  try {
+    const { schema } = await unlessAborted(provider.describe(source), signal);
+    return new Set(
+      schema.fields.filter((field) => field.type.startsWith("list<")).map((field) => field.name),
+    );
+  } catch {
+    if (signal?.aborted) {
+      throw aborted();
+    }
+    return new Set();
+  }
 }
 
 /** One piece from the provider; a synchronous throw becomes a rejection. */

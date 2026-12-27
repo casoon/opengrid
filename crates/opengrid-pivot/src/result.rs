@@ -222,7 +222,13 @@ fn checked(
             field.name
         )));
     }
-    if row_levels.len() != data.row_count() {
+    // Without a column there is nothing to count the rows by. That is a pivot
+    // without row dimensions over no rows, whose one row is the grand total.
+    let matches = match fields {
+        [] => row_levels.len() <= 1,
+        _ => row_levels.len() == data.row_count(),
+    };
+    if !matches {
         return Err(PivotReadError::new(format!(
             "pivot has {} levels for {} rows",
             row_levels.len(),
@@ -297,7 +303,13 @@ pub fn pivot_from_bytes(bytes: &[u8]) -> Result<(PivotResult, Vec<FieldName>), P
                 .map_err(|_| PivotReadError::new(format!("row dimension {name:?}: not a name")))
         })
         .collect::<Result<Vec<_>, _>>()?;
-    let row_levels = reader.u16s(table.num_rows()).map_err(fail)?;
+    // The grand total is a row also where the table has no column to say so.
+    let rows = if table.schema().is_empty() {
+        1
+    } else {
+        table.num_rows()
+    };
+    let row_levels = reader.u16s(rows).map_err(fail)?;
     let count = bounded(reader.u64().map_err(fail)?, bytes.len())?;
     let mut columns = Vec::with_capacity(count);
     for _ in 0..count {

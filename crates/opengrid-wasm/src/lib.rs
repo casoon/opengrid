@@ -771,8 +771,9 @@ impl Planner {
         client_query_json: &str,
         result: &[u8],
     ) -> Result<Vec<u8>, String> {
-        let (table, _, _) =
+        let (table, total_count, _) =
             opengrid_columns::wire::decode_answer(result).map_err(|error| error.to_string())?;
+        complete(table.num_rows(), total_count)?;
         let query: Query = opengrid_json::from_str(client_query_json)
             .map_err(|error| format!("client query JSON: {error}"))?;
         let validated = query
@@ -791,6 +792,7 @@ impl Planner {
     ) -> Result<QueryResult, String> {
         let partial = opengrid_datasource::wire::result_from_json(result_json)
             .map_err(|error| format!("result JSON: {error}"))?;
+        complete(partial.row_count(), partial.total_count)?;
         let source = LocalDataSource::from_result(&partial).map_err(|error| error.to_string())?;
 
         let query: Query = opengrid_json::from_str(client_query_json)
@@ -800,6 +802,18 @@ impl Planner {
             .map_err(|error| error.to_string())?;
         block_on(DataSource::execute(&source, validated)).map_err(|error| error.to_string())
     }
+}
+
+/// Refuses a source's answer that was cut at a limit. A source query with a
+/// client half never has a page of its own, so every match has to be here.
+fn complete(rows: usize, total_count: u64) -> Result<(), String> {
+    if total_count > rows as u64 {
+        return Err(format!(
+            "the source sent {rows} of the {total_count} rows the rest of this query needs; \
+             narrow the filter"
+        ));
+    }
+    Ok(())
 }
 
 /// Reads a `mode` attribute; an unknown spelling is an error, never a fallback.

@@ -159,8 +159,8 @@ pub(crate) use editing::{CHOICES_KEY, write_row_state};
 use editing::{
     add_record, after_enter_commit, after_new_row_enter, begin_edit, build_editor,
     dispatch_row_add, edit_locked, edit_state_changed, editor_text, end_edit, focus_editor,
-    focus_new_row, formatter, page_readonly_column, readonly_column, refuse_locked,
-    set_column_locked, show_edit_hint, toggle_editing,
+    focus_new_row, formatter, is_untouched, page_readonly_column, readonly_column, refuse_locked,
+    set_column_locked, show_edit_hint, toggle_editing, typed_value,
 };
 use facets::{
     apply_facets, clear_selection, collated, draw_facets, effective_filter, facet_chip_text,
@@ -240,6 +240,8 @@ pub(crate) fn start(host: &HtmlElement) {
         let mut runtime = runtime.borrow_mut();
         runtime.query.known.clear();
         runtime.query.derived.clear();
+        // Nor are its groups, nodes and facet values the old one's.
+        runtime.forget_source();
     }
     editing::describe_source(host);
     ensure_skeleton(host);
@@ -597,10 +599,33 @@ export function __opengrid_numbers(values) {
     }
     return list;
 }
+// A `lang` that is no language tag (`de_DE`) makes `toLocaleString` throw: the
+// browser's language stands in for it.
+export function __opengrid_localized(value, lang, options) {
+    try {
+        return value.toLocaleString(lang || undefined, options);
+    } catch {
+        return value.toLocaleString(undefined, options);
+    }
+}
 ")]
 extern "C" {
     #[wasm_bindgen::prelude::wasm_bindgen(js_name = __opengrid_numbers)]
     fn numbers_to_array(values: &[f64]) -> js_sys::Array;
+    #[wasm_bindgen::prelude::wasm_bindgen(js_name = __opengrid_localized)]
+    fn localized(value: f64, lang: &str, options: &JsValue) -> String;
+}
+
+/// `value` as the page writes numbers: in the language of the page around
+/// `host`, or the browser's. `options` are `Intl.NumberFormat`'s.
+fn page_number(host: &HtmlElement, value: f64, options: &JsValue) -> String {
+    let lang = host
+        .closest("[lang]")
+        .ok()
+        .flatten()
+        .and_then(|owner| owner.get_attribute("lang"))
+        .unwrap_or_default();
+    localized(value, lang.trim(), options)
 }
 
 /// Updates the existing table's `aria-label` after a label change.

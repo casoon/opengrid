@@ -558,3 +558,82 @@ test("has no axe violations, closed and open, on two levels", async ({ page }) =
 
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
+
+// A server answers a query without a `limit` with at most `max_limit` rows
+// (issue #708). A list of some groups would end early and pass for the whole,
+// while the grand total counts every row.
+test.describe("a source that caps its answer", () => {
+  const cap = (page, column, limit) =>
+    page.evaluate(
+      async ({ column, limit }) => {
+        const { Engine } = await import("/examples/engine-demo/pkg/opengrid_wasm.js");
+        const engine = new Engine();
+        const text = async (url) => (await fetch(url)).text();
+        engine.load_csv(
+          "orders",
+          new TextEncoder().encode(await text("/tests/e2e/fixtures/grid-virtual.csv")),
+          await text("/crates/opengrid-conformance/data/orders.schema.json"),
+        );
+        window.__opengridModule.set_provider(document.querySelector("opengrid-grid"), {
+          execute: (json) => {
+            const query = JSON.parse(json);
+            if (query.group?.[0] === column) query.limit ??= limit;
+            return engine.execute(JSON.stringify(query));
+          },
+        });
+        window.__opengridModule.refresh(document.querySelector("opengrid-grid"));
+      },
+      { column, limit },
+    );
+
+  test("more groups than it sends are refused, not cut off", async ({ page }) => {
+    await cap(page, "country", 3);
+    await expect
+      .poll(() => status(page))
+      .toContain("5 different values; the source sends at most 3 — choose a filter");
+  });
+
+  test("as many groups as it sends are all of them", async ({ page }) => {
+    await cap(page, "country", 5);
+    await expect.poll(async () => (await drawn(page)).filter((row) => row.kind === "group").length).toBe(5);
+    expect(await status(page)).not.toContain("the source sends");
+  });
+
+  test("the groups under an open group are held to the same", async ({ page }) => {
+    await page.evaluate(() =>
+      document.querySelector("opengrid-grid").setAttribute("group-by", "country,customer"),
+    );
+    await cap(page, "customer", 2);
+    await expect.poll(async () => (await drawn(page))[0]?.kind).toBe("group");
+    await page.evaluate(() =>
+      document.querySelector("opengrid-grid").shadowRoot.querySelector('tbody tr[data-kind="group"]').click(),
+    );
+    await expect.poll(() => status(page)).toContain("the source sends at most 2");
+  });
+});
+
+
+// The groups and their counts are read once per filter, not with every query:
+// another source has others (issue #722).
+test("another provider brings its own groups", async ({ page }) => {
+  const counted = async () =>
+    (await drawn(page))
+      .filter((row) => row.kind === "group")
+      .reduce((sum, row) => sum + Number(row.text.match(/\((\d+) rows?\)/)[1]), 0);
+  await expect.poll(counted).toBe(200);
+  await page.evaluate(async () => {
+    const { Engine } = await import("/examples/engine-demo/pkg/opengrid_wasm.js");
+    const text = async (url) => (await fetch(url)).text();
+    const lines = (await text("/tests/e2e/fixtures/grid-virtual.csv")).split("\n").slice(0, 21);
+    const engine = new Engine();
+    engine.load_csv(
+      "orders",
+      new TextEncoder().encode(`${lines.join("\n")}\n`),
+      await text("/crates/opengrid-conformance/data/orders.schema.json"),
+    );
+    window.__opengridModule.set_provider(document.querySelector("opengrid-grid"), {
+      execute: (json) => engine.execute(json),
+    });
+  });
+  await expect.poll(counted).toBe(20);
+});

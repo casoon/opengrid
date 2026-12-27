@@ -30,6 +30,80 @@ Two things belong in every release entry and are easy to leave out:
   `front`, an AppleScript keyword, and failed on its first poll; nothing spoken yet is no longer
   logged as `missing value` ([#668](https://github.com/casoon/opengrid/issues/668)).
 
+### Fixed
+
+- **Planner:** a query split between a source and the tab no longer computes on an answer the
+  source cut at its row limit; it fails and says how many rows are missing. An aggregate that is
+  not in `select` and a `count(*)` on its own survive the split
+  ([#697](https://github.com/casoon/opengrid/issues/697)).
+- **Engine:** a sort by several columns, which every export in the browser is, no longer reserves the
+  length of the first row's text for every row. One long text could take gigabytes and stop the
+  engine ([#700](https://github.com/casoon/opengrid/issues/700)).
+- **Engine:** a `NaN` whose sign bit is set sorts after the numbers, as every other
+  ([#700](https://github.com/casoon/opengrid/issues/700)).
+- **Engine:** an `avg` over decimals adds them exactly and divides once, as PostgreSQL does; values
+  that cancel give 0 ([#707](https://github.com/casoon/opengrid/issues/707)).
+- **Server:** a source that only hands out rows (`Rows`) averages integers of any size, and answers a
+  cycle in a tree as an error of the data instead of an outage
+  ([#707](https://github.com/casoon/opengrid/issues/707)).
+- **Pivot:** a measure whose alias has more than 60 characters no longer stops the engine or the
+  server ([#704](https://github.com/casoon/opengrid/issues/704)).
+- **Pivot:** the answer to a pivot without row dimensions and without a matching row can be read
+  ([#704](https://github.com/casoon/opengrid/issues/704)).
+- **Loader:** several `loadStream` calls on one provider at the same time wait for each other. They
+  mixed their files into one source ([#698](https://github.com/casoon/opengrid/issues/698)).
+- **Export:** `exportRows` exports views with list columns; it was refused, because the lists were
+  added to the sort ([#701](https://github.com/casoon/opengrid/issues/701)).
+- **MCP:** integers beyond 2^53 stay exact in filters and in the rows `opengrid_selection` answers,
+  where such an integer is a string of its digits
+  ([#706](https://github.com/casoon/opengrid/issues/706)).
+- **MCP:** a view the model sets while a change of the reader is being counted is no longer
+  overwritten, and a selection is read under the query it was made on
+  ([#706](https://github.com/casoon/opengrid/issues/706)).
+- **Server:** the remembered row count of a query lives `count_cache_ttl` from when it was
+  counted, however often it is read, and a query that runs while the source changes no longer puts
+  the old count back ([#705](https://github.com/casoon/opengrid/issues/705)).
+- **Formats:** a column of dates with `kind: "date"` shows its day in every time zone; west of UTC
+  it showed the day before ([#699](https://github.com/casoon/opengrid/issues/699)).
+- **MySQL:** a sum that does not fit its type is an error instead of the largest number that does,
+  a failed statement no longer interrupts the next one on its connection, and `icontains` keeps
+  the rest of the filter in the database ([#703](https://github.com/casoon/opengrid/issues/703)).
+- **Grid:** a grouping or a facet with more values than the source sends in one answer says so
+  (`tooManyValues`) instead of showing some of them as all
+  ([#708](https://github.com/casoon/opengrid/issues/708)).
+- **Grid:** with `page-size`, a changed filter, search, facet, sort or view starts at the first
+  page instead of showing an empty one, and the arrow keys stop at the end of the page
+  ([#720](https://github.com/casoon/opengrid/issues/720)).
+- **Grid:** moving, hiding or showing a column keeps the sort, the filters, the facets and the
+  selection by key; only a hidden column's own filter goes with it
+  ([#721](https://github.com/casoon/opengrid/issues/721)).
+- **Grid:** a page language that is no language tag (`lang="de_DE"`) no longer stops the module
+  when a number is edited or pasted, and numbers can be typed on pages in Persian or Arabic
+  ([#723](https://github.com/casoon/opengrid/issues/723)).
+- **Worker:** a worker that cannot start (a missing file, a CSP that blocks it) is an error in the
+  grid instead of "Loading …" without end, and the next call tries again
+  ([#724](https://github.com/casoon/opengrid/issues/724)).
+- **Table:** `set_texts`, `set_formats`, `set_columns`, `set_provider` and moving the element in
+  the page keep the sort the reader chose ([#725](https://github.com/casoon/opengrid/issues/725)).
+- **Pivot:** without a row dimension the status line no longer says "No matches" over the values
+  ([#726](https://github.com/casoon/opengrid/issues/726)).
+- **Editing:** closing an editor or saving the record form without typing changes nothing and
+  fires no event, also over `NULL`, line breaks and spaces at the ends; typed text keeps its
+  spaces ([#727](https://github.com/casoon/opengrid/issues/727)).
+- **Grid:** a click on a group header or a total leaves the selection as it is; it was cleared
+  without an `opengrid-selection-change` ([#728](https://github.com/casoon/opengrid/issues/728)).
+- **Grid:** the arrow and page keys in the selection column scroll on past the loaded rows instead
+  of losing the focus ([#729](https://github.com/casoon/opengrid/issues/729)).
+- **Connectors:** `min` and `max` of a text, groups of a text and, on SQLite, comparisons follow
+  the binary order whatever collation the column was declared with; sorting by a text `min` or
+  `max` no longer fails on PostgreSQL ([#702](https://github.com/casoon/opengrid/issues/702)).
+- **PostgreSQL:** `min` and `max` of a boolean, and `has_all` on `int[]`, `smallint[]` and
+  `varchar[]` columns, are answered instead of failing
+  ([#702](https://github.com/casoon/opengrid/issues/702)).
+- **Grid:** `refresh` no longer shows an added row twice once it is saved, and says when it drops
+  a selection; `set_provider` on a grid in the page asks for the groups, the tree and the facet
+  values of the new source ([#722](https://github.com/casoon/opengrid/issues/722)).
+
 ## [1.0.0-rc.1] - 2026-12-10
 
 The first release candidate for 1.0. The public API is frozen: no breaking change is planned

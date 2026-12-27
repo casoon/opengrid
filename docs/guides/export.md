@@ -85,8 +85,9 @@ repeat or go missing. So `exportRows` appends every selected column that is not 
 ascending: the order is then total, and the export the same every time; rows equal in every
 selected column look the same whichever comes first. Two rows the grid showed in one order may
 therefore come in the other. One tie is left: `-0.0` and `0.0` compare equal, so a source that
-does not order them may swap them between two pieces. The server gets the same query, so both
-ways write the same file.
+does not order them may swap them between two pieces. A list column has no order and is left out;
+`exportRows` asks the provider's `describe` which columns are lists, so a provider of your own needs
+one to export them. The server gets the same query, so both ways write the same file.
 
 ## In the browser
 

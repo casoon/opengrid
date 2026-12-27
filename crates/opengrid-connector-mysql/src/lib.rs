@@ -34,11 +34,12 @@
 mod introspect;
 
 use mysql_async::prelude::Queryable;
-use mysql_async::{Opts, OptsBuilder, Params, Pool};
+use mysql_async::{Conn, Opts, OptsBuilder, Params, Pool};
 use opengrid_connector::{
     BoxFuture, Connector, DataSourceCapabilities, DataSourceError, QueryResult, Schema,
     ValidatedQuery,
 };
+use opengrid_query::ValidatedFilter;
 use opengrid_sql::{CompileError, CompiledQuery, Compiler, MySql, QueryCompiler, output_of};
 use opengrid_types::{DataType, Value};
 
@@ -59,6 +60,8 @@ const SETUP: &str = "SET SESSION sql_mode = CONCAT(@@SESSION.sql_mode, ',ANSI_QU
 /// A table in a MySQL database, behind the [`Connector`] contract.
 pub struct MySqlConnector {
     pool: Pool,
+    /// What a connection outside the pool is opened with: the one that kills.
+    opts: Opts,
     compiler: MySqlCompiler,
     schema: Schema,
     max_engine_rows: u64,
@@ -72,9 +75,10 @@ impl MySqlConnector {
     /// the contract queries are validated against.
     pub fn connect(url: &str, table: &str, schema: Schema) -> Result<Self, DataSourceError> {
         let opts = Opts::from_url(url).map_err(backend)?;
-        let opts = OptsBuilder::from_opts(opts).setup(vec![SETUP]);
+        let opts = Opts::from(OptsBuilder::from_opts(opts).setup(vec![SETUP]));
         Ok(Self {
-            pool: Pool::new(opts),
+            pool: Pool::new(opts.clone()),
+            opts,
             compiler: MySqlCompiler::new(table, schema.clone()),
             schema,
             max_engine_rows: MAX_ENGINE_ROWS,
@@ -126,13 +130,17 @@ impl MySqlConnector {
         // Dropped before the answer (the server's timeout, a client that
         // left), the statement is killed, not left running.
         let guard = KillOnDrop {
-            pool: self.pool.clone(),
+            opts: self.opts.clone(),
             connection: connection.id(),
             armed: true,
         };
-        let rows: Vec<mysql_async::Row> = connection.exec(sql, params).await.map_err(backend)?;
+        let answer: Result<Vec<mysql_async::Row>, _> = connection.exec(sql, params).await;
+        // An error ends the statement too: the connection goes back to the
+        // pool, and a kill would hit the next request on it.
         guard.disarm();
-        rows.into_iter()
+        answer
+            .map_err(backend)?
+            .into_iter()
             .map(|row| row.unwrap().into_iter().map(text).collect())
             .collect()
     }
@@ -171,9 +179,28 @@ impl MySqlConnector {
         ))
     }
 
+    /// `filter` without the parts of a top-level `and` MySQL cannot say. What is
+    /// left lets more rows through, never fewer: the engine applies all of it.
+    fn sayable(&self, rows: &ValidatedQuery, filter: ValidatedFilter) -> Option<ValidatedFilter> {
+        match filter {
+            ValidatedFilter::And(parts) => {
+                let said: Vec<_> = parts
+                    .into_iter()
+                    .filter_map(|part| self.sayable(rows, part))
+                    .collect();
+                (!said.is_empty()).then_some(ValidatedFilter::And(said))
+            }
+            part => {
+                let mut alone = rows.clone();
+                alone.filter = Some(part.clone());
+                self.compiler.compile(&alone).is_ok().then_some(part)
+            }
+        }
+    }
+
     /// A query MySQL cannot answer as the engine would: MySQL sends the rows
-    /// its filter matches — every row, if the filter is the part it cannot
-    /// say — and the engine answers the query over them.
+    /// its filter matches — the parts of the filter it can say, if it cannot
+    /// say all of it — and the engine answers the query over them.
     async fn engine_answers(&self, query: &ValidatedQuery) -> Result<QueryResult, DataSourceError> {
         let schema = self.schema.materialized();
         // One more than may be held, to know that there are more.
@@ -185,7 +212,10 @@ impl MySqlConnector {
         );
         let compiled = match self.compiler.compile(&rows) {
             Err(CompileError::Unsupported { .. }) => {
-                rows.filter = None;
+                rows.filter = rows
+                    .filter
+                    .clone()
+                    .and_then(|filter| self.sayable(&rows, filter));
                 self.compiler.compile(&rows)
             }
             other => other,
@@ -248,8 +278,11 @@ impl Connector for MySqlConnector {
 /// Kills the statement running on `connection` when it is dropped armed: a
 /// future dropped mid-statement would otherwise leave MySQL working on it,
 /// holding the connection and its CPU.
+///
+/// Over a connection of its own: the pool's may all be busy, with the very
+/// statements to be killed.
 struct KillOnDrop {
-    pool: Pool,
+    opts: Opts,
     connection: u32,
     armed: bool,
 }
@@ -268,11 +301,12 @@ impl Drop for KillOnDrop {
         let Ok(runtime) = tokio::runtime::Handle::try_current() else {
             return;
         };
-        let pool = self.pool.clone();
+        let opts = self.opts.clone();
         let kill = format!("KILL QUERY {}", self.connection);
         runtime.spawn(async move {
-            if let Ok(mut connection) = pool.get_conn().await {
+            if let Ok(mut connection) = Conn::new(opts).await {
                 let _ = connection.query_drop(kill).await;
+                let _ = connection.disconnect().await;
             }
         });
     }
@@ -387,6 +421,42 @@ mod tests {
         }
     }
 
+    fn pooled(url: &str, connections: usize) -> MySqlConnector {
+        let url = format!("{url}?pool_min={connections}&pool_max={connections}");
+        MySqlConnector::connect(&url, "unused", Schema::new(Vec::new())).unwrap()
+    }
+
+    fn statement(sql: &str) -> CompiledQuery {
+        CompiledQuery {
+            sql: sql.to_owned(),
+            params: Vec::new(),
+        }
+    }
+
+    /// A statement that failed has ended: a kill sent after it would hit the
+    /// next request on its connection. Needs `OPENGRID_TEST_MYSQL`.
+    #[tokio::test]
+    async fn a_failed_statement_is_not_killed_afterwards() {
+        let Ok(url) = std::env::var("OPENGRID_TEST_MYSQL") else {
+            return;
+        };
+        let connector = pooled(&url, 2);
+        let busy = statement("SELECT SLEEP(1) AS \"x\"");
+        let fails = statement("SELECT no_such_column AS \"x\"");
+        let naps = statement("SELECT SLEEP(2) AS \"x\"");
+        let output = [("x".to_owned(), DataType::Int64)];
+        // One connection is busy for a second, so the next request gets the one
+        // the failure was on, and is still on it when the other is free again.
+        let (other, slept) = tokio::join!(connector.rows(&busy, &output), async {
+            tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+            connector.rows(&fails, &output).await.unwrap_err();
+            connector.rows(&naps, &output).await
+        });
+        other.unwrap();
+        // `SLEEP` answers 1, or an error, when it is interrupted.
+        assert_eq!(slept.unwrap(), [[Some("0".to_owned())]]);
+    }
+
     /// A statement dropped mid-way is killed, not left running (the server's
     /// timeout drops the future). Needs `OPENGRID_TEST_MYSQL`.
     #[tokio::test]
@@ -394,22 +464,32 @@ mod tests {
         let Ok(url) = std::env::var("OPENGRID_TEST_MYSQL") else {
             return;
         };
-        let connector = MySqlConnector::connect(&url, "unused", Schema::new(Vec::new())).unwrap();
-        let slow = CompiledQuery {
-            sql: "SELECT SLEEP(20) AS \"x\"".to_owned(),
-            params: Vec::new(),
-        };
+        // One connection, and a request that waits for it: the place the dropped
+        // statement leaves is taken, and the kill has to do without one.
+        let connector = pooled(&url, 1);
+        let slow = statement("SELECT SLEEP(20) AS \"x\"");
+        let next = statement("SELECT SLEEP(4) AS \"x\"");
         let output = [("x".to_owned(), DataType::Int64)];
-        let dropped = tokio::time::timeout(
+        let slow = tokio::time::timeout(
             std::time::Duration::from_millis(500),
             connector.rows(&slow, &output),
-        )
-        .await;
-        assert!(dropped.is_err(), "the statement should still have run");
+        );
+        let ((), next) = tokio::join!(
+            async {
+                let dropped = slow.await;
+                assert!(dropped.is_err(), "the statement should still have run");
+                assert_killed(&connector).await;
+            },
+            connector.rows(&next, &output)
+        );
+        next.unwrap();
+    }
 
-        let mut watcher = connector.pool.get_conn().await.unwrap();
-        // Within a second: a dropped connection alone ends a `SLEEP` only
-        // after several, and a heavy statement not until it next writes.
+    /// Fails unless the `SLEEP(20)` is gone within a second: a dropped
+    /// connection alone ends one only after several, and a heavy statement not
+    /// until it next writes.
+    async fn assert_killed(connector: &MySqlConnector) {
+        let mut watcher = Conn::new(connector.opts.clone()).await.unwrap();
         let mut running = true;
         for _ in 0..10 {
             let sleeping: Vec<u64> = watcher

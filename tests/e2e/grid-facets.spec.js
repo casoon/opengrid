@@ -267,3 +267,76 @@ test("has no axe violations with all four kinds of facet", async ({ page }) => {
   await expect.poll(() => status(page)).toBe("21 matches");
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
+
+// A server answers a query without a `limit` with at most `max_limit` rows
+// (issue #708): some of a column's values would pass for all of them.
+test("a facet with more values than the source sends says so", async ({ page }) => {
+  const total = Object.keys(await counts(page, "customer")).length;
+  await page.evaluate(async () => {
+    const { Engine } = await import("/examples/engine-demo/pkg/opengrid_wasm.js");
+    const engine = new Engine();
+    const text = async (url) => (await fetch(url)).text();
+    engine.load_csv(
+      "orders",
+      new TextEncoder().encode(await text("/tests/e2e/fixtures/grid-virtual.csv")),
+      await text("/crates/opengrid-conformance/data/orders.schema.json"),
+    );
+    window.__opengridModule.set_provider(document.querySelector("opengrid-grid"), {
+      execute: (json) => {
+        const query = JSON.parse(json);
+        if (query.group?.[0] === "customer") query.limit ??= 2;
+        return engine.execute(JSON.stringify(query));
+      },
+    });
+    window.__opengridModule.refresh(document.querySelector("opengrid-grid"));
+  });
+  const facet = (column) =>
+    page.evaluate(
+      (column) =>
+        document
+          .querySelector("opengrid-grid")
+          .shadowRoot.querySelector(`fieldset[data-facet="${column}"]`).textContent,
+      column,
+    );
+  await expect
+    .poll(() => facet("customer"))
+    .toContain(`${total} different values; the source sends at most 2 — choose a filter`);
+  expect(await counts(page, "customer")).toEqual({});
+  // The other facets are not touched.
+  expect((await counts(page, "country")).DE).toBe(52);
+
+  // Under a filter that leaves few enough, those are listed.
+  await page.evaluate(() => {
+    const module = window.__opengridModule;
+    const host = document.querySelector("opengrid-grid");
+    const filters = [{ column: "id", op: "lte", value: "2" }];
+    module.set_view(host, { ...module.get_view(host), filters });
+  });
+  await expect.poll(async () => Object.keys(await counts(page, "customer")).length).toBeGreaterThan(0);
+  expect(await facet("customer")).not.toContain("the source sends");
+});
+
+
+// So are the values a facet lists (issue #722).
+test("another provider brings its own facet values", async ({ page }) => {
+  const total = async () => Object.values(await counts(page, "country")).reduce((sum, count) => sum + Number(count), 0);
+  await expect.poll(total).toBe(200);
+  const before = Object.keys(await counts(page, "customer")).length;
+  await page.evaluate(async () => {
+    const { Engine } = await import("/examples/engine-demo/pkg/opengrid_wasm.js");
+    const text = async (url) => (await fetch(url)).text();
+    const lines = (await text("/tests/e2e/fixtures/grid-virtual.csv")).split("\n").slice(0, 21);
+    const engine = new Engine();
+    engine.load_csv(
+      "orders",
+      new TextEncoder().encode(`${lines.join("\n")}\n`),
+      await text("/crates/opengrid-conformance/data/orders.schema.json"),
+    );
+    window.__opengridModule.set_provider(document.querySelector("opengrid-grid"), {
+      execute: (json) => engine.execute(json),
+    });
+  });
+  await expect.poll(total).toBe(20);
+  expect(Object.keys(await counts(page, "customer")).length).toBeLessThan(before);
+  expect(Object.values(await counts(page, "customer")).map(Number)).not.toContain(0);
+});

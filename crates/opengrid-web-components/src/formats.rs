@@ -162,12 +162,15 @@ export function __opengrid_intl_formatter(kind, locale, options) {
     const format = kind === 'date'
         ? new Intl.DateTimeFormat(loc, options)
         : new Intl.NumberFormat(loc, options);
+    // A date has no time zone (S9): it is read and written in UTC, or it is the
+    // day before west of it. A timestamp keeps the zone of the options.
+    const day = kind === 'date' && new Intl.DateTimeFormat(loc, { ...options, timeZone: 'UTC' });
     return (text, value) => {
         if (value === null || value === undefined) return '';
         if (kind === 'date') {
-            const at = Date.parse(typeof value === 'string' && value.length === 10
-                ? value + 'T00:00:00Z' : value);
-            return Number.isNaN(at) ? text : format.format(new Date(at));
+            const isDay = typeof value === 'string' && value.length === 10;
+            const at = Date.parse(isDay ? value + 'T00:00:00Z' : value);
+            return Number.isNaN(at) ? text : (isDay ? day : format).format(new Date(at));
         }
         const number = Number(value);
         return Number.isFinite(number) ? format.format(number) : text;

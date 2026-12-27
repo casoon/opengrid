@@ -281,3 +281,85 @@ test("the later fields are already in the shape", async ({ page }) => {
   expect(view.expanded).toEqual([]);
   expect(view.facets).toEqual({});
 });
+
+// Where a column stands says nothing about which rows are shown (issue #721).
+const chosen = {
+  sort: [{ field: "amount", direction: "desc" }],
+  filters: [{ column: "country", op: "eq", value: "DE" }],
+};
+const lastQuery = (page) => page.evaluate(() => JSON.parse(window.__queries.at(-1)));
+const orderOf = async (page) => (await lastQuery(page)).select;
+const pickHidden = (page, name) =>
+  page.evaluate(
+    (name) => document.querySelector("opengrid-grid").shadowRoot.querySelector(`input[data-column="${name}"]`).click(),
+    name,
+  );
+
+test("moving, hiding and showing a column keeps the sort, the filters and the search", async ({ page }) => {
+  await setView(page, { ...(await getView(page)), ...chosen });
+  await settled(page);
+  const before = await lastQuery(page);
+  const same = async () => {
+    const { sort, filter } = await lastQuery(page);
+    expect({ sort, filter }).toEqual({ sort: before.sort, filter: before.filter });
+    expect(await getView(page)).toMatchObject(chosen);
+  };
+
+  await page.evaluate(() => document.querySelector("opengrid-grid").shadowRoot.querySelector('th[data-col="0"]').focus());
+  await page.keyboard.press("Control+ArrowRight");
+  await expect.poll(async () => (await orderOf(page)).slice(0, 2)).toEqual(["customer", "id"]);
+  await same();
+  // The focus went with the column.
+  await expect
+    .poll(() => page.evaluate(() => document.querySelector("opengrid-grid").shadowRoot.activeElement?.dataset.col))
+    .toBe("1");
+
+  await pickHidden(page, "qty");
+  await expect.poll(() => orderOf(page)).not.toContain("qty");
+  await same();
+  await pickHidden(page, "qty");
+  await expect.poll(() => orderOf(page)).toContain("qty");
+  await same();
+});
+
+test("a hidden column takes its own filter along, and keeps the sort by it", async ({ page }) => {
+  await setView(page, { ...(await getView(page)), ...chosen });
+  await settled(page);
+  const { sort } = await lastQuery(page);
+
+  await pickHidden(page, "amount");
+  await expect.poll(() => orderOf(page)).not.toContain("amount");
+  expect((await lastQuery(page)).sort).toEqual(sort);
+  expect((await getView(page)).filters).toEqual(chosen.filters);
+
+  // Nobody could see it or take it back.
+  await pickHidden(page, "country");
+  await expect.poll(() => orderOf(page)).not.toContain("country");
+  expect((await lastQuery(page)).filter ?? null).toBeNull();
+  expect((await getView(page)).filters).toEqual([]);
+});
+
+test("moving a column stays on the page", async ({ page }) => {
+  await page.evaluate(() => document.querySelector("opengrid-grid").setAttribute("page-size", "20"));
+  await expect.poll(async () => (await lastQuery(page)).limit).toBe(20);
+  await page.locator("opengrid-grid").getByRole("button", { name: "Next page" }).click();
+  await expect.poll(async () => (await lastQuery(page)).offset).toBe(20);
+
+  await page.evaluate(() => document.querySelector("opengrid-grid").shadowRoot.querySelector('th[data-col="0"]').focus());
+  await page.keyboard.press("Control+ArrowRight");
+  await expect.poll(async () => (await orderOf(page))[0]).toBe("customer");
+  expect((await lastQuery(page)).offset).toBe(20);
+});
+
+test("a filter that goes with its column starts at the first page", async ({ page }) => {
+  await page.evaluate(() => document.querySelector("opengrid-grid").setAttribute("page-size", "5"));
+  await setView(page, { ...(await getView(page)), ...chosen });
+  await expect.poll(async () => (await lastQuery(page)).filter ?? null).not.toBeNull();
+  await page.locator("opengrid-grid").getByRole("button", { name: "Next page" }).click();
+  await expect.poll(async () => (await lastQuery(page)).offset).toBe(5);
+
+  await pickHidden(page, "country");
+  await expect.poll(() => orderOf(page)).not.toContain("country");
+  expect((await lastQuery(page)).filter ?? null).toBeNull();
+  expect((await lastQuery(page)).offset ?? 0).toBe(0);
+});

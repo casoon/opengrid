@@ -8,10 +8,10 @@
 //! | Rule | MySQL default | What is emitted |
 //! |---|---|---|
 //! | S3 | NULLs first for `ASC`, last for `DESC`; no `NULLS FIRST`/`LAST` | `(x IS NULL)` as a key of its own before `x` |
-//! | S4 | the column's collation, usually accent- and case-insensitive | `COLLATE utf8mb4_0900_bin`: code-point order, no padding |
+//! | S4 | the column's collation, usually accent- and case-insensitive | `COLLATE utf8mb4_0900_bin` on every string comparison, sort, grouping and extreme: code-point order, no padding |
 //! | S4a | — | the locale's `utf8mb4_<locale>_0900_as_cs`, then the bytes as a second key (equal by the collation orders by bytes); a locale MySQL has no collation for is [`CompileError::Unsupported`] |
 //! | S5a | `LOWER` maps one character to one | [`CompileError::Unsupported`]: the final sigma and the dotted capital I fold differently from the engine |
-//! | S12 | `sum(bigint)` → `decimal`, `avg` → `decimal` | `CAST(… AS SIGNED)`, `CAST(… AS DECIMAL(38,s))`, `CAST(… AS DOUBLE)` |
+//! | S12 | `sum(bigint)` → `decimal`, `avg` → `decimal` | the sum as it is, read back as the type and refused when it does not fit; `CAST(… AS DOUBLE)` for the average |
 //!
 //! No `GROUPING SETS` (MySQL has only `WITH ROLLUP`), so a pivot takes the
 //! generic path. No tree in SQL: a temporary table cannot be read twice in one
@@ -143,20 +143,16 @@ impl Dialect for MySql {
         format!("CAST({function}({source}) AS SIGNED)")
     }
 
-    fn aggregate(&self, function: AggregateFn, column: &str, data_type: DataType) -> String {
+    fn aggregate(&self, function: AggregateFn, column: &str, _data_type: DataType) -> String {
         match function {
             AggregateFn::Count => format!("count({column})"),
             // S12: avg is Float64 whatever it averages.
             AggregateFn::Avg => format!("CAST(avg({column}) AS DOUBLE)"),
-            AggregateFn::Sum => match data_type {
-                // S12: the sum of Int64 stays Int64; MySQL widens to decimal.
-                DataType::Int64 => format!("CAST(sum({column}) AS SIGNED)"),
-                // S12: the sum of a decimal widens to precision 38, scale kept.
-                DataType::Decimal { scale, .. } => {
-                    format!("CAST(sum({column}) AS DECIMAL(38,{scale}))")
-                }
-                _ => format!("sum({column})"),
-            },
+            // MySQL sums integers and decimals exactly, in a wider decimal with
+            // the scale kept. No cast to the type S12 names: it would clamp a
+            // sum that does not fit to the largest number, with a warning
+            // nobody reads. The connector reads the digits and refuses them.
+            AggregateFn::Sum => format!("sum({column})"),
             AggregateFn::Min => format!("min({column})"),
             AggregateFn::Max => format!("max({column})"),
         }
