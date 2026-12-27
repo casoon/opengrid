@@ -122,3 +122,37 @@ test("a source that is not a source is refused, and the old rows stay", async ({
   expect(message).toContain("Blob");
   await expect.poll(() => names(page)).toEqual(["Ada", "Grace", "Edsger"]);
 });
+
+// Issue #698: the engine holds one file that has begun, so files loaded at once wait for each
+// other instead of ending up in one source.
+for (const kind of ["local", "worker"]) {
+  test(`files loaded at once stay apart, and one that fails stops none (${kind})`, async ({ page }) => {
+    await open(page);
+    const result = await page.evaluate(async (kind) => {
+      const { createWorkerProvider, createLocalProvider } = await import("/packages/opengrid/loader.js");
+      const { Engine } = await import("/examples/engine-demo/pkg/opengrid_wasm.js");
+      const provider = kind === "worker" ? createWorkerProvider() : createLocalProvider(new Engine());
+      const schema = JSON.stringify({ fields: [{ name: "v", type: "utf8", nullable: false }] });
+      const load = (name, text) =>
+        provider.loadStream(name, new Blob([text]), schema, { chunkSize: 3 });
+      const settled = await Promise.allSettled([
+        load("a", "v\nA1\nA2\n"),
+        load("broken", "v\nX,Y\n"),
+        load("b", "v\nB1\nB2\n"),
+      ]);
+      const values = async (source) => {
+        const answer = await provider.execute(JSON.stringify({ source, select: ["v"] }), "");
+        const { module } = await (await import("/packages/opengrid/loader.js")).loadOpengrid();
+        return module.export_csv(answer, { bom: false }, true).trim().split("\r\n").slice(1);
+      };
+      const read = { a: await values("a"), b: await values("b") };
+      provider.terminate();
+      return { settled: settled.map((one) => one.status), ...read };
+    }, kind);
+    expect(result).toEqual({
+      settled: ["fulfilled", "rejected", "fulfilled"],
+      a: ["A1", "A2"],
+      b: ["B1", "B2"],
+    });
+  });
+}

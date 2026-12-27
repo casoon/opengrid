@@ -1,6 +1,6 @@
 /** The provider that runs the engine on the main thread. Internal. */
 
-import { columnLoader, piecesOf, rowsJson, sizeOf } from "../pack.js";
+import { columnLoader, createQueue, piecesOf, rowsJson, sizeOf } from "../pack.js";
 import { createWatchers } from "./worker.js";
 import { withCollator } from "../wasm.js";
 
@@ -15,6 +15,7 @@ import { withCollator } from "../wasm.js";
  */
 export function createLocalProvider(engine) {
   const watchers = createWatchers();
+  const streamInTurn = createQueue();
   // Rows as packs of columns (issue #445); an engine module without the calls takes the JSON route.
   const loadRowsAsColumns = columnLoader({
     all: async (name, schema, rows, pack) => {
@@ -39,16 +40,18 @@ export function createLocalProvider(engine) {
       watchers.loaded(name);
     },
     async loadStream(name, source, schema, options = {}) {
-      engine.begin_csv(name, schema, sizeOf(source));
-      try {
-        for await (const buffer of piecesOf(source, options.chunkSize)) {
-          engine.push_csv(new Uint8Array(buffer));
+      await streamInTurn(async () => {
+        engine.begin_csv(name, schema, sizeOf(source));
+        try {
+          for await (const buffer of piecesOf(source, options.chunkSize)) {
+            engine.push_csv(new Uint8Array(buffer));
+          }
+          engine.end_csv();
+        } catch (error) {
+          engine.abort_csv();
+          throw error;
         }
-        engine.end_csv();
-      } catch (error) {
-        engine.abort_csv();
-        throw error;
-      }
+      });
       watchers.loaded(name);
     },
     async loadRows(name, rows, schema) {

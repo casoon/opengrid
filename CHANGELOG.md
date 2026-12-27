@@ -50,6 +50,8 @@ Two things belong in every release entry and are easy to leave out:
   server ([#704](https://github.com/casoon/opengrid/issues/704)).
 - **Pivot:** the answer to a pivot without row dimensions and without a matching row can be read
   ([#704](https://github.com/casoon/opengrid/issues/704)).
+- **Loader:** several `loadStream` calls on one provider at the same time wait for each other. They
+  mixed their files into one source ([#698](https://github.com/casoon/opengrid/issues/698)).
 
 ## [1.0.0-rc.1] - 2026-12-10
 
