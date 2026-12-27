@@ -556,6 +556,41 @@ async fn an_unparsable_origin_does_not_build() {
     assert!(message.contains("origin"), "{message}");
 }
 
+/// Issue #746: `*` built and then panicked in `router()`; an origin with a path
+/// built and matched nothing.
+#[tokio::test]
+async fn an_origin_no_browser_sends_does_not_build() {
+    for (origin, builds) in [
+        ("https://app.example.com", true),
+        ("http://127.0.0.1:8080", true),
+        ("http://[::1]:8080", true),
+        ("tauri://localhost", true),
+        ("null", true),
+        ("*", false),
+        ("https://*.example.com", false),
+        ("https://app.example.com/", false),
+        ("https://app.example.com/grid", false),
+        ("app.example.com", false),
+        ("https://", false),
+        ("", false),
+    ] {
+        let (connector, _) = Recording::new();
+        let result = Server::builder()
+            .source("orders", connector, SourcePolicy::default())
+            .allow_origin(origin)
+            .build()
+            .await;
+        assert_eq!(result.is_ok(), builds, "{origin:?}");
+        match result {
+            Ok(server) => drop(server.router()),
+            Err(error) => {
+                let message = error.to_string();
+                assert!(message.contains("scheme://host[:port]"), "{message}");
+            }
+        }
+    }
+}
+
 /// Issue #218: a pivot's grouping sets are asked for with a limit one past
 /// `max_cells`, so a pivot over a high-cardinality dimension is refused
 /// without the source reading every group first.

@@ -287,12 +287,14 @@ impl ServerBuilder {
                     })?;
             }
         }
-        // An origin that does not parse would be dropped silently, and the
-        // page behind it would see a CORS failure and nothing else.
+        // An origin no browser sends would match nothing, and the page behind
+        // it would see a CORS failure and nothing else; `*` would panic in the
+        // router (issue #746).
         for origin in &self.settings.allowed_origins {
-            if origin.parse::<axum::http::HeaderValue>().is_err() {
+            if !is_origin(origin) {
                 return Err(RegistryError::new(format!(
-                    "allow_origin {origin:?} is not a valid origin"
+                    "allow_origin {origin:?} is not a valid origin: it is scheme://host[:port], \
+                     without a path or a trailing slash, and never a wildcard"
                 )));
             }
         }
@@ -306,6 +308,16 @@ impl ServerBuilder {
             state: Arc::new(state),
         })
     }
+}
+
+/// Whether `text` is what a browser puts into `Origin`: `scheme://host[:port]`,
+/// or `null` for a page without an origin of its own.
+fn is_origin(text: &str) -> bool {
+    text.parse::<axum::http::HeaderValue>().is_ok()
+        && (text == "null"
+            || text.split_once("://").is_some_and(|(scheme, host)| {
+                !scheme.is_empty() && !host.is_empty() && !host.contains(['/', '?', '#', '*'])
+            }))
 }
 
 #[cfg(test)]

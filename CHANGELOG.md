@@ -105,6 +105,8 @@ Two things belong in every release entry and are easy to leave out:
   values of the new source ([#722](https://github.com/casoon/opengrid/issues/722)).
 - **Server:** `GET /watch/{source}` sends its keep-alive however often other sources change, and lets
   go of a client that left or stopped reading ([#745](https://github.com/casoon/opengrid/issues/745)).
+- **Server:** `allow_origin("*")` is an error of `build()`; it panicked in `router()`. So is an origin
+  with a path or a trailing slash, which matched nothing ([#746](https://github.com/casoon/opengrid/issues/746)).
 - **`opengrid-server`:** the cause of a failure is on stderr under the reference the caller got; it was
   written nowhere ([#743](https://github.com/casoon/opengrid/issues/743)).
 - **`opengrid-server`:** Ctrl-C and SIGTERM end it while a page watches a source; running answers
