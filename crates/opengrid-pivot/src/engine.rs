@@ -321,8 +321,7 @@ pub fn assemble(
             Some(_) => DataType::Float64,
         };
         fields.push(Field {
-            name: FieldName::new(format!("{}_{index}", column.measure))
-                .expect("a measure alias plus an index is an identifier"),
+            name: column_name(&column.measure, index),
             data_type,
             nullable: true,
             from: None,
@@ -360,6 +359,22 @@ pub fn assemble(
         columns,
     })
 }
+
+/// The name of a generated column: the measure's alias and the column's index.
+///
+/// An alias may be as long as an identifier can be; it is cut so that the index
+/// fits, and the index keeps the name apart from the others.
+/// [`PivotColumn::measure`] holds the whole alias.
+fn column_name(measure: &FieldName, index: usize) -> FieldName {
+    let suffix = format!("_{index}");
+    let alias = measure.as_str();
+    let kept = alias.len().min(MAX_IDENTIFIER - suffix.len());
+    FieldName::new(format!("{}{suffix}", &alias[..kept]))
+        .expect("a measure alias plus an index is an identifier")
+}
+
+/// The longest identifier (`opengrid_types::is_valid_identifier`).
+const MAX_IDENTIFIER: usize = 63;
 
 /// Turns the cells of every calculated measure into what it shows (P10-P12).
 ///

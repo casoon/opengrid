@@ -36,7 +36,10 @@
 use opengrid_conformance::block_on;
 use opengrid_engine::datasource::LocalDataSource;
 use opengrid_engine::ingest::{CsvOptions, load_csv};
-use opengrid_pivot::{PivotError, PivotLimits, PivotQuery, PivotResult, execute};
+use opengrid_pivot::{
+    PivotError, PivotLimits, PivotQuery, PivotResult, execute, pivot_from_bytes, pivot_from_json,
+    pivot_to_bytes, pivot_to_json,
+};
 use opengrid_query::Limits;
 use opengrid_types::{DataType, Decimal, Field, FieldName, Schema, Value};
 
@@ -623,4 +626,50 @@ fn a_running_total_past_its_type_is_refused() {
         message.contains("measure r") && message.contains("running_total"),
         "{message}"
     );
+}
+
+/// The whole length of an identifier is allowed for an alias, and the generated
+/// column still gets a name of its own (issue #704).
+#[test]
+fn an_alias_as_long_as_an_identifier_names_its_columns() {
+    for length in 60..=63 {
+        let alias = "a".repeat(length);
+        let result = answer(&format!(
+            r#"[{{"field":"units","fn":"sum","as":"{alias}"}}]"#
+        ));
+        let names: Vec<&str> = result.data.schema.fields()[2..]
+            .iter()
+            .map(|field| field.name.as_str())
+            .collect();
+        let kept = &alias[..length.min(61)];
+        assert_eq!(
+            names,
+            [0, 1, 2].map(|index| format!("{kept}_{index}")),
+            "an alias of {length}"
+        );
+        assert!(result.columns.iter().all(|c| c.measure.as_str() == alias));
+    }
+}
+
+/// No row dimension and no matching row: no column at all, and one row, the
+/// grand total. Both forms read back (issue #704).
+#[test]
+fn an_empty_pivot_without_row_dimensions_reads_back() {
+    let pivot: PivotQuery = opengrid_json::from_str(
+        r#"{"source":"sales","rows":[],"columns":["year"],
+            "filter":{"field":"zone","op":"eq","value":"nowhere"},
+            "values":[{"field":"units","fn":"sum","as":"u"}]}"#,
+    )
+    .expect("a pivot");
+    let validated = pivot
+        .validate(&schema(), &PivotLimits::default(), &Limits::default())
+        .expect("a valid pivot");
+    let table = load_csv(TABLE.as_bytes(), &schema(), CsvOptions::default()).expect("the table");
+    let result = block_on(execute(&LocalDataSource::new(table), &validated)).expect("an answer");
+    assert_eq!((result.row_count(), result.columns.len()), (1, 0));
+
+    let (read, _) = pivot_from_json(&pivot_to_json(&result, &[])).expect("the JSON form");
+    assert_eq!(read, result);
+    let (read, _) = pivot_from_bytes(&pivot_to_bytes(&result, &[])).expect("the binary form");
+    assert_eq!(read, result);
 }

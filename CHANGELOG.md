@@ -30,6 +30,13 @@ Two things belong in every release entry and are easy to leave out:
   `front`, an AppleScript keyword, and failed on its first poll; nothing spoken yet is no longer
   logged as `missing value` ([#668](https://github.com/casoon/opengrid/issues/668)).
 
+### Fixed
+
+- **Pivot:** a measure whose alias has more than 60 characters no longer stops the engine or the
+  server ([#704](https://github.com/casoon/opengrid/issues/704)).
+- **Pivot:** the answer to a pivot without row dimensions and without a matching row can be read
+  ([#704](https://github.com/casoon/opengrid/issues/704)).
+
 ## [1.0.0-rc.1] - 2026-12-10
 
 The first release candidate for 1.0. The public API is frozen: no breaking change is planned
