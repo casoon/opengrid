@@ -318,3 +318,51 @@ fn the_explicit_modes_override_what_auto_would_do() {
         "the error must name the operation: {error}"
     );
 }
+
+/// A source with a row limit of its own, as `opengrid-server` has: it cuts a
+/// query without a `limit` and still says how many rows match.
+struct Capped(Partial, u64);
+
+impl SendDataSource for Capped {
+    async fn schema(&self) -> Result<Schema, DataSourceError> {
+        SendDataSource::schema(&self.0).await
+    }
+
+    async fn execute(&self, mut query: ValidatedQuery) -> Result<QueryResult, DataSourceError> {
+        query.limit = query.limit.or(Some(self.1));
+        SendDataSource::execute(&self.0.inner, query).await
+    }
+
+    fn capabilities(&self) -> DataSourceCapabilities {
+        self.0.capabilities()
+    }
+}
+
+/// The rest of a query is not computed on a part of the rows (issue #697), and
+/// a `count(*)` that reads no column is counted over all of them.
+#[test]
+fn a_source_that_cuts_its_answer_is_refused_and_one_that_does_not_is_counted() {
+    let schema = common::schema();
+    let query: Query = opengrid_json::from_str(
+        r#"{"source":"orders","select":[],"aggregate":[{"fn":"count","as":"n"}]}"#,
+    )
+    .expect("a query");
+    let query = query
+        .validate(&schema, &Limits::default())
+        .expect("a valid query");
+    let ask = |limit| {
+        let source = Capped(Partial::new(DataSourceCapabilities::default()), limit);
+        block_on(SendDataSource::execute(
+            &HybridSource::new(source, schema.clone()),
+            query.clone(),
+        ))
+    };
+
+    let error = ask(10).expect_err("ten of fifty rows");
+    assert!(
+        matches!(&error, DataSourceError::LimitExceeded { message } if message.contains("10 of the 50")),
+        "{error:?}"
+    );
+    let whole = ask(1_000).expect("every row fits");
+    assert_eq!(whole.columns[0], vec![opengrid_types::Value::Int64(50)]);
+}

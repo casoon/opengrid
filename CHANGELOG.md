@@ -30,6 +30,13 @@ Two things belong in every release entry and are easy to leave out:
   `front`, an AppleScript keyword, and failed on its first poll; nothing spoken yet is no longer
   logged as `missing value` ([#668](https://github.com/casoon/opengrid/issues/668)).
 
+### Fixed
+
+- **Planner:** a query split between a source and the tab no longer computes on an answer the
+  source cut at its row limit; it fails and says how many rows are missing. An aggregate that is
+  not in `select` and a `count(*)` on its own survive the split
+  ([#697](https://github.com/casoon/opengrid/issues/697)).
+
 ## [1.0.0-rc.1] - 2026-12-10
 
 The first release candidate for 1.0. The public API is frozen: no breaking change is planned
