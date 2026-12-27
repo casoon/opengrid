@@ -42,13 +42,13 @@ SELECT "id" AS "id" FROM "orders" WHERE ("id" = ? OR "id" = ?) ORDER BY "id" ASC
   2 = Int64(50)
 
 # s10-empty-string-is-not-the-null-group
-SELECT "customer" AS "customer", count(*) AS "rows" FROM "orders" GROUP BY "customer" ORDER BY "customer" ASC NULLS LAST
+SELECT * FROM (SELECT "customer" COLLATE BINARY AS "customer", count(*) AS "rows" FROM "orders" GROUP BY "customer" COLLATE BINARY) AS "grouped" ORDER BY "customer" COLLATE BINARY ASC NULLS LAST
 
 # s10-null-forms-its-own-group
-SELECT "country" AS "country", count(*) AS "rows" FROM "orders" GROUP BY "country" ORDER BY "country" ASC NULLS LAST
+SELECT * FROM (SELECT "country" COLLATE BINARY AS "country", count(*) AS "rows" FROM "orders" GROUP BY "country" COLLATE BINARY) AS "grouped" ORDER BY "country" COLLATE BINARY ASC NULLS LAST
 
 # s11-aggregate-without-group-yields-one-row
-SELECT count(*) AS "rows", sum("amount") AS "s", (avg("amount") / 100.0) AS "a", min("amount") AS "lo", max("amount") AS "hi" FROM "orders" WHERE "country" = ?
+SELECT count(*) AS "rows", sum("amount") AS "s", (avg("amount") / 100.0) AS "a", min("amount") AS "lo", max("amount") AS "hi" FROM "orders" WHERE "country" COLLATE BINARY = ?
   1 = Utf8("XX")
 
 # s11-aggregates-ignore-null
@@ -74,13 +74,21 @@ SELECT count(*) AS "rows", count("qty") AS "with_qty" FROM "orders" WHERE "id" I
   3 = Int64(3)
 
 # s11-group-over-empty-set-yields-no-row
-SELECT "country" AS "country", count(*) AS "rows" FROM "orders" WHERE "country" = ? GROUP BY "country"
+SELECT "country" COLLATE BINARY AS "country", count(*) AS "rows" FROM "orders" WHERE "country" COLLATE BINARY = ? GROUP BY "country" COLLATE BINARY
   1 = Utf8("XX")
 
 # s12-min-max-keep-the-input-type
 SELECT min("amount") AS "lo", max("amount") AS "hi" FROM "orders" WHERE "id" IN (?, ?)
   1 = Int64(1)
   2 = Int64(2)
+
+# s12-min-max-of-a-boolean
+SELECT * FROM (SELECT "customer" COLLATE BINARY AS "customer", min("flag") AS "lo", max("flag") AS "hi" FROM "orders" WHERE "id" IN (?, ?, ?, ?, ?) GROUP BY "customer" COLLATE BINARY) AS "grouped" ORDER BY "customer" COLLATE BINARY ASC NULLS LAST
+  1 = Int64(1)
+  2 = Int64(2)
+  3 = Int64(4)
+  4 = Int64(9)
+  5 = Int64(10)
 
 # s12-sum-of-decimal-widens-to-38
 SELECT sum("amount") AS "total" FROM "orders" WHERE "id" IN (?, ?)
@@ -98,24 +106,24 @@ SELECT sum("qty") AS "total" FROM "orders" WHERE "id" IN (?, ?)
   2 = Int64(2)
 
 # s13-in-list-distinguishes-normalisation
-SELECT "id" AS "id", "note" AS "note" FROM "orders" WHERE "note" IN (?, ?) ORDER BY "id" ASC NULLS LAST
+SELECT "id" AS "id", "note" AS "note" FROM "orders" WHERE "note" COLLATE BINARY IN (?, ?) ORDER BY "id" ASC NULLS LAST
   1 = Utf8("é")
   2 = Utf8("e\u{301}")
 
 # s13-nfc-is-not-nfd
-SELECT "id" AS "id", "note" AS "note" FROM "orders" WHERE "note" = ?
+SELECT "id" AS "id", "note" AS "note" FROM "orders" WHERE "note" COLLATE BINARY = ?
   1 = Utf8("é")
 
 # s13-nfd-is-not-nfc
-SELECT "id" AS "id", "note" AS "note" FROM "orders" WHERE "note" = ?
+SELECT "id" AS "id", "note" AS "note" FROM "orders" WHERE "note" COLLATE BINARY = ?
   1 = Utf8("e\u{301}")
 
 # s14-empty-country-selects-three-rows
-SELECT "id" AS "id", "country" AS "country" FROM "orders" WHERE "country" IN (?) ORDER BY "id" ASC NULLS LAST
+SELECT "id" AS "id", "country" AS "country" FROM "orders" WHERE "country" COLLATE BINARY IN (?) ORDER BY "id" ASC NULLS LAST
   1 = Utf8("")
 
 # s14-empty-string-is-a-value
-SELECT "id" AS "id", "note" AS "note" FROM "orders" WHERE "note" = ?
+SELECT "id" AS "id", "note" AS "note" FROM "orders" WHERE "note" COLLATE BINARY = ?
   1 = Utf8("")
 
 # s14-empty-string-is-not-null
@@ -132,7 +140,7 @@ SELECT "id" AS "id", CAST(strftime('%m', ("ordered_on" * 86400), 'unixepoch') AS
   1 = Int64(6)
 
 # s15-grouping-by-month-counts-every-month
-SELECT CAST(strftime('%m', ("ordered_on" * 86400), 'unixepoch') AS INTEGER) AS "ordered_month", count(*) AS "rows", sum("qty") AS "total" FROM "orders" GROUP BY CAST(strftime('%m', ("ordered_on" * 86400), 'unixepoch') AS INTEGER) ORDER BY "ordered_month" ASC NULLS LAST LIMIT ?
+SELECT * FROM (SELECT CAST(strftime('%m', ("ordered_on" * 86400), 'unixepoch') AS INTEGER) AS "ordered_month", count(*) AS "rows", sum("qty") AS "total" FROM "orders" GROUP BY CAST(strftime('%m', ("ordered_on" * 86400), 'unixepoch') AS INTEGER)) AS "grouped" ORDER BY "ordered_month" ASC NULLS LAST LIMIT ?
   1 = Int64(4)
 
 # s15-the-year-turns-at-one-microsecond
@@ -140,37 +148,37 @@ SELECT "id" AS "id", CAST(strftime('%Y', ("created_at" / 1000000 - ("created_at"
   1 = Int64(5)
 
 # s15-year-is-a-column-like-any-other
-SELECT CAST(strftime('%Y', ("ordered_on" * 86400), 'unixepoch') AS INTEGER) AS "ordered_year", count(*) AS "rows" FROM "orders" GROUP BY CAST(strftime('%Y', ("ordered_on" * 86400), 'unixepoch') AS INTEGER) ORDER BY "ordered_year" ASC NULLS LAST
+SELECT * FROM (SELECT CAST(strftime('%Y', ("ordered_on" * 86400), 'unixepoch') AS INTEGER) AS "ordered_year", count(*) AS "rows" FROM "orders" GROUP BY CAST(strftime('%Y', ("ordered_on" * 86400), 'unixepoch') AS INTEGER)) AS "grouped" ORDER BY "ordered_year" ASC NULLS LAST
 
 # s2-in-empty-list-matches-nothing
 SELECT "id" AS "id" FROM "orders" WHERE 0
 
 # s2-in-list
-SELECT "id" AS "id" FROM "orders" WHERE ("id" <= ? AND "country" IN (?, ?)) ORDER BY "id" ASC NULLS LAST
+SELECT "id" AS "id" FROM "orders" WHERE ("id" <= ? AND "country" COLLATE BINARY IN (?, ?)) ORDER BY "id" ASC NULLS LAST
   1 = Int64(5)
   2 = Utf8("DE")
   3 = Utf8("FR")
 
 # s3-nulls-first-explicit
-SELECT "id" AS "id", "note" AS "note" FROM "orders" WHERE "id" IN (?, ?, ?) ORDER BY "note" ASC NULLS FIRST
+SELECT "id" AS "id", "note" AS "note" FROM "orders" WHERE "id" IN (?, ?, ?) ORDER BY "note" COLLATE BINARY ASC NULLS FIRST
   1 = Int64(1)
   2 = Int64(2)
   3 = Int64(8)
 
 # s3-nulls-last-ascending
-SELECT "id" AS "id", "note" AS "note" FROM "orders" WHERE "id" IN (?, ?, ?) ORDER BY "note" ASC NULLS LAST
+SELECT "id" AS "id", "note" AS "note" FROM "orders" WHERE "id" IN (?, ?, ?) ORDER BY "note" COLLATE BINARY ASC NULLS LAST
   1 = Int64(1)
   2 = Int64(2)
   3 = Int64(8)
 
 # s3-nulls-last-descending
-SELECT "id" AS "id", "note" AS "note" FROM "orders" WHERE "id" IN (?, ?, ?) ORDER BY "note" DESC NULLS LAST
+SELECT "id" AS "id", "note" AS "note" FROM "orders" WHERE "id" IN (?, ?, ?) ORDER BY "note" COLLATE BINARY DESC NULLS LAST
   1 = Int64(1)
   2 = Int64(2)
   3 = Int64(8)
 
 # s4-binary-order-ascending
-SELECT "note" AS "note" FROM "orders" WHERE "note" IN (?, ?, ?, ?, ?, ?, ?, ?, ?) ORDER BY "note" ASC NULLS LAST
+SELECT "note" AS "note" FROM "orders" WHERE "note" COLLATE BINARY IN (?, ?, ?, ?, ?, ?, ?, ?, ?) ORDER BY "note" COLLATE BINARY ASC NULLS LAST
   1 = Utf8("")
   2 = Utf8("Abc")
   3 = Utf8("Z")
@@ -182,7 +190,7 @@ SELECT "note" AS "note" FROM "orders" WHERE "note" IN (?, ?, ?, ?, ?, ?, ?, ?, ?
   9 = Utf8("é")
 
 # s4-binary-order-descending
-SELECT "note" AS "note" FROM "orders" WHERE "note" IN (?, ?, ?, ?, ?, ?, ?, ?, ?) ORDER BY "note" DESC NULLS LAST
+SELECT "note" AS "note" FROM "orders" WHERE "note" COLLATE BINARY IN (?, ?, ?, ?, ?, ?, ?, ?, ?) ORDER BY "note" COLLATE BINARY DESC NULLS LAST
   1 = Utf8("")
   2 = Utf8("Abc")
   3 = Utf8("Z")
@@ -193,6 +201,31 @@ SELECT "note" AS "note" FROM "orders" WHERE "note" IN (?, ?, ?, ?, ?, ?, ?, ?, ?
   8 = Utf8("ä")
   9 = Utf8("é")
 
+# s4-groups-of-text-are-binary
+SELECT * FROM (SELECT "note" COLLATE BINARY AS "note", count(*) AS "rows" FROM "orders" WHERE "id" IN (?, ?, ?, ?) GROUP BY "note" COLLATE BINARY) AS "grouped" ORDER BY "note" COLLATE BINARY ASC NULLS LAST
+  1 = Int64(4)
+  2 = Int64(5)
+  3 = Int64(9)
+  4 = Int64(10)
+
+# s4-min-max-of-text-is-binary
+SELECT min("note" COLLATE BINARY) AS "lo", max("note" COLLATE BINARY) AS "hi" FROM "orders" WHERE "id" IN (?, ?, ?, ?, ?, ?)
+  1 = Int64(4)
+  2 = Int64(5)
+  3 = Int64(6)
+  4 = Int64(8)
+  5 = Int64(9)
+  6 = Int64(10)
+
+# s4-sort-by-a-text-aggregate
+SELECT * FROM (SELECT "customer" COLLATE BINARY AS "customer", min("note" COLLATE BINARY) AS "lo" FROM "orders" WHERE "id" IN (?, ?, ?, ?, ?, ?) GROUP BY "customer" COLLATE BINARY) AS "grouped" ORDER BY "lo" COLLATE BINARY ASC NULLS LAST
+  1 = Int64(1)
+  2 = Int64(4)
+  3 = Int64(5)
+  4 = Int64(6)
+  5 = Int64(9)
+  6 = Int64(10)
+
 # s5-contains-is-case-sensitive
 SELECT "id" AS "id" FROM "orders" WHERE instr("note", ?) > 0 ORDER BY "id" ASC NULLS LAST
   1 = Utf8("abc")
@@ -202,11 +235,11 @@ SELECT "id" AS "id" FROM "orders" WHERE instr("note", ?) = 1
   1 = Utf8("Ab")
 
 # s6-multi-sort-country-then-amount-desc
-SELECT "id" AS "id", "country" AS "country", "amount" AS "amount" FROM "orders" ORDER BY "country" ASC NULLS LAST, "amount" DESC NULLS LAST LIMIT ?
+SELECT "id" AS "id", "country" AS "country", "amount" AS "amount" FROM "orders" ORDER BY "country" COLLATE BINARY ASC NULLS LAST, "amount" DESC NULLS LAST LIMIT ?
   1 = Int64(3)
 
 # s6-multi-sort-null-group-first
-SELECT "id" AS "id", "country" AS "country" FROM "orders" ORDER BY "country" ASC NULLS FIRST, "id" ASC NULLS LAST LIMIT ?
+SELECT "id" AS "id", "country" AS "country" FROM "orders" ORDER BY "country" COLLATE BINARY ASC NULLS FIRST, "id" ASC NULLS LAST LIMIT ?
   1 = Int64(2)
 
 # s6-offset-with-sort

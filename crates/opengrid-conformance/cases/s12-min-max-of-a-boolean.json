@@ -1,0 +1,67 @@
+{
+  "id": "s12-min-max-of-a-boolean",
+  "rule": "S12",
+  "query": {
+    "source": "orders",
+    "select": [
+      "customer"
+    ],
+    "filter": {
+      "field": "id",
+      "op": "in",
+      "value": [
+        1,
+        2,
+        4,
+        9,
+        10
+      ]
+    },
+    "group": [
+      "customer"
+    ],
+    "aggregate": [
+      {
+        "fn": "min",
+        "as": "lo",
+        "field": "flag"
+      },
+      {
+        "fn": "max",
+        "as": "hi",
+        "field": "flag"
+      }
+    ],
+    "sort": [
+      {
+        "field": "customer",
+        "direction": "asc"
+      }
+    ]
+  },
+  "expected": {
+    "columns": [
+      "customer",
+      "lo",
+      "hi"
+    ],
+    "rows": [
+      [
+        "Alpha",
+        false,
+        true
+      ],
+      [
+        "Beta",
+        null,
+        null
+      ],
+      [
+        "Epsilon",
+        false,
+        false
+      ]
+    ]
+  },
+  "ordered": true
+}

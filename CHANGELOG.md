@@ -94,6 +94,12 @@ Two things belong in every release entry and are easy to leave out:
   without an `opengrid-selection-change` ([#728](https://github.com/casoon/opengrid/issues/728)).
 - **Grid:** the arrow and page keys in the selection column scroll on past the loaded rows instead
   of losing the focus ([#729](https://github.com/casoon/opengrid/issues/729)).
+- **Connectors:** `min` and `max` of a text, groups of a text and, on SQLite, comparisons follow
+  the binary order whatever collation the column was declared with; sorting by a text `min` or
+  `max` no longer fails on PostgreSQL ([#702](https://github.com/casoon/opengrid/issues/702)).
+- **PostgreSQL:** `min` and `max` of a boolean, and `has_all` on `int[]`, `smallint[]` and
+  `varchar[]` columns, are answered instead of failing
+  ([#702](https://github.com/casoon/opengrid/issues/702)).
 
 ## [1.0.0-rc.1] - 2026-12-10
 

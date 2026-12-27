@@ -1,7 +1,9 @@
 //! A validated query becomes parameterized SQL.
 
 use opengrid_pivot::ValidatedPivotQuery;
-use opengrid_query::{Aggregate, CmpOp, Sort, SortDirection, ValidatedFilter, ValidatedQuery};
+use opengrid_query::{
+    Aggregate, AggregateFn, CmpOp, Sort, SortDirection, ValidatedFilter, ValidatedQuery,
+};
 use opengrid_types::{DataType, Schema, Value};
 
 use crate::dialect::{Dialect, Sql, quote_ident};
@@ -237,6 +239,7 @@ impl<D: Dialect> Compiler<D> {
                 .find(|aggregate| aggregate.alias.as_str() == name)
             {
                 Some(aggregate) => sql.push(&self.aggregate(aggregate)?),
+                None if !query.group.is_empty() => sql.push(&self.group_key(name)?),
                 None => sql.push(&self.column(name)?),
             }
             sql.push(" AS ");
@@ -245,15 +248,29 @@ impl<D: Dialect> Compiler<D> {
         Ok(())
     }
 
-    /// One aggregate, with the casts rule S12 demands.
+    /// A column as a grouping key: text under the binary collation, or a
+    /// case-insensitive column makes one group of `abc` and `Abc` (S4). The
+    /// projection writes the same expression, or the column would not be
+    /// grouped.
+    fn group_key(&self, name: &str) -> Result<String, CompileError> {
+        Ok(self
+            .dialect
+            .collate(&self.column(name)?, self.data_type(name)?))
+    }
+
+    /// One aggregate, with the casts rule S12 demands and, for the extremes of
+    /// a text, the order of rule S4.
     pub(crate) fn aggregate(&self, aggregate: &Aggregate) -> Result<String, CompileError> {
         let Some(field) = &aggregate.field else {
             // `count(*)` counts rows, `count("x")` counts non-NULL values — two
             // different questions (S11).
             return Ok("count(*)".to_owned());
         };
-        let column = self.column(field.as_str())?;
+        let mut column = self.column(field.as_str())?;
         let data_type = self.data_type(field.as_str())?;
+        if matches!(aggregate.function, AggregateFn::Min | AggregateFn::Max) {
+            column = self.dialect.collate(&column, data_type);
+        }
         Ok(self
             .dialect
             .aggregate(aggregate.function, &column, data_type))
@@ -397,7 +414,16 @@ impl<D: Dialect> QueryCompiler for Compiler<D> {
 
     fn compile(&self, query: &ValidatedQuery) -> Result<CompiledQuery, CompileError> {
         let mut sql = self.sql();
+        // The sort key of a grouped query names an output column. Inside an
+        // expression - a collation, `IS NULL` - `ORDER BY` reads a name as a
+        // column of the table instead, so the groups are sorted one level up,
+        // where the output columns are the columns.
+        let grouped = !query.group.is_empty() || !query.aggregate.is_empty();
+        let sorted_outside = grouped && !query.sort.is_empty();
 
+        if sorted_outside {
+            sql.push("SELECT * FROM (");
+        }
         sql.push("SELECT ");
         self.projection(query, &mut sql)?;
 
@@ -415,8 +441,11 @@ impl<D: Dialect> QueryCompiler for Compiler<D> {
                 if index > 0 {
                     sql.push(", ");
                 }
-                sql.push(&self.column(field.as_str())?);
+                sql.push(&self.group_key(field.as_str())?);
             }
+        }
+        if sorted_outside {
+            sql.push(") AS \"grouped\"");
         }
 
         if !query.sort.is_empty() {
@@ -505,7 +534,7 @@ impl<D: Dialect> Compiler<D> {
         self.projection(deepest, &mut sql)?;
         for field in &pivot.rows {
             sql.push(", GROUPING(");
-            sql.push(&self.column(field.as_str())?);
+            sql.push(&self.group_key(field.as_str())?);
             sql.push(") AS ");
             sql.push(&quote_ident(&format!(
                 "{GROUPING_PREFIX}{}",
@@ -531,7 +560,7 @@ impl<D: Dialect> Compiler<D> {
                 if position > 0 {
                     sql.push(", ");
                 }
-                sql.push(&self.column(field.as_str())?);
+                sql.push(&self.group_key(field.as_str())?);
             }
             sql.push(")");
         }
@@ -540,27 +569,24 @@ impl<D: Dialect> Compiler<D> {
         sql.push(" ORDER BY ");
         let mut first = true;
         for field in &pivot.rows {
-            let column = self.column(field.as_str())?;
-            let data_type = self.data_type(field.as_str())?;
+            let key = self.group_key(field.as_str())?;
             if !first {
                 sql.push(", ");
             }
             first = false;
             // S3/S4 as everywhere, then the flag that separates a real NULL
             // group from the subtotal that shares its NULL.
-            sql.push(&self.dialect.collate(&column, data_type));
+            sql.push(&key);
             sql.push(" ASC NULLS LAST, GROUPING(");
-            sql.push(&column);
+            sql.push(&key);
             sql.push(") ASC");
         }
         for field in &pivot.columns {
-            let column = self.column(field.as_str())?;
-            let data_type = self.data_type(field.as_str())?;
             if !first {
                 sql.push(", ");
             }
             first = false;
-            sql.push(&self.dialect.collate(&column, data_type));
+            sql.push(&self.group_key(field.as_str())?);
             sql.push(" ASC NULLS LAST");
         }
 

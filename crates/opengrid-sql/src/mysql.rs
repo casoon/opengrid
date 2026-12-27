@@ -8,7 +8,7 @@
 //! | Rule | MySQL default | What is emitted |
 //! |---|---|---|
 //! | S3 | NULLs first for `ASC`, last for `DESC`; no `NULLS FIRST`/`LAST` | `(x IS NULL)` as a key of its own before `x` |
-//! | S4 | the column's collation, usually accent- and case-insensitive | `COLLATE utf8mb4_0900_bin`: code-point order, no padding |
+//! | S4 | the column's collation, usually accent- and case-insensitive | `COLLATE utf8mb4_0900_bin` on every string comparison, sort, grouping and extreme: code-point order, no padding |
 //! | S4a | — | the locale's `utf8mb4_<locale>_0900_as_cs`, then the bytes as a second key (equal by the collation orders by bytes); a locale MySQL has no collation for is [`CompileError::Unsupported`] |
 //! | S5a | `LOWER` maps one character to one | [`CompileError::Unsupported`]: the final sigma and the dotted capital I fold differently from the engine |
 //! | S12 | `sum(bigint)` → `decimal`, `avg` → `decimal` | the sum as it is, read back as the type and refused when it does not fit; `CAST(… AS DOUBLE)` for the average |

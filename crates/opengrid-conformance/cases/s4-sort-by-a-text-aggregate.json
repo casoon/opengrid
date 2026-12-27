@@ -1,0 +1,63 @@
+{
+  "id": "s4-sort-by-a-text-aggregate",
+  "rule": "S4",
+  "query": {
+    "source": "orders",
+    "select": [
+      "customer"
+    ],
+    "filter": {
+      "field": "id",
+      "op": "in",
+      "value": [
+        1,
+        4,
+        5,
+        6,
+        9,
+        10
+      ]
+    },
+    "group": [
+      "customer"
+    ],
+    "aggregate": [
+      {
+        "fn": "min",
+        "as": "lo",
+        "field": "note"
+      }
+    ],
+    "sort": [
+      {
+        "field": "lo",
+        "direction": "asc"
+      }
+    ]
+  },
+  "expected": {
+    "columns": [
+      "customer",
+      "lo"
+    ],
+    "rows": [
+      [
+        "Gamma",
+        "Abc"
+      ],
+      [
+        "Epsilon",
+        "Z"
+      ],
+      [
+        "Beta",
+        "abc"
+      ],
+      [
+        "Alpha",
+        null
+      ]
+    ]
+  },
+  "ordered": true
+}

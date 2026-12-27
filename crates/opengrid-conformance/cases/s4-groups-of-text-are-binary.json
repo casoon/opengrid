@@ -1,0 +1,60 @@
+{
+  "id": "s4-groups-of-text-are-binary",
+  "rule": "S4",
+  "query": {
+    "source": "orders",
+    "select": [
+      "note"
+    ],
+    "filter": {
+      "field": "id",
+      "op": "in",
+      "value": [
+        4,
+        5,
+        9,
+        10
+      ]
+    },
+    "group": [
+      "note"
+    ],
+    "aggregate": [
+      {
+        "fn": "count",
+        "as": "rows"
+      }
+    ],
+    "sort": [
+      {
+        "field": "note",
+        "direction": "asc"
+      }
+    ]
+  },
+  "expected": {
+    "columns": [
+      "note",
+      "rows"
+    ],
+    "rows": [
+      [
+        "Abc",
+        1
+      ],
+      [
+        "Z",
+        1
+      ],
+      [
+        "abc",
+        1
+      ],
+      [
+        "z",
+        1
+      ]
+    ]
+  },
+  "ordered": true
+}
