@@ -275,9 +275,18 @@ export async function loadColumns(name, rows, schema, io) {
  * must not interleave their packs.
  */
 export function columnLoader(io) {
+  const inTurn = createQueue();
+  return (name, rows, schema) => inTurn(() => loadColumns(name, rows, schema, io));
+}
+
+/**
+ * Runs one task after the other: the engine holds one load that has begun, so a second one waits
+ * for its end. A task that fails does not stop the next.
+ */
+export function createQueue() {
   let queue = Promise.resolve();
-  return (name, rows, schema) => {
-    const run = queue.then(() => loadColumns(name, rows, schema, io));
+  return (task) => {
+    const run = queue.then(task);
     queue = run.catch(() => {});
     return run;
   };

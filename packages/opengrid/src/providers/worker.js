@@ -1,6 +1,6 @@
 /** The provider that runs the engine in a module worker, and the change streams it forwards. Internal. */
 
-import { columnLoader, piecesOf, rowsJson, sizeOf, toTransferable } from "../pack.js";
+import { columnLoader, createQueue, piecesOf, rowsJson, sizeOf, toTransferable } from "../pack.js";
 
 /**
  * A provider that runs the engine inside a module worker.
@@ -52,6 +52,7 @@ export function createWorkerProvider({
   }
 
   const watchers = createWatchers();
+  const streamInTurn = createQueue();
 
   // Rows as packs of columns (issue #445): to the worker, which owns the engine.
   let started = Promise.resolve();
@@ -105,16 +106,18 @@ export function createWorkerProvider({
      */
     async loadStream(name, source, schema, options = {}) {
       await start();
-      await request({ type: "load_begin", name, schema, size: sizeOf(source) });
-      try {
-        for await (const buffer of piecesOf(source, options.chunkSize)) {
-          await request({ type: "load_chunk", bytes: buffer }, [buffer]);
+      await streamInTurn(async () => {
+        await request({ type: "load_begin", name, schema, size: sizeOf(source) });
+        try {
+          for await (const buffer of piecesOf(source, options.chunkSize)) {
+            await request({ type: "load_chunk", bytes: buffer }, [buffer]);
+          }
+          await request({ type: "load_end" });
+        } catch (error) {
+          await request({ type: "load_abort" });
+          throw error;
         }
-        await request({ type: "load_end" });
-      } catch (error) {
-        await request({ type: "load_abort" });
-        throw error;
-      }
+      });
       watchers.loaded(name);
     },
 
