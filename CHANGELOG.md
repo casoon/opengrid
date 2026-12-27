@@ -90,6 +90,8 @@ Two things belong in every release entry and are easy to leave out:
 - **Editing:** closing an editor or saving the record form without typing changes nothing and
   fires no event, also over `NULL`, line breaks and spaces at the ends; typed text keeps its
   spaces ([#727](https://github.com/casoon/opengrid/issues/727)).
+- **Grid:** a click on a group header or a total leaves the selection as it is; it was cleared
+  without an `opengrid-selection-change` ([#728](https://github.com/casoon/opengrid/issues/728)).
 
 ## [1.0.0-rc.1] - 2026-12-10
 

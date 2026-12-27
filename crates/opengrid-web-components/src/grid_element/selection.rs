@@ -232,6 +232,11 @@ pub(super) fn select_only(host: &HtmlElement, runtime: &Rc<RefCell<GridRuntime>>
         return;
     }
     if is_grouped(host) || keyed(&runtime.borrow()) {
+        // A group header or a total is no record: the click is not about the
+        // selection, and clearing it would be a change nobody is told of.
+        if record_at(&runtime.borrow(), row).is_none() {
+            return;
+        }
         runtime.borrow_mut().selection.picked.clear();
         pick_row(host, runtime, row, false);
         return;
