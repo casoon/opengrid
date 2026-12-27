@@ -65,6 +65,9 @@ Two things belong in every release entry and are easy to leave out:
   the old count back ([#705](https://github.com/casoon/opengrid/issues/705)).
 - **Formats:** a column of dates with `kind: "date"` shows its day in every time zone; west of UTC
   it showed the day before ([#699](https://github.com/casoon/opengrid/issues/699)).
+- **MySQL:** a sum that does not fit its type is an error instead of the largest number that does,
+  a failed statement no longer interrupts the next one on its connection, and `icontains` keeps
+  the rest of the filter in the database ([#703](https://github.com/casoon/opengrid/issues/703)).
 
 ## [1.0.0-rc.1] - 2026-12-10
 
