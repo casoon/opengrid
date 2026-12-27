@@ -1,8 +1,11 @@
 //! `opengrid-server propose` and `opengrid-server --config <file>`.
 
+mod stop;
+
 use std::process::ExitCode;
 
 use opengrid_serve::{Config, DEFAULT_CONNECTION_ENV, read_proposal};
+use opengrid_server::ErrorReport;
 
 const USAGE: &str = "usage:
   opengrid-server propose [--database-env VAR] [--namespace SCHEMA] [--out FILE]
@@ -65,6 +68,7 @@ async fn serve(path: &str) -> Result<(), String> {
     let server = config
         .into_builder(|name| std::env::var(name).ok())
         .map_err(|e| e.to_string())?
+        .on_error(|report| eprintln!("{}", report_line(report)))
         .build()
         .await
         .map_err(|e| e.to_string())?;
@@ -76,10 +80,41 @@ async fn serve(path: &str) -> Result<(), String> {
         listener.local_addr().map_err(|e| e.to_string())?,
         server.state().registry().names().join(", ")
     );
-    axum::serve(listener, server.router())
-        .with_graceful_shutdown(async {
-            let _ = tokio::signal::ctrl_c().await;
+    let (stop, stopping) = tokio::sync::watch::channel(false);
+    let router = server
+        .router()
+        .layer(axum::middleware::map_response(move |response| {
+            let stopping = stopping.clone();
+            async move { stop::ends_with_the_server(response, stopping) }
+        }));
+    axum::serve(listener, router)
+        .with_graceful_shutdown(async move {
+            stop::stop_signal().await;
+            let _ = stop.send(true);
+            // A long export may still run: whoever asks twice does not wait.
+            tokio::spawn(async {
+                stop::stop_signal().await;
+                std::process::exit(1);
+            });
         })
         .await
         .map_err(|e| e.to_string())
+}
+
+/// A failure the caller was not told in full, as one line for the operator:
+/// the reference the caller can quote, and the cause. What a database says may
+/// hold a line break; a second line would look like a report of its own.
+fn report_line(report: &ErrorReport) -> String {
+    let reference = report
+        .reference
+        .as_ref()
+        .map_or(String::new(), |reference| {
+            format!(" (reference {reference})")
+        });
+    let detail: String = report
+        .detail
+        .chars()
+        .map(|c| if c.is_control() { ' ' } else { c })
+        .collect();
+    format!("{}{reference}: {detail}", report.code.as_str())
 }

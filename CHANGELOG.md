@@ -103,6 +103,10 @@ Two things belong in every release entry and are easy to leave out:
 - **Grid:** `refresh` no longer shows an added row twice once it is saved, and says when it drops
   a selection; `set_provider` on a grid in the page asks for the groups, the tree and the facet
   values of the new source ([#722](https://github.com/casoon/opengrid/issues/722)).
+- **`opengrid-server`:** the cause of a failure is on stderr under the reference the caller got; it was
+  written nowhere ([#743](https://github.com/casoon/opengrid/issues/743)).
+- **`opengrid-server`:** Ctrl-C and SIGTERM end it while a page watches a source; running answers
+  finish, and a second signal ends it at once ([#744](https://github.com/casoon/opengrid/issues/744)).
 
 ## [1.0.0-rc.1] - 2026-12-10
 
