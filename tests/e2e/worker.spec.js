@@ -224,3 +224,44 @@ test("keeps the main thread responsive during a large query", async ({ page }) =
   expect(measurement.frames).toBeGreaterThan(5);
   expect(measurement.maxGap).toBeLessThan(100);
 });
+
+// A worker that is not there answers nothing at all (issue #724).
+test("a worker that cannot start is an error, and the next call tries again", async ({ page }) => {
+  await page.goto("/tests/e2e/fixtures/worker-grid.html");
+  await page.waitForFunction(() => window.__opengridReady);
+  let missing = true;
+  await page.route("**/late-worker.js", (route) =>
+    missing ? route.fulfill({ status: 404 }) : route.fallback({ url: route.request().url().replace("late-worker", "worker") }),
+  );
+  await page.evaluate(async () => {
+    const { loadOpengrid, createWorkerProvider } = await import("/packages/opengrid/loader.js");
+    const { module } = await loadOpengrid();
+    window.__late = createWorkerProvider({ workerUrl: "/packages/opengrid/late-worker.js" });
+    module.set_provider(document.querySelector("opengrid-grid"), window.__late);
+  });
+  await expect.poll(() => statusText(page)).toContain("the engine worker did not start");
+
+  missing = false;
+  const rows = await page.evaluate(async () => {
+    const schema = await (await fetch("/tests/e2e/fixtures/grid-orders.schema.json")).text();
+    const csv = await (await fetch("/tests/e2e/fixtures/grid-orders.csv")).arrayBuffer();
+    await window.__late.load("orders", csv, schema);
+    return (await window.__late.stats()).kind;
+  });
+  expect(rows).toBe("worker");
+  await expect.poll(() => statusText(page)).toContain("matches");
+});
+
+test("an engine module that does not load is an error on every call, not once", async ({ page }) => {
+  await page.goto("/tests/e2e/fixtures/worker-grid.html");
+  const said = await page.evaluate(async () => {
+    const { createWorkerProvider } = await import("/packages/opengrid/loader.js");
+    const provider = createWorkerProvider({ moduleUrl: "/no-such-engine.js" });
+    const first = await provider.stats().catch((error) => error.message);
+    const kept = provider.worker !== undefined;
+    return { first, kept };
+  });
+  expect(said.first).toContain("no-such-engine.js");
+  // The next call starts another worker, which may find the file.
+  expect(said.kept).toBe(false);
+});

@@ -30,6 +30,12 @@ Two things belong in every release entry and are easy to leave out:
   `front`, an AppleScript keyword, and failed on its first poll; nothing spoken yet is no longer
   logged as `missing value` ([#668](https://github.com/casoon/opengrid/issues/668)).
 
+### Fixed
+
+- **Worker:** a worker that cannot start (a missing file, a CSP that blocks it) is an error in the
+  grid instead of "Loading …" without end, and the next call tries again
+  ([#724](https://github.com/casoon/opengrid/issues/724)).
+
 ## [1.0.0-rc.1] - 2026-12-10
 
 The first release candidate for 1.0. The public API is frozen: no breaking change is planned
