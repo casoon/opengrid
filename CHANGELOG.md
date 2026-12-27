@@ -120,6 +120,8 @@ Two things belong in every release entry and are easy to leave out:
   ([#750](https://github.com/casoon/opengrid/issues/750)).
 - **Grid:** new rows can be pasted into a grid whose required column is read-only
   ([#751](https://github.com/casoon/opengrid/issues/751)).
+- **Grid:** `set_columns(host, {})`, and `presentation: undefined` of `connect`, take the presentation
+  away; everything but pins stayed ([#756](https://github.com/casoon/opengrid/issues/756)).
 
 ## [1.0.0-rc.1] - 2026-12-10
 

@@ -32,8 +32,9 @@ fn recolumn_from(host: &HtmlElement, mut before: Option<Arrangement>) {
         return;
     };
     let raw = presentation::raw(host);
-    if raw.is_empty() {
-        // Nothing to check; a configuration taken away takes its pins along.
+    if raw.is_empty() && *presentation::styles(host) == presentation::ColumnStyles::default() {
+        // Nothing to check and nothing drawn; one refused before takes its pins along.
+        presentation::refuse(host, false);
         if let Some(before) = before {
             rearrange(host, &runtime, before, None);
         }
