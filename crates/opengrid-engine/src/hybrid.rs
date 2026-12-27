@@ -70,6 +70,19 @@ impl<S: SendDataSource> HybridSource<S> {
             return Ok((partial, plan));
         };
 
+        // With work left the source was asked for every row (paging stays here),
+        // so an answer that counts more than it holds was cut at a limit.
+        if partial.total_count > partial.row_count() as u64 {
+            return Err(DataSourceError::LimitExceeded {
+                message: format!(
+                    "the source sent {} of the {} rows the rest of this query needs; \
+                     narrow the filter",
+                    partial.row_count(),
+                    partial.total_count
+                ),
+            });
+        }
+
         // The partial answer becomes the local engine's data, and the client
         // query is a complete query over it: the remaining steps, in pipeline
         // order, including the row count the grid shows — `total_count` is
