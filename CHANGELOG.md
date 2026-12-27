@@ -30,6 +30,11 @@ Two things belong in every release entry and are easy to leave out:
   `front`, an AppleScript keyword, and failed on its first poll; nothing spoken yet is no longer
   logged as `missing value` ([#668](https://github.com/casoon/opengrid/issues/668)).
 
+### Fixed
+
+- **Export:** `exportRows` exports views with list columns; it was refused, because the lists were
+  added to the sort ([#701](https://github.com/casoon/opengrid/issues/701)).
+
 ## [1.0.0-rc.1] - 2026-12-10
 
 The first release candidate for 1.0. The public API is frozen: no breaking change is planned
