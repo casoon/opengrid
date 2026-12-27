@@ -315,6 +315,15 @@ impl<'a> Aggregates<'a> {
                 Accumulator::Avg { sum, count } => {
                     option(*count > 0, || Value::Float64(*sum / *count as f64))
                 }
+                Accumulator::AvgDecimal {
+                    sum,
+                    spilled,
+                    scale,
+                    count,
+                } => option(*count > 0, || {
+                    let total = (*sum as f64 + *spilled) / 10f64.powi(i32::from(*scale));
+                    Value::Float64(total / *count as f64)
+                }),
                 Accumulator::Extreme { .. } => unreachable!("handled above"),
             };
             // Validation only admits the types of the result table (S12), so a
@@ -356,6 +365,15 @@ enum Accumulator {
         sum: f64,
         count: i64,
     },
+    /// `avg` over decimals: the coefficients are added exactly and divided
+    /// once, so values that cancel give 0 (issue #707). What no longer fits
+    /// `i128` moves on to `spilled` — an average has no overflow.
+    AvgDecimal {
+        sum: i128,
+        spilled: f64,
+        scale: u8,
+        count: i64,
+    },
     /// `min`/`max`: the order-preserving key of the extreme value and the input
     /// row it sits in, so the result can be taken from the input column.
     Extreme {
@@ -388,7 +406,15 @@ impl Accumulator {
                     seen: false,
                 },
             },
-            AggregateFn::Avg => Accumulator::Avg { sum: 0.0, count: 0 },
+            AggregateFn::Avg => match input {
+                Some(DataType::Decimal { scale, .. }) => Accumulator::AvgDecimal {
+                    sum: 0,
+                    spilled: 0.0,
+                    scale,
+                    count: 0,
+                },
+                _ => Accumulator::Avg { sum: 0.0, count: 0 },
+            },
             AggregateFn::Min | AggregateFn::Max => Accumulator::Extreme {
                 key: None,
                 scratch: Vec::new(),
@@ -444,6 +470,23 @@ impl Accumulator {
             }
             (Accumulator::Avg { sum, count }, AggregateFn::Avg, _) => {
                 *sum += as_number(column, row, alias)?;
+                *count += 1;
+            }
+            (
+                Accumulator::AvgDecimal {
+                    sum,
+                    spilled,
+                    count,
+                    ..
+                },
+                AggregateFn::Avg,
+                Values::Decimal(values),
+            ) => {
+                let value = values.get(row);
+                *sum = sum.checked_add(value).unwrap_or_else(|| {
+                    *spilled += *sum as f64;
+                    value
+                });
                 *count += 1;
             }
             (
@@ -601,14 +644,11 @@ fn overflow(alias: &FieldName) -> ExecuteError {
     }
 }
 
-/// `avg` over Int64, Decimal or Float64 is a float (rule S12).
+/// `avg` over Int64 or Float64 adds floats (rule S12); decimals are added exactly.
 fn as_number(column: &Column, row: usize, field: &FieldName) -> Result<f64, ExecuteError> {
     Ok(match (column.values(), column.data_type()) {
         (Values::Int64(values), _) => values.get(row) as f64,
         (Values::Float64(values), _) => values[row],
-        (Values::Decimal(values), DataType::Decimal { scale, .. }) => {
-            values.get(row) as f64 / 10f64.powi(scale as i32)
-        }
         (_, other) => {
             return Err(ExecuteError::Value {
                 field: field.to_string(),

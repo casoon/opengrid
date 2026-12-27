@@ -54,3 +54,41 @@ fn a_decimal_sum_of_39_digits_is_an_error_not_an_unreadable_value() {
     let back = wire::result_from_json(&wire::result_to_json(&result)).expect("reads back");
     assert_eq!(back.row_count(), 1);
 }
+
+fn average_of(column: DataType, rows: &str) -> opengrid_types::Value {
+    let schema = Schema::new(vec![Field::new(FieldName::new("n").unwrap(), column)]);
+    let table = load_json(rows.as_bytes(), &schema).expect("the rows load");
+    let query: Query = opengrid_json::from_str(
+        r#"{"source":"t","select":[],"aggregate":[{"fn":"avg","as":"mean","field":"n"}]}"#,
+    )
+    .expect("a query");
+    let query = query.validate(&schema, &Limits::default()).expect("valid");
+    let result = block_on(LocalDataSource::new(table).execute(query)).expect("an average");
+    result.columns[0][0].clone()
+}
+
+/// Decimals are added exactly and divided once, as PostgreSQL does: added as
+/// floats, these three gave 1.85e-17 (issue #707).
+#[test]
+fn a_decimal_average_that_cancels_is_zero() {
+    let decimal = DataType::decimal(12, 2).unwrap();
+    let zero = average_of(
+        decimal,
+        r#"[{"n":"0.10"},{"n":"0.20"},{"n":"-0.30"},{"n":null}]"#,
+    );
+    assert_eq!(zero, opengrid_types::Value::Float64(0.0));
+    let mean = average_of(decimal, r#"[{"n":"0.10"},{"n":"0.20"}]"#);
+    assert_eq!(mean, opengrid_types::Value::Float64(0.15));
+}
+
+/// An average has no overflow, also when the exact sum passes `i128`.
+#[test]
+fn a_decimal_average_goes_past_the_exact_sum() {
+    let big = "90000000000000000000000000000000000000";
+    let rows = format!(r#"[{{"n":"{big}"}},{{"n":"{big}"}},{{"n":"{big}"}}]"#);
+    let opengrid_types::Value::Float64(mean) = average_of(DataType::decimal(38, 0).unwrap(), &rows)
+    else {
+        panic!("a float");
+    };
+    assert!((mean / 9e37 - 1.0).abs() < 1e-12, "{mean}");
+}

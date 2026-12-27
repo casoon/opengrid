@@ -30,6 +30,14 @@ Two things belong in every release entry and are easy to leave out:
   `front`, an AppleScript keyword, and failed on its first poll; nothing spoken yet is no longer
   logged as `missing value` ([#668](https://github.com/casoon/opengrid/issues/668)).
 
+### Fixed
+
+- **Engine:** an `avg` over decimals adds them exactly and divides once, as PostgreSQL does; values
+  that cancel give 0 ([#707](https://github.com/casoon/opengrid/issues/707)).
+- **Server:** a source that only hands out rows (`Rows`) averages integers of any size, and answers a
+  cycle in a tree as an error of the data instead of an outage
+  ([#707](https://github.com/casoon/opengrid/issues/707)).
+
 ## [1.0.0-rc.1] - 2026-12-10
 
 The first release candidate for 1.0. The public API is frozen: no breaking change is planned
