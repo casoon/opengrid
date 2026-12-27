@@ -381,7 +381,8 @@ roots), then the browser's. A page with `lang="de"` therefore formats `1.234,5`
 in an English browser too, in agreement with the voice a screen reader uses. When
 a `lang` changes, the formats are resolved again and the element redraws; a
 format with an explicit `locale` does not move. A function format is the page's
-own and is never touched.
+own and is never touched. A date is formatted as the day it is, in every time
+zone; `timeZone` applies to timestamps only.
 
 A column without a format is rendered in Rust and never crosses the WASM/JS
 boundary. `Intl` takes a JavaScript number, so a decimal beyond 2^53 loses
