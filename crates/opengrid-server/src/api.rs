@@ -333,13 +333,16 @@ async fn query(
             // The count of the same query a moment ago is not asked for again
             // (issue #457).
             let known = state.counts.get(&source_name, &validated);
+            let changes = state.counts.changes(&source_name);
             let answered = source
                 .data
                 .execute_counted(validated.clone(), known)
                 .await?;
-            state
-                .counts
-                .put(&source_name, &validated, answered.total_count);
+            if known.is_none() {
+                state
+                    .counts
+                    .put(&source_name, &validated, answered.total_count, changes);
+            }
             Ok(answered)
         }
     };
