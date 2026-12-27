@@ -180,8 +180,9 @@ impl ServerBuilder {
 
     /// The most rows an Excel export may have, below the 1 048 576 a sheet
     /// holds (that stays the hard bound): the workbook is assembled before its
-    /// first byte, so the file is held in memory once per running export and
-    /// the time counts against the server's timeout. Default 1 000 000.
+    /// first byte, so the file is held in memory once per running export. Its
+    /// status is sent once the first rows are read; from then on the timeout
+    /// bounds each fetch, not the whole. Default 1 000 000.
     pub fn max_xlsx_rows(mut self, rows: u64) -> Self {
         self.settings.max_xlsx_rows = rows;
         self

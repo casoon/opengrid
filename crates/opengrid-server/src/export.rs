@@ -40,8 +40,10 @@
 //! [`BUFFERED_PIECES`] pieces; when the client reads slowly, the next fetch
 //! waits, so the server holds a few pieces whatever the export's length.
 //!
-//! A client that goes away is noticed at the next piece: the send fails, the
-//! export is dropped, and PostgreSQL's transaction and cursor end with it.
+//! A client that goes away is noticed while the next piece is read, by its
+//! dropped body — an Excel file sends nothing until its end, so a failed send
+//! would come too late (issue #747). The export is dropped, and PostgreSQL's
+//! transaction and cursor end with it.
 //!
 //! # Three bounds on what an export holds
 //!
@@ -107,7 +109,7 @@ use opengrid_pivot::{Calc, Measure, PivotResult};
 use opengrid_query::{Limits, ValidatedQuery};
 use tokio::sync::{OwnedSemaphorePermit, oneshot};
 
-use crate::api::{AppState, Failure, Reporter, admit, source_failed};
+use crate::api::{AppState, Failure, Reporter, admit, source_failed, watched_body};
 use crate::registry::Source;
 
 /// Rows read from the source at a time — the `max_limit` a page has by default,
@@ -183,6 +185,7 @@ pub(crate) async fn export(
 
     let (ready, started) = oneshot::channel();
     let (sender, channel) = Channel::<Bytes, Broken>::new(BUFFERED_PIECES);
+    let (body, gone) = watched_body(channel);
     tokio::spawn(stream(
         Arc::clone(&source),
         query,
@@ -193,6 +196,7 @@ pub(crate) async fn export(
         state.timeout,
         ready,
         Outlet::new(sender),
+        gone,
         permit,
         state.reporter.clone(),
     ));
@@ -220,7 +224,7 @@ pub(crate) async fn export(
         Ok(Ok(started)) => started?,
     };
 
-    let mut response = Response::new(Body::new(channel));
+    let mut response = Response::new(body);
     let headers = response.headers_mut();
     headers.insert(
         header::CONTENT_TYPE,
@@ -450,6 +454,7 @@ async fn stream(
     timeout: Duration,
     mut ready: oneshot::Sender<Result<u64, Failure>>,
     mut outlet: Outlet,
+    gone: impl Future<Output = ()>,
     _permit: OwnedSemaphorePermit,
     reporter: Reporter,
 ) {
@@ -557,14 +562,15 @@ async fn stream(
     // After the first byte: each fetch has the timeout to itself, and so has
     // the client to take each piece. Any return from here on without
     // `finish` breaks the body off (`Outlet`).
+    let mut gone = std::pin::pin!(gone);
     while !last {
-        let piece = match step(
-            rows.next_piece(PIECE_ROWS),
-            tokio::time::sleep(timeout),
-            canceller.as_ref(),
-        )
-        .await
-        {
+        let give_up = async {
+            tokio::select! {
+                () = tokio::time::sleep(timeout) => {}
+                () = &mut gone => {}
+            }
+        };
+        let piece = match step(rows.next_piece(PIECE_ROWS), give_up, canceller.as_ref()).await {
             Some(Ok(piece)) => piece,
             Some(Err(error)) => {
                 outlet.abort(source_failed(error, &reporter).message);
