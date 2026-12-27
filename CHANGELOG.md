@@ -77,6 +77,9 @@ Two things belong in every release entry and are easy to leave out:
 - **Grid:** moving, hiding or showing a column keeps the sort, the filters, the facets and the
   selection by key; only a hidden column's own filter goes with it
   ([#721](https://github.com/casoon/opengrid/issues/721)).
+- **Grid:** a page language that is no language tag (`lang="de_DE"`) no longer stops the module
+  when a number is edited or pasted, and numbers can be typed on pages in Persian or Arabic
+  ([#723](https://github.com/casoon/opengrid/issues/723)).
 
 ## [1.0.0-rc.1] - 2026-12-10
 
