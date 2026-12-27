@@ -9,7 +9,9 @@
 //! What drops an entry: [`Server::notify_changed`](crate::Server::notify_changed)
 //! for that source, and its age — the server cannot know when a database
 //! changes behind its back, so an entry lives `ttl` and no longer. A `ttl` of
-//! zero switches the cache off.
+//! zero switches the cache off. Only a count that was counted is stored: a hit
+//! does not renew the age, and a count taken before a change is not put back
+//! after it.
 
 use std::collections::HashMap;
 use std::sync::Mutex;
@@ -22,14 +24,22 @@ const ENTRIES: usize = 256;
 
 pub(crate) struct CountCache {
     ttl: Duration,
-    entries: Mutex<HashMap<(String, String), (u64, Instant)>>,
+    state: Mutex<State>,
+}
+
+#[derive(Default)]
+struct State {
+    entries: HashMap<(String, String), (u64, Instant)>,
+    /// How often each source changed: a count belongs to the change it was
+    /// taken after.
+    changes: HashMap<String, u64>,
 }
 
 impl CountCache {
     pub(crate) fn new(ttl: Duration) -> Self {
         Self {
             ttl,
-            entries: Mutex::new(HashMap::new()),
+            state: Mutex::default(),
         }
     }
 
@@ -51,19 +61,35 @@ impl CountCache {
             return None;
         }
         let key = (source.to_owned(), Self::key(query)?);
-        let entries = self.entries.lock().ok()?;
-        let (count, stored) = entries.get(&key)?;
+        let state = self.state.lock().ok()?;
+        let (count, stored) = state.entries.get(&key)?;
         (stored.elapsed() < self.ttl).then_some(*count)
     }
 
-    pub(crate) fn put(&self, source: &str, query: &ValidatedQuery, count: u64) {
+    /// How often `source` changed so far: asked before counting, given to
+    /// [`put`](Self::put) with the count.
+    pub(crate) fn changes(&self, source: &str) -> u64 {
+        self.state
+            .lock()
+            .ok()
+            .and_then(|state| state.changes.get(source).copied())
+            .unwrap_or_default()
+    }
+
+    /// Stores a count taken when `source` had changed `changes` times; one
+    /// that a change has overtaken is dropped.
+    pub(crate) fn put(&self, source: &str, query: &ValidatedQuery, count: u64, changes: u64) {
         if self.ttl.is_zero() {
             return;
         }
         let Some(key) = Self::key(query) else { return };
-        let Ok(mut entries) = self.entries.lock() else {
+        let Ok(mut state) = self.state.lock() else {
             return;
         };
+        if state.changes.get(source).copied().unwrap_or_default() != changes {
+            return;
+        }
+        let entries = &mut state.entries;
         let ttl = self.ttl;
         if entries.len() >= ENTRIES {
             entries.retain(|_, (_, stored)| stored.elapsed() < ttl);
@@ -82,8 +108,9 @@ impl CountCache {
 
     /// The source changed: its counts are not to be trusted any more.
     pub(crate) fn forget(&self, source: &str) {
-        if let Ok(mut entries) = self.entries.lock() {
-            entries.retain(|(name, _), _| name != source);
+        if let Ok(mut state) = self.state.lock() {
+            state.entries.retain(|(name, _), _| name != source);
+            *state.changes.entry(source.to_owned()).or_default() += 1;
         }
     }
 }

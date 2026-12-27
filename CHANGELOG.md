@@ -60,6 +60,9 @@ Two things belong in every release entry and are easy to leave out:
 - **MCP:** a view the model sets while a change of the reader is being counted is no longer
   overwritten, and a selection is read under the query it was made on
   ([#706](https://github.com/casoon/opengrid/issues/706)).
+- **Server:** the remembered row count of a query lives `count_cache_ttl` from when it was
+  counted, however often it is read, and a query that runs while the source changes no longer puts
+  the old count back ([#705](https://github.com/casoon/opengrid/issues/705)).
 
 ## [1.0.0-rc.1] - 2026-12-10
 

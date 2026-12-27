@@ -20,10 +20,16 @@ use opengrid_datasource::wire::result_from_json;
 use opengrid_engine::datasource::LocalDataSource;
 use opengrid_engine::ingest::{CsvOptions, load_csv};
 use opengrid_server::{RowFilter, Server, SourcePolicy};
+use tokio::sync::oneshot;
 use tower::ServiceExt;
+
+/// Started, and may go on: the two ends of a query held while it runs.
+type Hold = Arc<Mutex<Option<(oneshot::Sender<()>, oneshot::Receiver<()>)>>>;
 
 struct Counting {
     inner: FromSource<LocalDataSource>,
+    /// Set: the next query waits here, having said that it started.
+    hold: Hold,
     /// The `known_count` of every query asked, in order.
     known: Arc<Mutex<Vec<Option<u64>>>>,
 }
@@ -50,8 +56,13 @@ impl Connector for Counting {
         known_count: Option<u64>,
     ) -> BoxFuture<'_, Result<QueryResult, DataSourceError>> {
         self.known.lock().unwrap().push(known_count);
+        let hold = self.hold.lock().unwrap().take();
         Box::pin(async move {
             let mut result = self.inner.execute(query).await?;
+            if let Some((started, go_on)) = hold {
+                started.send(()).unwrap();
+                go_on.await.unwrap();
+            }
             if let Some(known) = known_count {
                 result.total_count = known;
             }
@@ -61,6 +72,11 @@ impl Connector for Counting {
 }
 
 async fn started(ttl: Option<Duration>) -> (Server, Arc<Mutex<Vec<Option<u64>>>>) {
+    let (server, known, _) = held(ttl).await;
+    (server, known)
+}
+
+async fn held(ttl: Option<Duration>) -> (Server, Arc<Mutex<Vec<Option<u64>>>>, Hold) {
     let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../opengrid-conformance/data");
     let schema: Schema =
         opengrid_json::from_str(&std::fs::read_to_string(data.join("orders.schema.json")).unwrap())
@@ -68,11 +84,13 @@ async fn started(ttl: Option<Duration>) -> (Server, Arc<Mutex<Vec<Option<u64>>>>
     let csv = std::fs::read(data.join("orders.csv")).unwrap();
     let table = load_csv(&csv, &schema, CsvOptions::default()).unwrap();
     let known = Arc::new(Mutex::new(Vec::new()));
+    let hold = Hold::default();
     let mut builder = Server::builder()
         .source(
             "orders",
             Counting {
                 inner: FromSource(LocalDataSource::new(table)),
+                hold: Arc::clone(&hold),
                 known: Arc::clone(&known),
             },
             SourcePolicy {
@@ -85,7 +103,7 @@ async fn started(ttl: Option<Duration>) -> (Server, Arc<Mutex<Vec<Option<u64>>>>
     if let Some(ttl) = ttl {
         builder = builder.count_cache_ttl(ttl);
     }
-    (builder.build().await.expect("a server"), known)
+    (builder.build().await.expect("a server"), known, hold)
 }
 
 async fn ask(server: &Server, token: &str, tail: &str) -> u64 {
@@ -162,6 +180,40 @@ async fn a_count_lives_its_time_and_zero_is_off() {
 
     let (server, known) = started(Some(Duration::ZERO)).await;
     ask(&server, "de", FIRST).await;
+    ask(&server, "de", NEXT).await;
+    assert_eq!(*known.lock().unwrap(), vec![None, None]);
+}
+
+/// Reading does not keep a count alive: its age runs from when it was counted,
+/// however often it is used.
+#[tokio::test]
+async fn a_hit_does_not_renew_the_age() {
+    let (server, known) = started(Some(Duration::from_millis(200))).await;
+    // Three times its life, asked for four times as often as it ends.
+    for _ in 0..13 {
+        ask(&server, "de", FIRST).await;
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    let counted = known.lock().unwrap().iter().filter(|k| k.is_none()).count();
+    assert!(counted >= 2, "counted {counted} times");
+}
+
+/// A query that was counting while the source changed does not put its old
+/// count back.
+#[tokio::test]
+async fn a_count_from_before_a_change_is_not_kept() {
+    let (server, known, hold) = held(None).await;
+    let (started, has_started) = oneshot::channel();
+    let (go_on, may_go_on) = oneshot::channel();
+    *hold.lock().unwrap() = Some((started, may_go_on));
+
+    let change = async {
+        has_started.await.unwrap();
+        server.notify_changed("orders");
+        go_on.send(()).unwrap();
+    };
+    tokio::join!(ask(&server, "de", FIRST), change);
+
     ask(&server, "de", NEXT).await;
     assert_eq!(*known.lock().unwrap(), vec![None, None]);
 }
