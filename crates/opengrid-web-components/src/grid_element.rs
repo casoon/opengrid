@@ -597,10 +597,33 @@ export function __opengrid_numbers(values) {
     }
     return list;
 }
+// A `lang` that is no language tag (`de_DE`) makes `toLocaleString` throw: the
+// browser's language stands in for it.
+export function __opengrid_localized(value, lang, options) {
+    try {
+        return value.toLocaleString(lang || undefined, options);
+    } catch {
+        return value.toLocaleString(undefined, options);
+    }
+}
 ")]
 extern "C" {
     #[wasm_bindgen::prelude::wasm_bindgen(js_name = __opengrid_numbers)]
     fn numbers_to_array(values: &[f64]) -> js_sys::Array;
+    #[wasm_bindgen::prelude::wasm_bindgen(js_name = __opengrid_localized)]
+    fn localized(value: f64, lang: &str, options: &JsValue) -> String;
+}
+
+/// `value` as the page writes numbers: in the language of the page around
+/// `host`, or the browser's. `options` are `Intl.NumberFormat`'s.
+fn page_number(host: &HtmlElement, value: f64, options: &JsValue) -> String {
+    let lang = host
+        .closest("[lang]")
+        .ok()
+        .flatten()
+        .and_then(|owner| owner.get_attribute("lang"))
+        .unwrap_or_default();
+    localized(value, lang.trim(), options)
 }
 
 /// Updates the existing table's `aria-label` after a label change.

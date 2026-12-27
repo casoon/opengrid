@@ -48,16 +48,7 @@ pub(super) struct Orientation {
 
 /// A number as the page reads it: "1,234" or "1.234".
 fn number(host: &HtmlElement, value: u64) -> String {
-    let lang = host
-        .closest("[lang]")
-        .ok()
-        .flatten()
-        .and_then(|owner| owner.get_attribute("lang"))
-        .unwrap_or_default();
-    let lang = lang.trim();
-    js_sys::Number::from(value as f64)
-        .to_locale_string(if lang.is_empty() { "default" } else { lang })
-        .into()
+    page_number(host, value as f64, &JsValue::UNDEFINED)
 }
 
 /// Brings the crosshair and the footer's line up to the focus and the range.
