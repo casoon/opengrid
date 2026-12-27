@@ -87,6 +87,9 @@ Two things belong in every release entry and are easy to leave out:
   the page keep the sort the reader chose ([#725](https://github.com/casoon/opengrid/issues/725)).
 - **Pivot:** without a row dimension the status line no longer says "No matches" over the values
   ([#726](https://github.com/casoon/opengrid/issues/726)).
+- **Editing:** closing an editor or saving the record form without typing changes nothing and
+  fires no event, also over `NULL`, line breaks and spaces at the ends; typed text keeps its
+  spaces ([#727](https://github.com/casoon/opengrid/issues/727)).
 
 ## [1.0.0-rc.1] - 2026-12-10
 

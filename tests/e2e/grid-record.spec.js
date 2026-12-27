@@ -163,3 +163,73 @@ test("a page that keeps the event from its default opens no form", async ({ page
   expect(await page.evaluate(() => window.__opens)).toHaveLength(1);
   expect(await dialog(page)).toBe(false);
 });
+
+// What a field cannot show is not an edit: NULL reads as an empty text, a line
+// break and nothing typed are not the reader's (issue #727).
+async function openOdd(page) {
+  await open(page);
+  await page.evaluate(async () => {
+    const { createLocalProvider } = await import("/packages/opengrid/loader.js");
+    const { Engine } = await import("/examples/engine-demo/pkg/opengrid_wasm.js");
+    const provider = createLocalProvider(new Engine());
+    await provider.loadRows(
+      "courses",
+      [" spaced ", null, "two\nlines"].map((note, index) => ({ id: index + 1, name: "Odd", room: null, seats: 1, note, open: null })),
+      JSON.stringify({
+        fields: [
+          { name: "id", type: "int64", nullable: false },
+          { name: "name", type: "utf8", nullable: true },
+          { name: "room", type: "utf8", nullable: true },
+          { name: "seats", type: "int64", nullable: false },
+          { name: "note", type: "utf8", nullable: true },
+          { name: "open", type: "bool", nullable: true },
+        ],
+      }),
+    );
+    window.__module.set_provider(document.querySelector("opengrid-grid"), provider);
+  });
+  await expect.poll(() => cell(page, 0, 4)).toBe(" spaced ");
+}
+
+test("an editor closed without typing changes nothing, and typed text keeps its spaces", async ({ page }) => {
+  await openOdd(page);
+  const editing = () => shadow(page, (root) => root.querySelector('[part="editor"]') !== null);
+  for (const [row, col] of [[0, 4], [1, 4], [2, 4], [1, 2], [1, 5]]) {
+    await focusCell(page, row, col);
+    await page.keyboard.press("F2");
+    await expect.poll(editing).toBe(true);
+    await page.keyboard.press("Enter");
+    await expect.poll(editing).toBe(false);
+  }
+  expect(await page.evaluate(() => window.__cells)).toEqual([]);
+  expect(await shadow(page, (root) => root.querySelectorAll("td[data-changed]").length)).toBe(0);
+
+  await focusCell(page, 1, 4);
+  await page.keyboard.press("F2");
+  await page.keyboard.type("  typed ");
+  await page.keyboard.press("Enter");
+  const [change] = await page.evaluate(() => window.__cells);
+  expect(change).toMatchObject({ column: "note", value: "  typed ", previous: "" });
+  // Read back from the grid itself: opened again, it is what was typed.
+  await focusCell(page, 1, 4);
+  await page.keyboard.press("F2");
+  expect(await shadow(page, (root) => root.querySelector('[part="editor"]').value)).toBe("  typed ");
+});
+
+test("a record saved after one change fires that one, whatever the other fields cannot show", async ({ page }) => {
+  await openOdd(page);
+  for (const row of [0, 1, 2]) {
+    await focusCell(page, row, 3);
+    await page.keyboard.press("Shift+F2");
+    await expect.poll(() => dialog(page)).toBe(true);
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.type("7");
+    await page.keyboard.press("Enter");
+    await expect.poll(() => dialog(page)).toBe(false);
+  }
+  expect((await page.evaluate(() => window.__cells)).map(({ row, column, value }) => [row, column, value])).toEqual([
+    [0, "seats", "7"],
+    [1, "seats", "7"],
+    [2, "seats", "7"],
+  ]);
+});
