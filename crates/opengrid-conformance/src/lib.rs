@@ -102,7 +102,7 @@ pub fn block_on<F: Future>(future: F) -> F::Output {
     });
     let waker = Waker::from(std::sync::Arc::clone(&woken));
     let mut context = Context::from_waker(&waker);
-    let mut future = Box::pin(future);
+    let mut future = std::pin::pin!(future);
     loop {
         woken
             .woken
