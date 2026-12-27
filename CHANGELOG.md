@@ -115,6 +115,9 @@ Two things belong in every release entry and are easy to leave out:
   finish, and a second signal ends it at once ([#744](https://github.com/casoon/opengrid/issues/744)).
 - **Grid:** a header drag the browser cancels leaves the column where it was
   ([#749](https://github.com/casoon/opengrid/issues/749)).
+- **Grid:** after a change of `row-key`, edits and selections name records by the new field; they kept
+  the old one's values. The rows are asked for again, and undo starts anew
+  ([#750](https://github.com/casoon/opengrid/issues/750)).
 
 ## [1.0.0-rc.1] - 2026-12-10
 

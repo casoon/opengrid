@@ -381,13 +381,18 @@ impl GridState {
     /// Names the field whose value identifies a record (`row-key`).
     ///
     /// A different field makes every key the page gave meaningless, so what
-    /// was said about cells goes with it.
+    /// was said about cells goes with it — and so do the values held of a
+    /// hidden key, which are the old field's (issue #750).
     pub fn set_row_key(&mut self, key: Option<FieldName>) {
         if self.saves.key != key {
             self.saves = Saves {
                 key,
                 ..Saves::default()
             };
+            self.key_hidden = false;
+            self.key_held = None;
+            // Undo names its records by the old key too.
+            self.history = Default::default();
         }
     }
 
@@ -2179,6 +2184,28 @@ mod edit_tests {
         state.set_row_key(Some(name("amount")));
         state.set_row_key(Some(name("id")));
         assert_eq!(state.cell_state(CellRef::new(1, 1)), None);
+    }
+
+    /// The values held of a hidden key are the old field's: under another key
+    /// they would name every record wrongly (issue #750).
+    #[test]
+    fn a_new_row_key_forgets_the_hidden_ones_values() {
+        let mut state = GridState::new(Schema::new(schema().fields()[1..].to_vec()));
+        state.set_row_key(Some(name("id")));
+        state.set_row_key_hidden(true);
+        state.set_window(Window::new(0, 10));
+        let full = result(&[(1, "DE", 10), (2, "FR", 20)], 2);
+        let [id, country, amount] =
+            [0, 1, 2].map(|col| (full.schema.fields()[col].clone(), full.columns[col].clone()));
+        let (fields, columns) = [country, amount, id].into_iter().unzip();
+        state.apply_result(QueryResult::new(Schema::new(fields), columns, 2));
+        assert_eq!(state.row_key(1), Some(&Value::Int64(2)));
+
+        state.set_row_key(Some(name("amount")));
+        assert_eq!(state.row_key(1), Some(&Value::Int64(20)), "a shown field");
+        assert_eq!(state.row_of_key(&Value::Int64(2)), None);
+        state.set_row_key(Some(name("elsewhere")));
+        assert_eq!(state.row_key(1), None, "not known before a result");
     }
 
     /// A selection dropped before this state existed (a view applied)

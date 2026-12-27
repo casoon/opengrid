@@ -326,6 +326,13 @@ pub(super) fn on_attribute_changed(
                 } else if had_rows {
                     dispatch_selection(&host, &[]);
                 }
+                // The rows again, as for `row-muted`: a new key outside the
+                // columns comes with them, and a value the page set under the
+                // old key gives way to the source's (issue #750). A tree is
+                // keyed by `tree-key`.
+                if !host.has_attribute(grid::TREE_ATTRIBUTE) {
+                    run_query(&host, QueryKind::Window, false);
+                }
             }
         }
         PAGE_SIZE_ATTRIBUTE => {
