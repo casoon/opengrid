@@ -17,7 +17,9 @@
 //!   order, so the page is the one a sort of the whole table would give.
 //! - **Groups and aggregates**: per piece the partial aggregates — `sum`,
 //!   `count`, `min`, `max`, and `avg` as a sum and a count — merged as they
-//!   come; the averages are divided at the end.
+//!   come; the averages are divided at the end. The sum of an `avg` over int64
+//!   is kept as a 38-digit decimal: the average has no overflow, so its sum
+//!   must not have one either.
 //! - **Every match** (no `limit`, no grouping — an export, say): the matching
 //!   rows, which is what that answer is.
 //!
@@ -39,11 +41,11 @@ use std::sync::OnceLock;
 use std::task::{Context, Poll};
 use std::time::Duration;
 
-use opengrid_columns::Table;
+use opengrid_columns::{Column, ColumnBuilder, Table};
 use opengrid_engine::execute::execute as run;
 use opengrid_engine::ingest::PieceBuilder;
 use opengrid_query::{Aggregate, AggregateFn, Limits, Query, ValidatedFilter};
-use opengrid_types::{FieldName, Value};
+use opengrid_types::{DataType, Field, FieldName, Value};
 
 use crate::{
     BoxFuture, Connector, DataSourceCapabilities, DataSourceError, ExportRows, QueryResult, Schema,
@@ -260,8 +262,8 @@ impl<R: RowSource> Rows<R> {
         query: &ValidatedQuery,
     ) -> Result<QueryResult, DataSourceError> {
         let table_schema = schema.materialized();
-        let plan = Partials::of(query);
-        let partial = plan.partial_query(query, &table_schema)?;
+        let plan = Partials::of(query, &table_schema);
+        let partial = plan.partial_query(query, &plan.widened(&table_schema))?;
         let merge = plan.merge_query(query, &partial.output_schema)?;
 
         let mut held: Vec<Table> = Vec::new();
@@ -269,9 +271,8 @@ impl<R: RowSource> Rows<R> {
         let mut stream = self.source.scan(query.filter.as_ref()).await?;
         while let Some(piece) = stream.next_piece().await? {
             yield_now().await;
-            let part = run(&table_of(schema, &piece)?, &partial)
-                .map_err(engine)?
-                .table;
+            let piece = plan.widen(table_of(schema, &piece)?)?;
+            let part = run(&piece, &partial).map_err(engine)?.table;
             held_rows += part.num_rows();
             held.push(part);
             if held_rows > self.compact_at || held_rows as u64 > self.max_scan_rows {
@@ -285,7 +286,7 @@ impl<R: RowSource> Rows<R> {
         if held.is_empty() {
             // Rule S11: an aggregate without groups answers one row even over
             // no rows at all — the engine says what that row holds.
-            let empty = PieceBuilder::new(schema).finish().map_err(ingest)?;
+            let empty = plan.widen(PieceBuilder::new(schema).finish().map_err(ingest)?)?;
             held.push(run(&empty, &partial).map_err(engine)?.table);
         }
         let all = Table::concat(&partial.output_schema, &held).map_err(backend)?;
@@ -383,18 +384,28 @@ enum Part {
     Average { sum: FieldName, count: FieldName },
 }
 
+/// The type an average's int64 values are added in.
+const WIDE: DataType = DataType::Decimal {
+    precision: DataType::MAX_DECIMAL_PRECISION,
+    scale: 0,
+};
+
 struct Partials {
     partials: Vec<Aggregate>,
     parts: Vec<Part>,
+    /// Int64 columns an `avg` reads, each with the name of its copy as a
+    /// decimal ([`Partials::widen`]).
+    wide: Vec<(FieldName, FieldName)>,
 }
 
 impl Partials {
-    fn of(query: &ValidatedQuery) -> Self {
+    fn of(query: &ValidatedQuery, schema: &Schema) -> Self {
         let name = |i: usize, what: &str| {
             FieldName::new(format!("__og_{i}_{what}")).expect("a valid identifier")
         };
         let mut partials = Vec::new();
         let mut parts = Vec::new();
+        let mut wide = Vec::new();
         for (i, aggregate) in query.aggregate.iter().enumerate() {
             let partial = |function, alias: FieldName| Aggregate {
                 field: aggregate.field.clone(),
@@ -403,7 +414,16 @@ impl Partials {
             };
             if aggregate.function == AggregateFn::Avg {
                 let (sum, count) = (name(i, "sum"), name(i, "count"));
-                partials.push(partial(AggregateFn::Sum, sum.clone()));
+                let mut total = partial(AggregateFn::Sum, sum.clone());
+                if let Some(field) = &aggregate.field
+                    && schema.field(field.as_str()).map(|field| field.data_type)
+                        == Some(DataType::Int64)
+                {
+                    let copy = name(i, "wide");
+                    wide.push((field.clone(), copy.clone()));
+                    total.field = Some(copy);
+                }
+                partials.push(total);
                 partials.push(partial(AggregateFn::Count, count.clone()));
                 parts.push(Part::Average { sum, count });
             } else {
@@ -412,7 +432,49 @@ impl Partials {
                 parts.push(Part::One(alias));
             }
         }
-        Self { partials, parts }
+        Self {
+            partials,
+            parts,
+            wide,
+        }
+    }
+
+    /// `schema` with the decimal copies [`widen`](Self::widen) appends.
+    fn widened(&self, schema: &Schema) -> Schema {
+        let mut fields = schema.fields().to_vec();
+        fields.extend(
+            self.wide
+                .iter()
+                .map(|(_, copy)| Field::new(copy.clone(), WIDE)),
+        );
+        Schema::new(fields)
+    }
+
+    /// A piece with every int64 column an `avg` reads copied as a decimal, whose
+    /// sum is exact and holds any number of int64 values (issue #707).
+    fn widen(&self, table: Table) -> Result<Table, DataSourceError> {
+        if self.wide.is_empty() {
+            return Ok(table);
+        }
+        let mut columns: Vec<Column> = (0..table.schema().len())
+            .map(|index| table.column_at(index).clone())
+            .collect();
+        for (field, _) in &self.wide {
+            let column = table
+                .column(field.as_str())
+                .ok_or_else(|| backend(format!("the rows have no column {field:?}")))?;
+            let mut builder = ColumnBuilder::new(WIDE, column.len());
+            for row in 0..column.len() {
+                match column.value(row) {
+                    Value::Int64(value) => builder
+                        .push_decimal(i128::from(value), 0)
+                        .map_err(backend)?,
+                    _ => builder.push_null(),
+                }
+            }
+            columns.push(builder.finish());
+        }
+        Table::new(&self.widened(table.schema()), columns).map_err(backend)
     }
 
     /// Per piece: the query's filter, its groups, the partial aggregates.
@@ -577,8 +639,9 @@ fn ingest(error: opengrid_engine::ingest::IngestError) -> DataSourceError {
     backend(format!("the source's rows: {error}"))
 }
 
+/// Keeps the kind: broken data is not an outage, nor is a result too large.
 fn engine(error: opengrid_engine::execute::ExecuteError) -> DataSourceError {
-    backend(format!("the engine: {error}"))
+    error.into()
 }
 
 fn backend(message: impl Into<String>) -> DataSourceError {

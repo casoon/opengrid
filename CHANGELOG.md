@@ -41,6 +41,11 @@ Two things belong in every release entry and are easy to leave out:
   engine ([#700](https://github.com/casoon/opengrid/issues/700)).
 - **Engine:** a `NaN` whose sign bit is set sorts after the numbers, as every other
   ([#700](https://github.com/casoon/opengrid/issues/700)).
+- **Engine:** an `avg` over decimals adds them exactly and divides once, as PostgreSQL does; values
+  that cancel give 0 ([#707](https://github.com/casoon/opengrid/issues/707)).
+- **Server:** a source that only hands out rows (`Rows`) averages integers of any size, and answers a
+  cycle in a tree as an error of the data instead of an outage
+  ([#707](https://github.com/casoon/opengrid/issues/707)).
 
 ## [1.0.0-rc.1] - 2026-12-10
 

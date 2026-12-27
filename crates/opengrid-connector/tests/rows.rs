@@ -176,3 +176,57 @@ fn a_rows_only_source_answers_every_tree_case() {
     }
     assert!(failures.is_empty(), "\n{}", failures.join("\n"));
 }
+
+/// The sum behind an average is not limited to an int64: the average is not
+/// either, and the engine alone answers it (issue #707). Eight rows are two
+/// pieces, so partials are merged as well.
+#[test]
+fn an_average_of_large_integers_has_no_overflow() {
+    let schema: Schema =
+        opengrid_json::from_str(r#"{"fields":[{"name":"n","type":"int64","nullable":true}]}"#)
+            .unwrap();
+    let query: opengrid_query::Query = opengrid_json::from_str(
+        r#"{"source":"t","aggregate":[{"fn":"avg","as":"mean","field":"n"},
+            {"fn":"count","as":"rows"}]}"#,
+    )
+    .unwrap();
+    let query = query
+        .validate(&schema, &opengrid_query::Limits::default())
+        .unwrap();
+    let mean_of = |values: Vec<Value>| {
+        let fixture = Fixture {
+            schema: schema.clone(),
+            stored: schema.clone(),
+            columns: vec![values],
+        };
+        let connector = Rows::new(fixture).compact_at(1);
+        let answer = block_on(connector.execute(query.clone())).expect("an average");
+        answer.columns[0][0].clone()
+    };
+    let mut large = vec![Value::Int64(i64::MAX); 8];
+    assert_eq!(mean_of(large.clone()), Value::Float64(i64::MAX as f64));
+    large.push(Value::Null);
+    assert_eq!(mean_of(large), Value::Float64(i64::MAX as f64));
+    assert_eq!(mean_of(Vec::new()), Value::Null);
+}
+
+/// A cycle is the data's fault, not an outage: the kind the other sources
+/// answer with, and the message names the node (issue #707).
+#[test]
+fn a_tree_with_a_cycle_is_an_error_of_the_data() {
+    let fixture = Fixture::of(
+        &data().join("data/tree-cycle.csv"),
+        &data().join("data/tree-cycle.schema.json"),
+    );
+    let query: opengrid_query::Query = opengrid_json::from_str(
+        r#"{"source":"tree_cycle","select":["id"],"tree":{"parent":"parent_id"}}"#,
+    )
+    .unwrap();
+    let query = query
+        .validate(&fixture.schema, &opengrid_query::Limits::default())
+        .unwrap();
+    match block_on(Rows::new(fixture).execute(query)) {
+        Err(DataSourceError::Data { message }) => assert!(message.contains("cycle"), "{message}"),
+        other => panic!("expected an error of the data, got {other:?}"),
+    }
+}
