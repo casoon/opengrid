@@ -74,6 +74,9 @@ Two things belong in every release entry and are easy to leave out:
 - **Grid:** with `page-size`, a changed filter, search, facet, sort or view starts at the first
   page instead of showing an empty one, and the arrow keys stop at the end of the page
   ([#720](https://github.com/casoon/opengrid/issues/720)).
+- **Grid:** moving, hiding or showing a column keeps the sort, the filters, the facets and the
+  selection by key; only a hidden column's own filter goes with it
+  ([#721](https://github.com/casoon/opengrid/issues/721)).
 
 ## [1.0.0-rc.1] - 2026-12-10
 

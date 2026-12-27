@@ -230,8 +230,8 @@ pub(super) fn arrangement(host: &HtmlElement) -> Option<Arrangement> {
 
 /// Builds the grid again around the view it had, when the columns stand in
 /// another order than `before` — a pin set or taken away (issue #316) — or
-/// under other bands (issue #319). One
-/// query; sort, filters, grouping, the open groups and the search stay.
+/// under other bands (issue #319), or are other columns. One
+/// query; sort, filters, grouping, the open groups, the search and the page stay.
 /// Answers whether the order changed. It fires no `opengrid-view-change`: the
 /// page's own `set_columns` comes through here too, and that is not the
 /// reader's change.
@@ -246,6 +246,16 @@ pub(super) fn rearrange(
         return false;
     }
     view.columns = columns::layout(host).borrow().clone();
+    // A filter lives in its column's field and goes with it when the column is
+    // hidden. Those are other rows, and they start at their first page.
+    let shown = columns_of(host);
+    if view
+        .filters
+        .iter()
+        .any(|entry| !shown.contains(&entry.column))
+    {
+        runtime.borrow_mut().query.page = 0;
+    }
     apply_view(host, runtime, &view, notice, true);
     true
 }
@@ -317,6 +327,7 @@ fn move_column_by(host: &HtmlElement, col: usize, by: i32, steps: usize) {
     let Some(name) = columns.get(col).cloned() else {
         return;
     };
+    let before = arrangement(host);
     // Each step is the layout's, so a column stops at the end of its run — the
     // pinned columns' or the others' — as it does for the keys.
     let mut moved = None;
@@ -341,7 +352,7 @@ fn move_column_by(host: &HtmlElement, col: usize, by: i32, steps: usize) {
     let position = order.iter().position(|column| *column == name).unwrap_or(0);
     // Rebuild **first**: it replaces the runtime, so anything set before — the
     // active cell, a notice — would be thrown away with the old one.
-    rebuild(host, true);
+    rebuild(host, before);
     // The focus follows the column, not the place it left. The query that the
     // rebuild started focuses the active cell when its result lands.
     if let Some(runtime) = runtime(host) {
@@ -369,6 +380,7 @@ pub(super) fn move_band(host: &HtmlElement, col: usize, by: i32) {
     let Some(band) = page.band(name) else {
         return;
     };
+    let before = arrangement(host);
     let moved = columns::layout(host)
         .borrow_mut()
         .move_band(&declared, &page, band, by);
@@ -384,7 +396,7 @@ pub(super) fn move_band(host: &HtmlElement, col: usize, by: i32) {
         .find(|(_, first, count)| (*first..first + count).contains(&position))
         .map_or(position, |(_, first, _)| first);
     // Rebuild **first**, as for a column: it replaces the runtime.
-    rebuild(host, true);
+    rebuild(host, before);
     if let Some(runtime) = runtime(host) {
         runtime
             .borrow_mut()
@@ -415,6 +427,7 @@ pub(super) fn hide_band(host: &HtmlElement, col: usize) {
         return;
     }
     let names: Vec<String> = shown[first..first + count].to_vec();
+    let before = arrangement(host);
     if !columns::update(host, |layout| {
         names.iter().fold(false, |changed, name| {
             layout.set_hidden(name, true) | changed
@@ -425,13 +438,14 @@ pub(super) fn hide_band(host: &HtmlElement, col: usize) {
     let visible = columns_of(host).len() as u64;
     let declared =
         grid::parse_columns(host.get_attribute(COLUMNS_ATTRIBUTE).as_deref()).len() as u64;
-    rebuild(host, true);
+    rebuild(host, before);
     announce(host, &t.column_visibility(&band, true, visible, declared));
     dispatch_view(host);
 }
 
 /// Shows or hides a column and re-runs the query.
 pub(super) fn set_column_hidden(host: &HtmlElement, name: &str, hidden: bool) {
+    let before = arrangement(host);
     if !columns::update(host, |layout| layout.set_hidden(name, hidden)) {
         return;
     }
@@ -446,7 +460,7 @@ pub(super) fn set_column_hidden(host: &HtmlElement, name: &str, hidden: bool) {
         .is_some_and(|panel| panel.matches(":popover-open").unwrap_or(false));
     // Rebuild **first**: it replaces the runtime, and a notice set before would
     // be thrown away with the old state.
-    rebuild(host, !panel_open);
+    rebuild(host, before);
     if panel_open {
         reopen_columns(host, name);
     }
@@ -484,17 +498,13 @@ pub(super) fn retree(host: &HtmlElement) {
     dispatch_view(host);
 }
 
-/// Rebuilds the skeleton because the set or order of columns changed;
-/// `focus_after` gives the focus back to the active cell once it is drawn.
-fn rebuild(host: &HtmlElement, focus_after: bool) {
-    let Some(root) = host.shadow_root() else {
-        return;
-    };
-    clear_root(&root);
-    reset_runtime(host);
-    ensure_skeleton(host);
-    render(host, false);
-    run_query(host, QueryKind::Data, focus_after);
+/// Rebuilds the skeleton because the reader changed the set or the order of the
+/// columns, around the view of `before`: what they sorted, filtered and picked
+/// is not about where a column stands (issue #721).
+fn rebuild(host: &HtmlElement, before: Option<Arrangement>) {
+    if let (Some(runtime), Some(before)) = (runtime(host), before) {
+        rearrange(host, &runtime, before, None);
+    }
 }
 
 /// Opens the column list under its button (issue #101). A click outside and
