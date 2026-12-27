@@ -912,8 +912,8 @@ pub(super) fn go_to(
     runtime.borrow_mut().set_active(next);
     match reload {
         Some(new_offset) => {
-            if let Some(cell) = next.data() {
-                scroll_to_far_row(runtime, cell.row);
+            if let Some(row) = next.row() {
+                scroll_to_far_row(runtime, row);
             }
             runtime
                 .borrow_mut()

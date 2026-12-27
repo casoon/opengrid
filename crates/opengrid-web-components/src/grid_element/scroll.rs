@@ -98,7 +98,7 @@ pub(super) fn follow_active_row(host: &HtmlElement, runtime: &Rc<RefCell<GridRun
     }
     {
         let mut borrowed = runtime.borrow_mut();
-        let Some(row) = borrowed.active.data().map(|cell| cell.row) else {
+        let Some(row) = borrowed.active.row() else {
             return false;
         };
         let window = borrowed.state.window();
