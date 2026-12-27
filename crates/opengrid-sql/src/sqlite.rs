@@ -8,8 +8,9 @@
 //! - **S7, NaN**: text sorts after every number in SQLite, so `'NaN'` does what
 //!   the rule says. `sum` and `avg` of a float column answer NaN when a NaN is
 //!   in the set; SQLite alone would add the text as 0.
-//! - **S4/S13, strings**: SQLite's default `BINARY` collation is a byte
-//!   comparison of UTF-8 — the order the engine uses. `contains` and
+//! - **S4/S13, strings**: `COLLATE BINARY`, a byte comparison of UTF-8 — the
+//!   order the engine uses. It is SQLite's default, but a column may be declared
+//!   `NOCASE` or `RTRIM`. `contains` and
 //!   `starts_with` use `instr`, which is case-sensitive; `LIKE` would not be.
 //!   `icontains` and `istarts_with` (S5a) fold both sides with `og_fold`, a
 //!   function the connector registers on its connection.
@@ -62,8 +63,11 @@ impl Dialect for Sqlite {
         )))
     }
 
-    fn collate(&self, column: &str, _data_type: DataType) -> String {
-        column.to_owned()
+    fn collate(&self, column: &str, data_type: DataType) -> String {
+        match data_type {
+            DataType::Utf8 => format!("{column} COLLATE BINARY"),
+            _ => column.to_owned(),
+        }
     }
 
     fn locale_sort(&self, column: &str, locale: &str) -> String {

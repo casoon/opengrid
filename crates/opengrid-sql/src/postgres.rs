@@ -7,10 +7,10 @@
 //! | Rule | PostgreSQL default | What is emitted |
 //! |---|---|---|
 //! | S3 | `NULLS LAST` for `ASC`, `NULLS FIRST` for `DESC` | `NULLS FIRST`/`NULLS LAST` always written out |
-//! | S4 | the column's collation, usually locale-aware | `COLLATE "C"` on every string comparison and sort |
+//! | S4 | the column's collation, usually locale-aware | `COLLATE "C"` on every string comparison, sort, grouping and extreme |
 //! | S4a | — | a sort key with a locale is `COLLATE "<locale>-x-icu"`, the ICU collation PostgreSQL predefines for it — deterministic, so strings it calls equal order by their bytes, as in the engine. The database needs ICU, and a locale it has no collation for is its error |
 //! | S11 | — | `count(*)` and `count("field")` are different queries |
-//! | S12 | `sum(bigint)` → `numeric`, `avg` → `numeric` | `::bigint`, `::numeric(38,s)`, `::double precision` |
+//! | S12 | `sum(bigint)` → `numeric`, `avg` → `numeric`; no `min(boolean)` | `::bigint`, `::numeric(38,s)`, `::double precision`; `bool_and`, `bool_or` |
 //!
 //! This shape was checked against PostgreSQL 16 for all 48 conformance cases
 //! (48/48 exact, approved 2026-09-15).
@@ -102,6 +102,10 @@ impl Dialect for Postgres {
                 DataType::Decimal { scale, .. } => format!("sum({column})::numeric(38,{scale})"),
                 _ => format!("sum({column})"),
             },
+            // PostgreSQL has no extremes of a boolean: the least is "all true",
+            // the greatest "any true", both NULL over no value.
+            AggregateFn::Min if data_type == DataType::Bool => format!("bool_and({column})"),
+            AggregateFn::Max if data_type == DataType::Bool => format!("bool_or({column})"),
             // min/max keep the input type (S12) — no cast needed.
             AggregateFn::Min => format!("min({column})"),
             AggregateFn::Max => format!("max({column})"),
@@ -187,14 +191,18 @@ impl Dialect for Postgres {
             sql.push(&format!("({column} IS NOT NULL)"));
             return Ok(());
         }
-        sql.push(&format!("{column} @> ARRAY["));
+        // `@>` takes two arrays of one type, and the column's may be `int[]` or
+        // `varchar[]`. For `bigint[]` and `text[]` the cast is none, and an
+        // index still answers.
+        let array = pg_type(element);
+        sql.push(&format!("{column}::{array}[] @> ARRAY["));
         for (index, value) in values.iter().enumerate() {
             if index > 0 {
                 sql.push(", ");
             }
             sql.param(value, element)?;
         }
-        sql.push(&format!("]::{}[]", pg_type(element)));
+        sql.push(&format!("]::{array}[]"));
         Ok(())
     }
 

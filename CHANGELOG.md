@@ -30,6 +30,15 @@ Two things belong in every release entry and are easy to leave out:
   `front`, an AppleScript keyword, and failed on its first poll; nothing spoken yet is no longer
   logged as `missing value` ([#668](https://github.com/casoon/opengrid/issues/668)).
 
+### Fixed
+
+- **Connectors:** `min` and `max` of a text, groups of a text and, on SQLite, comparisons follow
+  the binary order whatever collation the column was declared with; sorting by a text `min` or
+  `max` no longer fails on PostgreSQL ([#702](https://github.com/casoon/opengrid/issues/702)).
+- **PostgreSQL:** `min` and `max` of a boolean, and `has_all` on `int[]`, `smallint[]` and
+  `varchar[]` columns, are answered instead of failing
+  ([#702](https://github.com/casoon/opengrid/issues/702)).
+
 ## [1.0.0-rc.1] - 2026-12-10
 
 The first release candidate for 1.0. The public API is frozen: no breaking change is planned

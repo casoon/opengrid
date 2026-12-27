@@ -66,7 +66,7 @@ async fn postgresql_answers_every_conformance_case() {
         version.split(" on ").next().unwrap_or("PostgreSQL"),
         failures.len()
     );
-    assert_eq!(ran, 54, "the suite has 54 cases");
+    assert_eq!(ran, 58, "the suite has 58 cases");
     assert!(
         failures.is_empty(),
         "{} of {ran} cases differ:\n{}",
@@ -235,4 +235,86 @@ async fn postgresql_sorts_by_a_locale_like_the_engine() {
     println!("collation conformance (PostgreSQL): {report}");
     report.assert_ok();
     assert!(report.cases >= 18, "{report}");
+}
+
+/// Columns the fixture does not have: text under a collation that calls `abc`
+/// and `Abc` equal, and arrays that are not `bigint[]` and `text[]` — which
+/// `propose` reads as lists all the same.
+#[tokio::test]
+async fn postgresql_answers_over_the_column_types_it_proposes() {
+    use opengrid_query::{Limits, Query};
+    use opengrid_types::Schema;
+
+    let Some((client, url)) = pg::connect().await else {
+        return;
+    };
+    let table = "opengrid_conformance_columns";
+    let collation = "opengrid_conformance_ci";
+    let drop = format!("DROP TABLE IF EXISTS {table}; DROP COLLATION IF EXISTS {collation};");
+    client.batch_execute(&drop).await.expect("leftovers");
+    client
+        .batch_execute(&format!(
+            "CREATE COLLATION {collation}
+               (provider = icu, locale = 'und-u-ks-level2', deterministic = false);
+             CREATE TABLE {table} (id int, word text COLLATE {collation},
+                                   small smallint[], plain int[], codes varchar(9)[]);
+             INSERT INTO {table} VALUES
+               (1, 'abc', '{{1,2}}', '{{1,2}}', '{{a,b}}'),
+               (2, 'Abc', '{{2}}', '{{2}}', '{{b}}'),
+               (3, 'abc', NULL, NULL, NULL);"
+        ))
+        .await
+        .expect("create table");
+    let schema: Schema = opengrid_json::from_str(
+        r#"{"fields":[{"name":"id","type":"int64","nullable":false},
+             {"name":"word","type":"utf8","nullable":true},
+             {"name":"small","type":"list<int64>","nullable":true},
+             {"name":"plain","type":"list<int64>","nullable":true},
+             {"name":"codes","type":"list<utf8>","nullable":true}]}"#,
+    )
+    .expect("a schema");
+    let source = PostgresConnector::connect(&url, table, schema.clone()).expect("a source");
+
+    let cases = [
+        (
+            r#"{"source":"t","select":["word"],"group":["word"],
+                "aggregate":[{"fn":"count","as":"n"}],"sort":[{"field":"word"}]}"#,
+            r#"[["Abc","abc"],[1,2]]"#,
+        ),
+        (
+            r#"{"source":"t","select":["id"],"sort":[{"field":"id"}],
+                "filter":{"field":"small","op":"has_all","value":[1,2]}}"#,
+            "[[1]]",
+        ),
+        (
+            r#"{"source":"t","select":["id"],"sort":[{"field":"id"}],
+                "filter":{"field":"plain","op":"has_all","value":[2]}}"#,
+            "[[1,2]]",
+        ),
+        (
+            r#"{"source":"t","select":["id"],"sort":[{"field":"id"}],
+                "filter":{"field":"codes","op":"has_all","value":["b","a"]}}"#,
+            "[[1]]",
+        ),
+        (
+            r#"{"source":"t","select":["id"],"sort":[{"field":"id"}],
+                "filter":{"field":"codes","op":"has","value":"b"}}"#,
+            "[[1,2]]",
+        ),
+    ];
+    let mut answers = Vec::new();
+    for (json, _) in &cases {
+        let query: Query = opengrid_json::from_str(json).expect("a query");
+        let query = query.validate(&schema, &Limits::default()).expect("valid");
+        answers.push(
+            SendDataSource::execute(&source, query)
+                .await
+                .map(|result| opengrid_json::to_string(&result.columns))
+                .map_err(|error| error.to_string()),
+        );
+    }
+    client.batch_execute(&drop).await.expect("drop table");
+    for ((json, expected), answer) in cases.iter().zip(answers) {
+        assert_eq!(answer.as_deref(), Ok(*expected), "{json}");
+    }
 }
