@@ -636,7 +636,7 @@ pub(super) fn render(host: &HtmlElement, focus_after: bool) {
         let total = borrowed.state.row_count();
         let window = borrowed.state.window();
         let rows = grid::window_rows(window.offset, total, pool as u64);
-        let focus = borrowed.active.data().map(|cell| cell.row);
+        let focus = borrowed.active.row();
         // The pin keeps the focused row from being recycled out from under the
         // focus while **scrolling**. A page change replaces every
         // row, so there is nothing to protect — and pinning would leave the

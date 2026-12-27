@@ -373,7 +373,7 @@ pub fn move_banded(
 ///
 /// A move that lands inside the current window needs no reload (`None`).
 /// `Ctrl+Home`/`Ctrl+End` name the first/last window directly; any other move to
-/// a data cell outside the window asks for the window that contains it.
+/// a cell of a row outside the window asks for the window that contains it.
 pub fn requested_window(
     key: GridKey,
     next: ActiveCell,
@@ -386,10 +386,9 @@ pub fn requested_window(
         GridKey::CtrlEnd if total_count > 0 => {
             window_offset_for_row(total_count - 1, total_count, pool)
         }
-        _ => match next {
-            ActiveCell::Data(cell) if !window.contains(cell.row) => {
-                window_offset_for_row(cell.row, total_count, pool)
-            }
+        // A selection cell is in a row like any other.
+        _ => match next.row() {
+            Some(row) if !window.contains(row) => window_offset_for_row(row, total_count, pool),
             _ => window.offset,
         },
     };

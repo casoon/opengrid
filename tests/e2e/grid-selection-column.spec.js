@@ -345,3 +345,27 @@ test("dragging over cells marks them and does not select a row", async ({ page }
   await page.mouse.up();
   expect(await selectedRows(page)).toEqual([]);
 });
+
+// The keys walk the selection column as they walk the others: past the loaded
+// rows the window follows (issue #729).
+test("the keys leave the loaded window in the selection column too", async ({ page }) => {
+  const at = () =>
+    page.evaluate(() => {
+      const root = document.querySelector("opengrid-grid").shadowRoot;
+      const cell = root.activeElement?.closest("[data-select]");
+      return {
+        row: cell ? Number(cell.closest("tr").getAttribute("aria-rowindex")) - 2 : null,
+        stops: root.querySelectorAll('table [tabindex="0"]').length,
+      };
+    });
+  await focusIn(page, "tbody td[data-select] [tabindex], tbody td[data-select][tabindex]");
+  await expect.poll(at).toEqual({ row: 0, stops: 1 });
+  for (let row = 1; row <= 30; row += 1) {
+    await page.keyboard.press("ArrowDown");
+    await expect.poll(at).toEqual({ row, stops: 1 });
+  }
+  await page.keyboard.press("PageDown");
+  await expect.poll(async () => (await at()).row).toBeGreaterThan(31);
+  await page.keyboard.press("PageUp");
+  await expect.poll(at).toEqual({ row: 30, stops: 1 });
+});
