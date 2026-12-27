@@ -240,6 +240,8 @@ pub(crate) fn start(host: &HtmlElement) {
         let mut runtime = runtime.borrow_mut();
         runtime.query.known.clear();
         runtime.query.derived.clear();
+        // Nor are its groups, nodes and facet values the old one's.
+        runtime.forget_source();
     }
     editing::describe_source(host);
     ensure_skeleton(host);

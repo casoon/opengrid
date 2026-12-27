@@ -100,6 +100,9 @@ Two things belong in every release entry and are easy to leave out:
 - **PostgreSQL:** `min` and `max` of a boolean, and `has_all` on `int[]`, `smallint[]` and
   `varchar[]` columns, are answered instead of failing
   ([#702](https://github.com/casoon/opengrid/issues/702)).
+- **Grid:** `refresh` no longer shows an added row twice once it is saved, and says when it drops
+  a selection; `set_provider` on a grid in the page asks for the groups, the tree and the facet
+  values of the new source ([#722](https://github.com/casoon/opengrid/issues/722)).
 
 ## [1.0.0-rc.1] - 2026-12-10
 

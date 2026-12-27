@@ -190,3 +190,37 @@ test("Enter in the last editable column adds the record when a read-only column 
   const added = await page.evaluate(() => window.__added);
   expect(added.map((detail) => detail.values)).toEqual([{ id: 3, name: "C3", seats: null }]);
 });
+
+// "Refresh" reads the source again, and a saved row is one of its rows then
+// (issue #722).
+test("a refresh shows a saved row once", async ({ page }) => {
+  await open(page);
+  // A source that says nothing when it changes, as a server's.
+  await page.evaluate(async () => {
+    const { createLocalProvider } = await import("/packages/opengrid/loader.js");
+    const { Engine } = await import("/examples/engine-demo/pkg/opengrid_wasm.js");
+    const local = createLocalProvider(new Engine());
+    window.__rows = [
+      { id: 1, name: "A1", seats: 20 },
+      { id: 2, name: "B2", seats: 30 },
+    ];
+    window.__fill = () => local.loadRows("rooms", window.__rows, window.__schema);
+    await window.__fill();
+    window.__module.set_provider(document.querySelector("opengrid-grid"), {
+      execute: (...args) => local.execute(...args),
+    });
+  });
+  await focusNewRow(page);
+  await enter(page, "3", "C3", "10");
+  await enter(page, "4", "D4", "11");
+  await page.evaluate(async () => {
+    const grid = document.querySelector("opengrid-grid");
+    window.__module.set_row_state(grid, window.__added[0].provisionalKey, "saved", 3);
+    window.__rows.push({ id: 3, name: "C3", seats: 10 });
+    await window.__fill();
+    window.__module.refresh(grid);
+  });
+  // The one the page has not saved stays.
+  await expect.poll(async () => (await rows(page)).map((row) => row.cells[1])).toEqual(["A1", "B2", "C3", "D4", ""]);
+  expect((await rows(page)).map((row) => row.added)).toEqual([null, null, null, "unsaved", null]);
+});

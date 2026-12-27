@@ -239,6 +239,26 @@ impl GridRuntime {
         self.active = active;
         self.state.set_focus(active.data());
     }
+
+    /// Lets go of what was read from the source and is not asked for with every
+    /// query: the rows changed, or another source stands behind the grid. The
+    /// one place that knows what that is (issue #722).
+    pub(super) fn forget_source(&mut self) {
+        // The next answer has them, and they would stand there twice.
+        self.state.added_mut().drop_saved();
+        // The groups and their aggregates, a tree's levels.
+        self.outline.groups_filter = None;
+        if let Some(grouping) = self.outline.grouping.as_mut() {
+            grouping.invalidate();
+        }
+        if let Some(tree) = self.outline.tree.as_mut() {
+            tree.invalidate();
+        }
+        self.outline.tree_asked = None;
+        // The values a facet lists and their counts.
+        self.facet.facet_domain.clear();
+        self.facet.facet_counts.clear();
+    }
 }
 
 /// Forgets the runtime of a collected host.

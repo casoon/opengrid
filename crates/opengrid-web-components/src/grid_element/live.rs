@@ -95,6 +95,7 @@ pub(super) fn refresh(host: &HtmlElement) {
     let Some(runtime) = runtime(host) else {
         return;
     };
+    let dropped;
     {
         let mut runtime = runtime.borrow_mut();
         let key = runtime
@@ -104,20 +105,12 @@ pub(super) fn refresh(host: &HtmlElement) {
         runtime.query.replaced = Some(key);
         // Without a key a selection names positions, and other records may sit
         // in them now; one by key stays.
-        if !keyed(&runtime) {
-            runtime.state.invalidate_selection();
-        }
-        runtime.outline.groups_filter = None;
-        if let Some(grouping) = runtime.outline.grouping.as_mut() {
-            grouping.invalidate();
-        }
-        if let Some(tree) = runtime.outline.tree.as_mut() {
-            tree.invalidate();
-        }
-        runtime.outline.tree_asked = None;
-        runtime.facet.facet_domain.clear();
-        runtime.facet.facet_counts.clear();
+        dropped = !keyed(&runtime) && !runtime.state.invalidate_selection().is_empty();
+        runtime.forget_source();
         runtime.state.set_notice(String::new());
+    }
+    if dropped {
+        announce_if_cleared(host, &runtime);
     }
     start_following(host, focused_in_grid);
 }

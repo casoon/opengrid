@@ -610,4 +610,27 @@ test.describe("a source that caps its answer", () => {
     );
     await expect.poll(() => status(page)).toContain("the source sends at most 2");
   });
+// The groups and their counts are read once per filter, not with every query:
+// another source has others (issue #722).
+test("another provider brings its own groups", async ({ page }) => {
+  const counted = async () =>
+    (await drawn(page))
+      .filter((row) => row.kind === "group")
+      .reduce((sum, row) => sum + Number(row.text.match(/\((\d+) rows?\)/)[1]), 0);
+  await expect.poll(counted).toBe(200);
+  await page.evaluate(async () => {
+    const { Engine } = await import("/examples/engine-demo/pkg/opengrid_wasm.js");
+    const text = async (url) => (await fetch(url)).text();
+    const lines = (await text("/tests/e2e/fixtures/grid-virtual.csv")).split("\n").slice(0, 21);
+    const engine = new Engine();
+    engine.load_csv(
+      "orders",
+      new TextEncoder().encode(`${lines.join("\n")}\n`),
+      await text("/crates/opengrid-conformance/data/orders.schema.json"),
+    );
+    window.__opengridModule.set_provider(document.querySelector("opengrid-grid"), {
+      execute: (json) => engine.execute(json),
+    });
+  });
+  await expect.poll(counted).toBe(20);
 });
