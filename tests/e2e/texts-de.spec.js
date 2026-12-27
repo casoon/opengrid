@@ -251,7 +251,7 @@ test("a German page shows and announces no English word of the component", async
       "5 Treffer · kunde enthält zzz entfernt",
       "farbe ist keine Spalte dieses Grids",
       "5 Treffer · 5 Zeilen ausgewählt",
-      "5 Treffer · kunde ausgeblendet, 5 von 6 Spalten sichtbar",
+      "5 Treffer · Auswahl aufgehoben · kunde ausgeblendet, 5 von 6 Spalten sichtbar",
       "5 Treffer · Deutschland aufgeklappt, 2 Zeilen",
       "5 Treffer · Seite 2 von 3",
     ]),
