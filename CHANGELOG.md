@@ -36,6 +36,11 @@ Two things belong in every release entry and are easy to leave out:
   source cut at its row limit; it fails and says how many rows are missing. An aggregate that is
   not in `select` and a `count(*)` on its own survive the split
   ([#697](https://github.com/casoon/opengrid/issues/697)).
+- **Engine:** a sort by several columns, which every export in the browser is, no longer reserves the
+  length of the first row's text for every row. One long text could take gigabytes and stop the
+  engine ([#700](https://github.com/casoon/opengrid/issues/700)).
+- **Engine:** a `NaN` whose sign bit is set sorts after the numbers, as every other
+  ([#700](https://github.com/casoon/opengrid/issues/700)).
 
 ## [1.0.0-rc.1] - 2026-12-10
 

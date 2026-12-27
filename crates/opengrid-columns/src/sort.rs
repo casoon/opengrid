@@ -8,8 +8,9 @@
 //!   `binary` collation of rule S4, so `"Z" < "z" < "ä"`. A key that carries
 //!   [`SortKeys`] orders by those instead (a locale's collation, rule S4a),
 //!   and strings the collation calls equal by their bytes.
-//! - **Floats** follow the IEEE 754 total order ([`f64::total_cmp`]): `NaN`
-//!   after every number, `-0.0` before `0.0` (rule S7 for sorting; the
+//! - **Floats** follow the IEEE 754 total order ([`f64::total_cmp`]), except that
+//!   every `NaN` is one, after every number, whatever its sign bit. `-0.0` is
+//!   before `0.0` (rule S7 for sorting; the
 //!   *comparison* of S7, where `-0.0 = 0.0`, is the engine's business).
 //! - **Booleans:** `false` before `true`.
 //! - **Ties keep their input order.** S6 leaves ties undefined, but the grid
@@ -296,26 +297,33 @@ fn several_keys(keys: &[SortKey<'_>], rows: usize, end: usize) -> Vec<u32> {
     if end.saturating_mul(TOP_RATIO) <= rows {
         return several_keys_top(keys, rows, end);
     }
-    // The encoded keys of every row in one buffer: sized by the first row's, so it is not grown by
-    // doubling, which holds the old and the new buffer at once.
-    let mut bytes = Vec::new();
+    let (bytes, starts) = encoded_rows(keys, rows);
+    let mut pairs: Vec<(&[u8], u32)> = (0..rows)
+        .map(|row| (&bytes[starts[row]..starts[row + 1]], row as u32))
+        .collect();
+    first(&mut pairs, end, |a, b| a.cmp(b));
+    pairs.into_iter().map(|(_, at)| at).collect()
+}
+
+/// The encoded keys of every row in one buffer, and where each row's start (one more entry than
+/// rows). The buffer is sized first, so it is not grown by doubling, which holds the old and the
+/// new buffer at once — by every row, not by one: a single long text among short ones would
+/// otherwise reserve its length for each of them (issue #700).
+fn encoded_rows(keys: &[SortKey<'_>], rows: usize) -> (Vec<u8>, Vec<usize>) {
+    let size = keys
+        .iter()
+        .flat_map(|key| (0..rows).map(|row| encoded_len(key, row)))
+        .sum();
+    let mut bytes = Vec::with_capacity(size);
     let mut starts = Vec::with_capacity(rows + 1);
     for row in 0..rows {
         starts.push(bytes.len());
         for key in keys {
             encode(key, row, &mut bytes);
         }
-        if row == 0 {
-            bytes.reserve(bytes.len().saturating_mul(rows));
-        }
     }
     starts.push(bytes.len());
-
-    let mut pairs: Vec<(&[u8], u32)> = (0..rows)
-        .map(|row| (&bytes[starts[row]..starts[row + 1]], row as u32))
-        .collect();
-    first(&mut pairs, end, |a, b| a.cmp(b));
-    pairs.into_iter().map(|(_, at)| at).collect()
+    (bytes, starts)
 }
 
 /// [`several_keys`] for a page that is a small part of the table: each row's key is encoded into
@@ -386,6 +394,27 @@ fn encode(key: &SortKey<'_>, row: usize, out: &mut Vec<u8>) {
     }
 }
 
+/// How many bytes [`encode`] appends for a cell. A zero byte in a text takes one more; there are
+/// next to none, and the buffer grows if there are.
+fn encoded_len(key: &SortKey<'_>, row: usize) -> usize {
+    if key.column.is_null(row) {
+        return 1;
+    }
+    1 + match key.column.values() {
+        Values::Bool(_) => 1,
+        Values::Int64(_) | Values::Timestamp(_) | Values::Float64(_) => 8,
+        Values::Decimal(_) => 16,
+        Values::Date(_) => 4,
+        Values::Utf8(_) => {
+            let collated = key
+                .collated
+                .map_or(0, |collated| collated.get(row).len() + 2);
+            collated + key.column.str(row).len() + 2
+        }
+        Values::ListInt64 { .. } | Values::ListUtf8 { .. } => 0,
+    }
+}
+
 /// Escaped and terminated, so no string is a prefix of another's encoding and
 /// the byte order is kept.
 fn terminated(bytes: &[u8], out: &mut Vec<u8>) {
@@ -398,8 +427,10 @@ fn terminated(bytes: &[u8], out: &mut Vec<u8>) {
     out.extend_from_slice(&[0x00, 0x00]);
 }
 
-/// An integer that orders like [`f64::total_cmp`] — the same bit trick.
+/// An integer that orders like [`f64::total_cmp`] — the same bit trick — with every NaN the same
+/// one: `inf - inf` has the sign bit on x86, and rule S7 puts NaN after the numbers.
 fn total_key(value: f64) -> i64 {
+    let value = if value.is_nan() { f64::NAN } else { value };
     let bits = value.to_bits() as i64;
     bits ^ ((((bits >> 63) as u64) >> 1) as i64)
 }
@@ -425,7 +456,11 @@ mod tests {
         match (a, b) {
             (Value::Bool(a), Value::Bool(b)) => a.cmp(b),
             (Value::Int64(a), Value::Int64(b)) => a.cmp(b),
-            (Value::Float64(a), Value::Float64(b)) => a.total_cmp(b),
+            // Every NaN is the same one, after the numbers (rule S7).
+            (Value::Float64(a), Value::Float64(b)) => {
+                let one = |v: f64| if v.is_nan() { f64::NAN } else { v };
+                one(*a).total_cmp(&one(*b))
+            }
             (Value::Decimal(a), Value::Decimal(b)) => a.value().cmp(&b.value()),
             (Value::Utf8(a), Value::Utf8(b)) => a.as_bytes().cmp(b.as_bytes()),
             (Value::Date(a), Value::Date(b)) => a.days_since_epoch().cmp(&b.days_since_epoch()),
@@ -616,7 +651,6 @@ mod tests {
     #[test]
     fn total_key_orders_like_total_cmp() {
         let values = [
-            -f64::NAN,
             f64::NEG_INFINITY,
             -1.5,
             -0.0,
@@ -630,6 +664,67 @@ mod tests {
             for b in values {
                 assert_eq!(total_key(a).cmp(&total_key(b)), a.total_cmp(&b), "{a} {b}");
             }
+        }
+    }
+
+    /// Rule S7: a NaN is after every number, whatever its sign bit, on both paths (issue #700).
+    #[test]
+    fn a_negative_nan_is_after_the_numbers_too() {
+        let floats = column(
+            DataType::Float64,
+            &[-f64::NAN, 1.0, f64::NAN, f64::INFINITY].map(Value::Float64),
+        );
+        let constant = column(DataType::Int64, &vec![Value::Int64(0); 4]);
+        let key = |column| SortKey {
+            column,
+            descending: false,
+            nulls_first: false,
+            collated: None,
+        };
+        assert_eq!(order(&[key(&floats)], 4).unwrap(), [1, 3, 0, 2]);
+        let two = [key(&floats), key(&constant)];
+        assert_eq!(order(&two, 4).unwrap(), [1, 3, 0, 2]);
+    }
+
+    /// Issue #700: one long text in the first row is one long key, not one for every row.
+    #[test]
+    fn the_key_buffer_is_sized_by_every_row() {
+        let rows = 1_000;
+        let mut texts = vec![Value::Utf8("x".repeat(20_000)), Value::Null];
+        texts.resize(rows, Value::Utf8("y".to_owned()));
+        let columns = [
+            column(DataType::Utf8, &texts),
+            column(DataType::Bool, &vec![Value::Bool(true); rows]),
+            column(DataType::Int64, &vec![Value::Int64(1); rows]),
+            column(DataType::Float64, &vec![Value::Float64(1.0); rows]),
+            column(
+                DataType::decimal(12, 2).unwrap(),
+                &vec![Value::Decimal(Decimal::new(100, 2)); rows],
+            ),
+            column(
+                DataType::Date,
+                &vec![Value::Date(Date::from_days_since_epoch(1)); rows],
+            ),
+        ];
+        let mut collated = SortKeys::with_capacity(rows);
+        for row in 0..rows {
+            collated.push(&[1; 3][..row % 4]);
+        }
+        let mut keys: Vec<SortKey<'_>> = columns
+            .iter()
+            .map(|column| SortKey {
+                column,
+                descending: false,
+                nulls_first: false,
+                collated: None,
+            })
+            .collect();
+        for with_collation in [false, true] {
+            keys[0].collated = with_collation.then_some(&collated);
+            let (bytes, starts) = encoded_rows(&keys, rows);
+            assert_eq!(starts.len(), rows + 1);
+            // Exactly what was written: too little would double the buffer.
+            assert_eq!(bytes.capacity(), bytes.len());
         }
     }
 }
