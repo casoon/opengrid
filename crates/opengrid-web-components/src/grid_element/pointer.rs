@@ -557,9 +557,15 @@ fn move_header_drag(root: &ShadowRoot, pointer: &PointerEvent) -> bool {
     true
 }
 
-/// The pointer lifted: a header that was dragged is dropped where it is, and
-/// the click after it is not a sort. `true` when there was a drag.
-fn end_header_drag_on(host: &HtmlElement, root: &ShadowRoot, pointer: &PointerEvent) -> bool {
+/// The pointer lifted (`dropped`): a header that was dragged is dropped where it
+/// is, and the click after it is not a sort. Or the browser took the pointer
+/// away: the column stays (issue #749). `true` when there was a drag.
+fn end_header_drag_on(
+    host: &HtmlElement,
+    root: &ShadowRoot,
+    pointer: &PointerEvent,
+    dropped: bool,
+) -> bool {
     let done = HEADER_DRAG.with(|drag| {
         let mut drag = drag.borrow_mut();
         if drag
@@ -576,7 +582,7 @@ fn end_header_drag_on(host: &HtmlElement, root: &ShadowRoot, pointer: &PointerEv
     };
     clear_drop_marks(root);
     suppress_next_click();
-    if let Some(over) = done.over {
+    if let Some(over) = done.over.filter(|_| dropped) {
         move_column_to(host, done.col, over);
     }
     true
@@ -735,7 +741,7 @@ fn on_pointer_up(event: Event) {
     let Ok(host) = root.host().dyn_into::<HtmlElement>() else {
         return;
     };
-    if end_width_drag_on(&host, &root, pointer) || end_header_drag_on(&host, &root, pointer) {
+    if end_width_drag_on(&host, &root, pointer) || end_header_drag_on(&host, &root, pointer, true) {
         return;
     }
     let Some(runtime) = runtime(&host) else {
@@ -782,7 +788,8 @@ fn on_pointer_cancel(event: Event) {
     };
     if let Some(pointer) = event.dyn_ref::<PointerEvent>()
         && let Ok(host) = root.host().dyn_into::<HtmlElement>()
-        && (end_width_drag_on(&host, &root, pointer) || end_header_drag_on(&host, &root, pointer))
+        && (end_width_drag_on(&host, &root, pointer)
+            || end_header_drag_on(&host, &root, pointer, false))
     {
         return;
     }

@@ -113,6 +113,8 @@ Two things belong in every release entry and are easy to leave out:
   written nowhere ([#743](https://github.com/casoon/opengrid/issues/743)).
 - **`opengrid-server`:** Ctrl-C and SIGTERM end it while a page watches a source; running answers
   finish, and a second signal ends it at once ([#744](https://github.com/casoon/opengrid/issues/744)).
+- **Grid:** a header drag the browser cancels leaves the column where it was
+  ([#749](https://github.com/casoon/opengrid/issues/749)).
 
 ## [1.0.0-rc.1] - 2026-12-10
 
