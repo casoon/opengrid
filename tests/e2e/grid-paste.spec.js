@@ -149,6 +149,31 @@ test("with add-row the rows past the end become added rows, and a required colum
   expect(pasted.added[0].provisionalKey).toMatch(/^new-/);
 });
 
+test("a new row is pasted beside a read-only required column, which nobody can fill (issue #751)", async ({ page }) => {
+  await open(page, "?add");
+  // The key is read-only again, as it is without a word of the page (issue #523).
+  await page.evaluate(() => window.__module.set_columns(document.querySelector("opengrid-grid"), { id: {} }));
+  await goToRow(page, 40, 0);
+  await paste(page, "Late 1\t2,00\t7\n");
+  await expect.poll(() => summary(page)).toBe("1 row");
+  await page.keyboard.press("Escape");
+
+  // A required column the reader can fill is missing all the same.
+  await page.keyboard.press("ArrowRight");
+  await paste(page, "2,00\t7\n");
+  await expect.poll(() => summary(page)).toBe("1 row, 1 value not readable");
+  await page.keyboard.press("Escape");
+
+  await page.keyboard.press("ArrowLeft");
+  await paste(page, "Late 1\t2,00\t7\n");
+  await expect.poll(() => summary(page)).toBe("1 row");
+  await page.keyboard.press("Enter");
+  const [pasted] = await page.evaluate(() => window.__pasted);
+  expect(pasted.changes).toEqual([]);
+  expect(pasted.added).toHaveLength(1);
+  expect(pasted.added[0].values).toMatchObject({ name: "Late 1", price: "2.00", seats: 7 });
+});
+
 // Issue #228: what a paste may not write into, and what it must not outlive.
 
 test("a read-only column is left out of the paste, with its reason in the preview", async ({ page }) => {

@@ -118,6 +118,8 @@ Two things belong in every release entry and are easy to leave out:
 - **Grid:** after a change of `row-key`, edits and selections name records by the new field; they kept
   the old one's values. The rows are asked for again, and undo starts anew
   ([#750](https://github.com/casoon/opengrid/issues/750)).
+- **Grid:** new rows can be pasted into a grid whose required column is read-only
+  ([#751](https://github.com/casoon/opengrid/issues/751)).
 
 ## [1.0.0-rc.1] - 2026-12-10
 
