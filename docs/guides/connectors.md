@@ -101,9 +101,13 @@ the tab. The PostgreSQL, local-engine and rows-tier references run exactly this 
 ## What a connector never has to do
 
 Security. Before a query reaches the connector, the server has checked the token, validated the
-query against the schema narrowed to `allowed_fields`, added the row filter with the value from
-the token's context, and validated the result against the full schema. A connector only ever
+query against the schema narrowed to `allowed_fields`, and added the row filter with the value
+from the token's context, itself validated against the full schema. A connector only ever
 sees a `ValidatedQuery` that already carries every rule — it cannot forget one.
+
+One thing to watch when you write SQL yourself: an aggregate's alias may be the name of a column
+the caller cannot see. `filter` and `group` mean the column, `sort` the alias; the reference
+connectors put a grouped query in a subquery and sort around it for that reason.
 
 Names. A column may not start with `__og_` or `__grouping_`: the connectors build helper columns
 under those prefixes, and `Schema::check` refuses such a field. A PostgreSQL table in a schema is

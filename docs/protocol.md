@@ -238,7 +238,13 @@ in:
    filter as well was declined (#221), because it would change the answer (T5 context, the flat
    `match` column).
 3. **A field allowlist.** A column the caller may not see does not exist for them: the same
-   `422 unknown field` a typo gets, and it is missing from `GET /source`.
+   `422 unknown field` a typo gets, and it is missing from `GET /source`. That holds for its
+   *name* too: the caller's query is validated against the allowed columns only, the row filter
+   on its own against all of them, and the two are joined afterwards (#748). Validating the
+   joined query against every column would tell a caller that a hidden one exists — an alias of
+   that name would be refused — and would take one level of their nesting depth. So an alias may
+   be a hidden column's name, and a source must keep the two apart: the row filter reads the
+   column, the sort the alias.
 4. **Bounds.** Every answer carries `Cache-Control: no-store` and `X-Content-Type-Options:
    nosniff`. A body is cut off at `max_payload_bytes` while it is read (also above axum's own
    2 MiB), an `offset` past `2^63 - 1` and an `in`, `has_all`, `and` or `or` of more than

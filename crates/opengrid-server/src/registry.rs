@@ -14,16 +14,18 @@
 //! group key — that could be forgotten in a hand-written check.
 //!
 //! The mandatory filter, though, usually names a column the client must *not*
-//! see (`tenant_id`). So the query is validated twice: once against the client
-//! schema, to decide whether the caller may ask this, and once against the full
-//! schema after the filter has been added, to produce what actually runs.
+//! see (`tenant_id`). So the two are validated apart, each against its own
+//! schema, and joined afterwards: the caller's query against the client schema
+//! only, the row filter's clause against the full one only. Validating the
+//! joined query again would hold the caller's part against columns they cannot
+//! see, and the refusal would confirm that one exists (issue #748).
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use opengrid_connector::Connector;
 use opengrid_pivot::{PivotError, PivotLimits, PivotQuery, ValidatedPivotQuery};
-use opengrid_query::{CmpOp, FilterExpr, Limits, Query, ValidatedQuery};
+use opengrid_query::{CmpOp, FilterExpr, Limits, Query, ValidatedFilter, ValidatedQuery};
 use opengrid_types::{DataSourceId, DataType, FieldName, Schema};
 
 /// One source the server will answer for.
@@ -236,55 +238,77 @@ impl Source {
 
     /// Turns a client's query into the query that actually runs.
     ///
-    /// Two validations on purpose (see the module docs): the first decides
-    /// whether the caller may ask this at all, the second builds what runs — with
-    /// the mandatory row filter added, which no request can remove.
+    /// The query is validated against the client schema, the mandatory row
+    /// filter — which no request can remove — against the full one, and the two
+    /// are joined (see the module docs).
     pub fn prepare(
         &self,
         query: Query,
         limits: &Limits,
         context: &BTreeMap<String, String>,
     ) -> Result<ValidatedQuery, PrepareError> {
-        query
+        let mut query = query
             .validate(&self.client_schema, limits)
             .map_err(PrepareError::Validation)?;
-
-        let query = match &self.row_filter {
-            None => query,
+        if let Some(clause) = self.row_clause(context, limits)? {
             // A tree: the row filter decides which rows the
             // tree consists of — not which rows match. Another tenant's row is
             // then neither a match nor context nor a child, and a node whose
             // parent belongs to one is an orphan. On the query's filter it
             // would only stop matches, and T5 would show such a row as context.
-            Some(filter) if query.tree.is_some() => {
-                let clause = build_row_filter(filter, context, &self.full_schema)?;
-                let mut tree = query.tree.clone().expect("a tree");
-                tree.scope = Some(match tree.scope {
-                    None => clause,
-                    Some(existing) => FilterExpr::And(vec![existing, clause]),
-                });
-                Query {
-                    tree: Some(tree),
-                    ..query
-                }
-            }
-            Some(filter) => {
-                let clause = build_row_filter(filter, context, &self.full_schema)?;
-                let combined = match query.filter {
-                    None => clause,
-                    Some(existing) => FilterExpr::And(vec![existing, clause]),
-                };
-                Query {
-                    filter: Some(combined),
-                    ..query
-                }
-            }
-        };
+            restrict(
+                match &mut query.tree {
+                    Some(tree) => &mut tree.scope,
+                    None => &mut query.filter,
+                },
+                clause,
+            );
+        }
+        Ok(query)
+    }
 
+    /// The row filter with the caller's context in it, validated against the
+    /// full schema; `None` for a source without one. Whatever is wrong with it
+    /// is the configuration's fault, never the caller's.
+    fn row_clause(
+        &self,
+        context: &BTreeMap<String, String>,
+        limits: &Limits,
+    ) -> Result<Option<ValidatedFilter>, PrepareError> {
+        let Some(filter) = &self.row_filter else {
+            return Ok(None);
+        };
+        let query = Query {
+            source: DataSourceId::new("source").expect("a valid id"),
+            // The validator wants something selected; the first column will do.
+            select: self
+                .full_schema
+                .fields()
+                .iter()
+                .take(1)
+                .map(|field| field.name.clone())
+                .collect(),
+            filter: Some(build_row_filter(filter, context, &self.full_schema)?),
+            group: Vec::new(),
+            aggregate: Vec::new(),
+            sort: Vec::new(),
+            offset: None,
+            limit: None,
+            tree: None,
+        };
         query
             .validate(&self.full_schema, limits)
-            .map_err(PrepareError::Validation)
+            .map(|query| query.filter)
+            .map_err(|error| PrepareError::Context(error.to_string()))
     }
+}
+
+/// Adds the mandatory clause to what the caller asked for.
+fn restrict(filter: &mut Option<ValidatedFilter>, clause: ValidatedFilter) {
+    *filter = Some(match filter.take() {
+        None => clause,
+        Some(existing) => ValidatedFilter::And(vec![existing, clause]),
+    });
 }
 
 impl Source {
@@ -298,44 +322,19 @@ impl Source {
         context: &BTreeMap<String, String>,
         limits: &Limits,
     ) -> Result<(), String> {
-        let Some(filter) = &self.row_filter else {
-            return Ok(());
-        };
-        let clause = match build_row_filter(filter, context, &self.full_schema) {
-            Ok(clause) => clause,
-            Err(PrepareError::Context(message)) => return Err(message),
+        match self.row_clause(context, limits) {
+            Ok(_) => Ok(()),
+            Err(PrepareError::Context(message)) => Err(message),
             Err(_) => unreachable!("a row filter fails as a context error"),
-        };
-        let query = Query {
-            source: DataSourceId::new("source").expect("a valid id"),
-            // The validator wants something selected; the first column will do.
-            select: self
-                .full_schema
-                .fields()
-                .iter()
-                .take(1)
-                .map(|field| field.name.clone())
-                .collect(),
-            filter: Some(clause),
-            group: Vec::new(),
-            aggregate: Vec::new(),
-            sort: Vec::new(),
-            offset: None,
-            limit: None,
-            tree: None,
-        };
-        query
-            .validate(&self.full_schema, limits)
-            .map(|_| ())
-            .map_err(|error| error.to_string())
+        }
     }
 
     /// The same two validations for a pivot.
     ///
-    /// The mandatory row filter (E16) is added **before** the grouping sets are
-    /// built, so it lands on every level — the grand total included. A filter
-    /// that only reached the detail rows would leak the rest of the table into
-    /// the totals, which is the exact thing E16 exists to prevent.
+    /// The mandatory row filter (E16) is added to **every** query the pivot is
+    /// made of — each grouping set, the grand total's included, and each order
+    /// set. A filter that only reached the detail rows would leak the rest of
+    /// the table into the totals, which is the exact thing E16 exists to prevent.
     pub fn prepare_pivot(
         &self,
         pivot: PivotQuery,
@@ -343,28 +342,16 @@ impl Source {
         pivot_limits: &PivotLimits,
         context: &BTreeMap<String, String>,
     ) -> Result<ValidatedPivotQuery, PrepareError> {
-        pivot
+        let mut pivot = pivot
             .validate(&self.client_schema, pivot_limits, limits)
             .map_err(pivot_validation)?;
-
-        let pivot = match &self.row_filter {
-            None => pivot,
-            Some(filter) => {
-                let clause = build_row_filter(filter, context, &self.full_schema)?;
-                let combined = match pivot.filter {
-                    None => clause,
-                    Some(existing) => FilterExpr::And(vec![existing, clause]),
-                };
-                PivotQuery {
-                    filter: Some(combined),
-                    ..pivot
-                }
+        if let Some(clause) = self.row_clause(context, limits)? {
+            let orders = pivot.orders.iter_mut().map(|(_, query)| query);
+            for query in pivot.sets.iter_mut().chain(orders) {
+                restrict(&mut query.filter, clause.clone());
             }
-        };
-
-        pivot
-            .validate(&self.full_schema, pivot_limits, limits)
-            .map_err(pivot_validation)
+        }
+        Ok(pivot)
     }
 }
 
