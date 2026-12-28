@@ -1029,10 +1029,10 @@ fn an_answer_without_rows_is_told_from_one_without_a_row_dimension() {
     assert!(model(&[], Vec::new(), Vec::new()).nothing_matched(&[]));
 }
 
-/// Issue #753: the drawing slices by dimension and level, so an answer that
-/// does not add up is refused where it is read.
+/// Issue #753: the drawing slices by dimension and by path, so an answer too
+/// short for that is refused where it is read — and no other one.
 #[test]
-fn an_answer_that_does_not_add_up_is_refused() {
+fn an_answer_that_cannot_be_drawn_is_refused() {
     let answer = |columns: &str, levels: &str, cells: usize| {
         let cells = vec![r#"{"values":["A"]}"#; cells].join(",");
         parse_result(&format!(
@@ -1044,10 +1044,11 @@ fn an_answer_that_does_not_add_up_is_refused() {
     let bare = r#"{"path":[],"measure":"n"}"#;
     assert!(answer(year, "1", 2).is_ok());
     assert!(answer("", "1, 0", 1).is_ok(), "a pivot without columns");
+    assert!(answer(year, "1", 1).is_ok(), "a value column missing");
+    assert!(answer(year, "1", 3).is_ok(), "one too many");
+    assert!(answer(year, "2", 2).is_ok(), "a level too deep");
     for (columns, levels, cells, said) in [
-        (year.to_owned(), "1", 1, "1 columns of cells"),
-        (year.to_owned(), "1", 3, "3 columns of cells"),
-        (year.to_owned(), "2", 2, "row of level 2"),
+        (year.to_owned(), "1", 0, "0 columns of cells"),
         (format!("{year},{bare}"), "1", 3, "different lengths"),
     ] {
         let error = answer(&columns, levels, cells).unwrap_err();

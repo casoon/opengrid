@@ -177,13 +177,12 @@ test("every option a pivot does not take is named", async ({ page }) => {
   await ready(page);
 });
 
-test("an answer that does not add up is said, and the elements go on working", async ({ page }) => {
+test("an answer that cannot be drawn is said, and the elements go on working", async ({ page }) => {
   await open(page);
   const header = { path: [2024], measure: "sold" };
   const cells = (count) => ({ columns: Array.from({ length: count }, () => ({ values: ["A"] })) });
   const answers = {
-    "columns of cells": { row_dimensions: ["zone"], columns: [header], levels: [1], result: cells(1) },
-    "row of level 2": { row_dimensions: ["zone"], columns: [header], levels: [2], result: cells(2) },
+    "columns of cells": { row_dimensions: ["zone"], columns: [header], levels: [1], result: cells(0) },
     "different lengths": {
       row_dimensions: ["zone"],
       columns: [header, { path: [], measure: "sold" }],

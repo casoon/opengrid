@@ -125,8 +125,8 @@ Two things belong in every release entry and are easy to leave out:
 - **Pivot:** the keyboard focus stays on a control whose name holds a backslash and comes back after a
   reload, and it is no longer taken from a reader who went on to another field
   ([#752](https://github.com/casoon/opengrid/issues/752)).
-- **Pivot:** a malformed answer of a page's own provider is an error in the status line; it stopped
-  every element on the page ([#753](https://github.com/casoon/opengrid/issues/753)).
+- **Pivot:** an answer of a page's own provider that cannot be drawn is an error in the status line; it
+  stopped every element on the page ([#753](https://github.com/casoon/opengrid/issues/753)).
 - **Pivot:** every `set_columns` option but `title` is reported, as documented; eight were ignored
   without a word ([#754](https://github.com/casoon/opengrid/issues/754)).
 - **Vue:** a new `provider` that comes with a new `view` is asked once, for that view; it was asked for
