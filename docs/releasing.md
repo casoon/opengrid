@@ -26,8 +26,9 @@ While the version is **0.x**:
   even when only one of them changed. One number, one release. The adapters are part of the
   package, so an adapter and the element module it was tested with always come out together.
 
-1.0 is the point at which a minor bump stops being allowed to break anything. It is not
-scheduled, and nothing below it should be read as a promise that it will be.
+1.0 is the point at which a minor bump stops being allowed to break anything. Its candidate,
+`1.0.0-rc.1`, is out; what has to be true before `1.0.0` is tagged is the list in
+[issue #669](https://github.com/casoon/opengrid/issues/669).
 
 ## Before the release
 
@@ -112,11 +113,17 @@ is done, the next release carries it:
 
 #### Additionally for `1.0`
 
-- [ ] **The full pairing matrix**: NVDA with Firefox and with Chrome, JAWS with Chrome,
-      VoiceOver with Safari on macOS and on iOS, TalkBack with Chrome on Android.
-      At 1.0 an untested pairing stops being
-      a documented gap and becomes a blocker.
-- [ ] **The full browser matrix**: Chrome, Edge, Firefox, Safari.
+The exit criteria are those of [issue #669](https://github.com/casoon/opengrid/issues/669);
+the ones that need a person:
+
+- [ ] **One full screen-reader pairing**, as above: no blocking barrier left, and the
+      conformance report published. The other pairings — NVDA with Firefox and with Chrome,
+      JAWS with Chrome, VoiceOver with Safari on macOS and on iOS, TalkBack with Chrome on
+      Android — stay a documented gap: each one not tested is named in the release notes.
+- [ ] **Safari and Firefox by hand**, beside `just e2e-browsers`.
+- [ ] **Real devices**: scrolling and flinging on a phone
+      ([issue #526](https://github.com/casoon/opengrid/issues/526)), editing and the menus on
+      a touch device.
 
 #### What is automated, so you do not have to listen for it
 
