@@ -369,8 +369,10 @@ fn render(
         let _ = status_line.set_attribute("lang", &texts.lang);
     }
     status_line.set_text_content(Some(status));
-    if let Some((selector, typed)) = kept
-        && let Ok(Some(control)) = root.query_selector(&selector)
+    let Some((key, value, typed)) = kept else {
+        return;
+    };
+    if let Ok(Some(control)) = root.query_selector(&selector_of(key, &value))
         && let Ok(control) = control.dyn_into::<HtmlElement>()
     {
         if let (Some(typed), Some(input)) = (typed, control.dyn_ref::<web_sys::HtmlInputElement>())
@@ -378,6 +380,10 @@ fn render(
             input.set_value(&typed);
         }
         let _ = control.focus();
+    } else if model.is_none() && !is_pressed(host) {
+        // The table is empty while its answer loads: a control of it waits for
+        // the answer, as one the reader pressed does (issue #752).
+        press(host, vec![(key.to_owned(), value)]);
     }
 }
 
@@ -418,9 +424,17 @@ const CONTROL_KEYS: [&str; 11] = [
     "data-cell",
 ];
 
-/// The control that has the focus, as a selector to find it again — and the
-/// filter field's typed text — or `None` when the focus is not on one.
-fn focused_control(root: &web_sys::ShadowRoot) -> Option<(String, Option<String>)> {
+/// The selector that finds the control whose `key` is `value`. The value is
+/// data — a group's name can hold a quote or a backslash — and a CSS string
+/// takes neither as it is.
+fn selector_of(key: &str, value: &str) -> String {
+    let value = value.replace('\\', r"\\").replace('"', "\\\"");
+    format!(r#"[{key}="{value}"]"#)
+}
+
+/// The control that has the focus, by its key and value to find it again — and
+/// the filter field's typed text — or `None` when the focus is not on one.
+fn focused_control(root: &web_sys::ShadowRoot) -> Option<(&'static str, String, Option<String>)> {
     let active = root.active_element()?;
     let key = CONTROL_KEYS
         .into_iter()
@@ -429,10 +443,7 @@ fn focused_control(root: &web_sys::ShadowRoot) -> Option<(String, Option<String>
     let typed = active
         .dyn_ref::<web_sys::HtmlInputElement>()
         .map(web_sys::HtmlInputElement::value);
-    Some((
-        format!(r#"[{key}="{}"]"#, value.replace('"', "\\\"")),
-        typed,
-    ))
+    Some((key, value, typed))
 }
 
 /// What the page offers the reader (issue #112); only read with a toolbar.
@@ -473,6 +484,14 @@ impl HostLook {
                     (entry.muted.is_some(), "muted"),
                     (entry.aggregate.is_some(), "aggregate"),
                     (entry.facet.is_some(), "facet"),
+                    (entry.readonly.is_some(), "readonly"),
+                    (entry.editable.is_some(), "editable"),
+                    (entry.pin.is_some(), "pin"),
+                    (entry.pin_narrow.is_some(), "pinNarrow"),
+                    (entry.lookup.is_some(), "lookup"),
+                    (entry.band.is_some(), "band"),
+                    (entry.case_sensitive.is_some(), "caseSensitive"),
+                    (entry.new_value.is_some(), "newValue"),
                 ] {
                     if given {
                         problems.push(format!("{name}: a pivot takes a title, not {option}"));
@@ -644,6 +663,21 @@ thread_local! {
     static PRESSED: RefCell<HashMap<u32, Vec<(String, String)>>> = RefCell::new(HashMap::new());
 }
 
+/// Remembers the control that gets the focus back once the answer is drawn: the
+/// first of `candidates` that is there then.
+fn press(host: &HtmlElement, candidates: Vec<(String, String)>) {
+    on_release(|id| {
+        PRESSED.with(|map| map.borrow_mut().remove(&id));
+    });
+    let id = host_id(host);
+    PRESSED.with(|map| map.borrow_mut().insert(id, candidates));
+}
+
+/// Whether a control waits for its answer already.
+fn is_pressed(host: &HtmlElement) -> bool {
+    existing_id(host).is_some_and(|id| PRESSED.with(|map| map.borrow().contains_key(&id)))
+}
+
 /// A sort button: its target goes into the `sort` attribute, and the
 /// attribute's change runs the query and reports the view.
 fn on_header_click(event: Event) {
@@ -712,14 +746,7 @@ fn on_header_click(event: Event) {
     let view = view_of(&host);
     let sort = pivot::next_sort(&view.sort, &view.rows, target);
     let next = PivotView { sort, ..view };
-    on_release(|id| {
-        PRESSED.with(|map| map.borrow_mut().remove(&id));
-    });
-    let id = host_id(&host);
-    PRESSED.with(|map| {
-        map.borrow_mut()
-            .insert(id, vec![(key.to_owned(), value.clone())])
-    });
+    press(&host, vec![(key.to_owned(), value.clone())]);
     let sort = view_attribute(&next, SORT_ATTRIBUTE);
     let _ = if sort.is_empty() {
         host.remove_attribute(SORT_ATTRIBUTE)
@@ -838,14 +865,10 @@ fn on_group_toggle(host: &HtmlElement, button: &Element) {
     let sentence = texts.group_toggled(&name, model.shown_below(&path), open);
     on_release(|id| {
         SAY.with(|map| map.borrow_mut().remove(&id));
-        PRESSED.with(|map| map.borrow_mut().remove(&id));
     });
     let id = host_id(host);
     SAY.with(|map| map.borrow_mut().insert(id, sentence));
-    PRESSED.with(|map| {
-        map.borrow_mut()
-            .insert(id, vec![("data-path".to_owned(), raw)])
-    });
+    press(host, vec![("data-path".to_owned(), raw)]);
     let value = pivot::collapsed_attribute(&next);
     let _ = if value.is_empty() {
         host.remove_attribute(COLLAPSED_ATTRIBUTE)
@@ -915,12 +938,7 @@ fn act(host: &HtmlElement, action: FieldAction, focus: Vec<(String, String)>) {
         return;
     };
     let next = pivot::apply_field(&view_of(host), &offer, &action);
-    on_release(|id| {
-        PRESSED.with(|map| map.borrow_mut().remove(&id));
-    });
-    let id = host_id(host);
-    PRESSED.with(|map| map.borrow_mut().insert(id, focus));
-    apply_view(host, &next);
+    press_and_apply(host, &next, focus);
 }
 
 /// Opens the menu under `button`. An add button's: what is offered and not
@@ -1036,10 +1054,13 @@ fn open_field_menu(host: &HtmlElement, button: &Element) {
 /// button, or the add button of the menu's axis.
 fn opener(menu: &Element) -> String {
     match menu.get_attribute("data-calc-of") {
-        Some(alias) => format!(r#"button[data-calc="{}"]"#, alias.replace('"', "\\\"")),
+        Some(alias) => format!("button{}", selector_of("data-calc", &alias)),
         None => format!(
-            r#"button[data-add="{}"]"#,
-            menu.get_attribute("data-axis").unwrap_or_default()
+            "button{}",
+            selector_of(
+                "data-add",
+                &menu.get_attribute("data-axis").unwrap_or_default()
+            )
         ),
     }
 }
@@ -1228,12 +1249,16 @@ fn set_filter(
         filter,
         ..view_of(host)
     };
-    on_release(|id| {
-        PRESSED.with(|map| map.borrow_mut().remove(&id));
-    });
-    let id = host_id(host);
-    PRESSED.with(|map| map.borrow_mut().insert(id, focus));
-    apply_view(host, &next);
+    press_and_apply(host, &next, focus);
+}
+
+/// Applies `next`, and remembers where the focus goes back with its answer. A
+/// view that is there already is not asked for, so nothing waits for it.
+fn press_and_apply(host: &HtmlElement, next: &PivotView, focus: Vec<(String, String)>) {
+    if *next != view_of(host) {
+        press(host, focus);
+        apply_view(host, next);
+    }
 }
 
 /// The fields the pivot knows, in the order the probe asks for them: the
@@ -1527,7 +1552,20 @@ fn submit_filter(host: &HtmlElement, text: String) {
     });
 }
 
-/// Gives the pressed sort button the focus back, once there is one again.
+/// Whether the focus is on nothing: what had it was drawn anew. A reader who
+/// went on to another control, here or elsewhere on the page, keeps it.
+fn focus_is_nowhere(host: &HtmlElement) -> bool {
+    let Some(document) = host.owner_document() else {
+        return false;
+    };
+    document.active_element().is_none_or(|active| {
+        document
+            .body()
+            .is_some_and(|body| active.is_same_node(Some(&body)))
+    })
+}
+
+/// Gives the pressed control the focus back, once there is one again.
 fn refocus(host: &HtmlElement) {
     let Some(id) = existing_id(host) else {
         return;
@@ -1535,14 +1573,13 @@ fn refocus(host: &HtmlElement) {
     let Some(candidates) = PRESSED.with(|map| map.borrow_mut().remove(&id)) else {
         return;
     };
-    let Some(root) = host.shadow_root() else {
+    let Some(root) = host.shadow_root().filter(|_| focus_is_nowhere(host)) else {
         return;
     };
     // The first that is there: a move button at an edge is gone, its
     // opposite is not.
     for (key, value) in candidates {
-        let selector = format!(r#"[{key}="{}"]"#, value.replace('"', "\\\""));
-        if let Ok(Some(button)) = root.query_selector(&selector)
+        if let Ok(Some(button)) = root.query_selector(&selector_of(&key, &value))
             && let Ok(button) = button.dyn_into::<HtmlElement>()
         {
             let _ = button.focus();

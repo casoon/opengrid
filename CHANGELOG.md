@@ -103,6 +103,34 @@ Two things belong in every release entry and are easy to leave out:
 - **Grid:** `refresh` no longer shows an added row twice once it is saved, and says when it drops
   a selection; `set_provider` on a grid in the page asks for the groups, the tree and the facet
   values of the new source ([#722](https://github.com/casoon/opengrid/issues/722)).
+- **Server:** `GET /watch/{source}` sends its keep-alive however often other sources change, and lets
+  go of a client that left or stopped reading ([#745](https://github.com/casoon/opengrid/issues/745)).
+- **Server:** `allow_origin("*")` is an error of `build()`; it panicked in `router()`. So is an origin
+  with a path or a trailing slash, which matched nothing ([#746](https://github.com/casoon/opengrid/issues/746)).
+- **Server:** an Excel export whose client left ends at once and gives its place among
+  `max_concurrent_exports` back ([#747](https://github.com/casoon/opengrid/issues/747)).
+- **`opengrid-server`:** the cause of a failure is on stderr under the reference the caller got; it was
+  written nowhere ([#743](https://github.com/casoon/opengrid/issues/743)).
+- **`opengrid-server`:** Ctrl-C and SIGTERM end it while a page watches a source; running answers
+  finish, and a second signal ends it at once ([#744](https://github.com/casoon/opengrid/issues/744)).
+- **Grid:** a header drag the browser cancels leaves the column where it was
+  ([#749](https://github.com/casoon/opengrid/issues/749)).
+- **Grid:** after a change of `row-key`, edits and selections name records by the new field; they kept
+  the old one's values. The rows are asked for again, and undo starts anew
+  ([#750](https://github.com/casoon/opengrid/issues/750)).
+- **Grid:** new rows can be pasted into a grid whose required column is read-only
+  ([#751](https://github.com/casoon/opengrid/issues/751)).
+- **Grid:** `set_columns(host, {})`, and `presentation: undefined` of `connect`, take the presentation
+  away; everything but pins stayed ([#756](https://github.com/casoon/opengrid/issues/756)).
+- **Pivot:** the keyboard focus stays on a control whose name holds a backslash and comes back after a
+  reload, and it is no longer taken from a reader who went on to another field
+  ([#752](https://github.com/casoon/opengrid/issues/752)).
+- **Pivot:** an answer of a page's own provider that cannot be drawn is an error in the status line; it
+  stopped every element on the page ([#753](https://github.com/casoon/opengrid/issues/753)).
+- **Pivot:** every `set_columns` option but `title` is reported, as documented; eight were ignored
+  without a word ([#754](https://github.com/casoon/opengrid/issues/754)).
+- **Vue:** a new `provider` that comes with a new `view` is asked once, for that view; it was asked for
+  the old one first ([#755](https://github.com/casoon/opengrid/issues/755)).
 
 ## [1.0.0-rc.1] - 2026-12-10
 

@@ -35,12 +35,14 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
 use axum::Router;
-use axum::body::Bytes;
+use axum::body::{Body, Bytes};
 use axum::extract::rejection::BytesRejection;
 use axum::extract::{DefaultBodyLimit, Path, State};
 use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, Uri, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
+use http_body_util::BodyExt;
+use http_body_util::channel::Channel;
 use opengrid_datasource::DataSourceError;
 use opengrid_datasource::wire::{ErrorCode, WireError, result_to_json};
 use opengrid_pivot::PivotQuery;
@@ -232,6 +234,23 @@ pub fn router(state: Arc<AppState>) -> Router {
         );
     }
     router
+}
+
+/// A response body over `channel`, and what resolves once it is dropped: at its
+/// end, or because the client left. A task that has nothing to send for a while
+/// learns it from here, not from its next piece.
+pub(crate) fn watched_body<E>(channel: Channel<Bytes, E>) -> (Body, impl Future<Output = ()>)
+where
+    E: std::error::Error + Send + Sync + 'static,
+{
+    let (held, dropped) = tokio::sync::oneshot::channel::<()>();
+    let body = channel.map_frame(move |frame| {
+        let _ = &held;
+        frame
+    });
+    (Body::new(body), async move {
+        let _ = dropped.await;
+    })
 }
 
 /// `Cache-Control: no-store` and `X-Content-Type-Options: nosniff` on every answer.

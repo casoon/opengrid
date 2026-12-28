@@ -46,6 +46,20 @@ test("the header, the column list and the filter row name the column by its titl
   expect(named.value).toContain("Kunde");
 });
 
+test("an empty configuration takes the last one away (issue #756)", async ({ page }) => {
+  const drawn = () =>
+    shadow(page, (root) => ({
+      headers: [...root.querySelectorAll("th[data-col] > span:first-child")].map((span) => span.textContent),
+      value: root.querySelector('input[data-col="1"]').getAttribute("aria-label").includes("Kunde"),
+    }));
+  await page.evaluate(() => window.__opengridModule.set_columns(document.querySelector("opengrid-grid"), {}));
+  await expect.poll(drawn).toEqual({
+    headers: ["id", "customer", "country", "amount", "qty", "ordered_on"],
+    value: false,
+  });
+  await expect.poll(() => status(page)).toBe("200 Treffer");
+});
+
 test("group rows, chips and facets say the title; the view keeps the field name", async ({ page }) => {
   await page.evaluate(() =>
     window.__opengridModule.set_view(document.querySelector("opengrid-grid"), {

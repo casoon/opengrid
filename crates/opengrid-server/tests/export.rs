@@ -6,7 +6,7 @@
 use axum::body::Body;
 use axum::http::{Request, StatusCode, header};
 use http_body_util::BodyExt;
-use opengrid_connector::LocalConnector;
+use opengrid_connector::{Connector, LocalConnector};
 use opengrid_connector_postgres::PostgresConnector;
 use opengrid_datasource::wire::{ErrorCode, WireError, result_from_json};
 use opengrid_export::{CsvOptions, CsvWriter, JsonWriter};
@@ -663,4 +663,126 @@ async fn an_xlsx_export_has_its_own_lower_bound() {
         r#"{"source":"open","select":["id"],"sort":[{"field":"id","direction":"asc"}],"limit":5}"#;
     let workbook = send(app, "/export/open?format=xlsx", Some(ALL), &[], five).await;
     assert_eq!(workbook.status, StatusCode::OK, "{}", workbook.body);
+}
+
+/// A source whose export answers its first full piece and then never another:
+/// what a client's leaving has to end, and not the clock.
+struct Stuck(LocalConnector);
+
+struct StuckRows {
+    first: Option<opengrid_datasource::QueryResult>,
+}
+
+impl opengrid_connector::ExportRows for StuckRows {
+    fn count(
+        &mut self,
+    ) -> opengrid_connector::BoxFuture<'_, Result<u64, opengrid_datasource::DataSourceError>> {
+        Box::pin(async { Ok(20_000) })
+    }
+
+    fn next_piece(
+        &mut self,
+        _rows: usize,
+    ) -> opengrid_connector::BoxFuture<
+        '_,
+        Result<opengrid_datasource::QueryResult, opengrid_datasource::DataSourceError>,
+    > {
+        Box::pin(async {
+            match self.first.take() {
+                Some(piece) => Ok(piece),
+                None => std::future::pending().await,
+            }
+        })
+    }
+}
+
+impl Connector for Stuck {
+    fn schema(
+        &self,
+    ) -> opengrid_connector::BoxFuture<
+        '_,
+        Result<opengrid_types::Schema, opengrid_datasource::DataSourceError>,
+    > {
+        self.0.schema()
+    }
+
+    fn capabilities(&self) -> opengrid_datasource::DataSourceCapabilities {
+        self.0.capabilities()
+    }
+
+    fn execute(
+        &self,
+        query: opengrid_query::ValidatedQuery,
+    ) -> opengrid_connector::BoxFuture<
+        '_,
+        Result<opengrid_datasource::QueryResult, opengrid_datasource::DataSourceError>,
+    > {
+        self.0.execute(query)
+    }
+
+    fn export<'a>(
+        &'a self,
+        query: &'a opengrid_query::ValidatedQuery,
+        _backstop: std::time::Duration,
+    ) -> opengrid_connector::BoxFuture<
+        'a,
+        Result<Box<dyn opengrid_connector::ExportRows + 'a>, opengrid_datasource::DataSourceError>,
+    > {
+        Box::pin(async move {
+            let first = Some(self.0.execute(query.clone()).await?);
+            Ok(Box::new(StuckRows { first }) as Box<dyn opengrid_connector::ExportRows + 'a>)
+        })
+    }
+}
+
+/// Issue #747: an Excel file goes out at its end, so nothing was sent that
+/// could fail, and an export whose client had left read on to its last row in
+/// one of the places others wait for.
+#[tokio::test]
+async fn an_excel_export_ends_when_its_client_leaves() {
+    let dir = opengrid_conformance::suite_dir().join("../../target/opengrid-server-export-left");
+    std::fs::create_dir_all(&dir).unwrap();
+    // A full piece, so the export goes on to the next.
+    let ids: String = (0..10_000).map(|id| format!("{id}\n")).collect();
+    std::fs::write(dir.join("rows.csv"), format!("id\n{ids}")).unwrap();
+    std::fs::write(
+        dir.join("rows.schema.json"),
+        r#"{"fields":[{"name":"id","type":"int64","nullable":false}]}"#,
+    )
+    .unwrap();
+    let rows = LocalConnector::from_csv(&dir.join("rows.csv"), &dir.join("rows.schema.json"))
+        .expect("the rows");
+    let app = Server::builder()
+        .max_concurrent_exports(1)
+        .token(ALL, no_context())
+        .source("orders", Stuck(rows), SourcePolicy::default())
+        .build()
+        .await
+        .expect("a server")
+        .router();
+    let start = || {
+        let request = Request::builder()
+            .method("POST")
+            .uri("/export/orders?format=xlsx")
+            .header(header::CONTENT_TYPE, "application/json")
+            .header(header::AUTHORIZATION, format!("Bearer {ALL}"))
+            .body(Body::from(r#"{"source":"orders","select":["id"]}"#))
+            .unwrap();
+        app.clone().oneshot(request)
+    };
+
+    let running = start().await.expect("the router answers");
+    assert_eq!(running.status(), StatusCode::OK);
+    let busy = start().await.expect("the router answers");
+    assert_eq!(busy.status(), StatusCode::SERVICE_UNAVAILABLE);
+
+    drop(running);
+    // Well inside the ten seconds a fetch may take.
+    let freed = tokio::time::timeout(std::time::Duration::from_secs(3), async {
+        while start().await.expect("the router answers").status() != StatusCode::OK {
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        }
+    })
+    .await;
+    assert!(freed.is_ok(), "the export kept its place");
 }

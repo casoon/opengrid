@@ -178,6 +178,29 @@ test("dragging a header onto another moves the column and does not sort", async 
     .toEqual(testInfo.project.name === "narrow" ? ["id", "customer", "amount", "qty"] : ["customer", "id", "amount", "qty"]);
 });
 
+test("a drag the browser cancels leaves the column where it was (issue #749)", async ({ page }) => {
+  await open(page);
+  const a = await page.locator('opengrid-grid thead th[data-col="1"]').boundingBox();
+  const b = await page.locator('opengrid-grid thead th[data-col="3"]').boundingBox();
+  const y = a.y + a.height / 2;
+  await page.mouse.move(a.x + a.width / 2 - 10, y);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2, y, { steps: 6 });
+  const marks = () => shadow(page, (root) => root.querySelectorAll("[data-drop], [data-moving]").length);
+  expect(await marks()).toBe(2);
+  await shadow(page, (root) => {
+    const pointer = { pointerId: 1, pointerType: "mouse", isPrimary: true, bubbles: true, composed: true };
+    root.querySelector('th[data-col="1"]').dispatchEvent(new PointerEvent("pointercancel", pointer));
+  });
+  expect(await marks()).toBe(0);
+  await page.mouse.up();
+  await page.waitForTimeout(100);
+  expect(await order(page)).toEqual(["id", "customer", "amount", "qty"]);
+  // Nothing is left of it: the next drag is one of its own.
+  await dragHeader(page, 1, 3);
+  await expect.poll(() => order(page)).toEqual(["id", "amount", "qty", "customer"]);
+});
+
 test("a press on a header that goes nowhere still sorts", async ({ page }) => {
   await open(page);
   await header(page, "amount").click();

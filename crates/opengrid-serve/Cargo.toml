@@ -28,7 +28,10 @@ opengrid-connector-sqlite = { path = "../opengrid-connector-sqlite", version = "
 opengrid-connector-postgres = { path = "../opengrid-connector-postgres", version = "1.0.0-rc.1" }
 opengrid-connector-mysql = { path = "../opengrid-connector-mysql", version = "1.0.0-rc.1" }
 axum = "0.8"
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal", "sync"] }
+# The trait of a response body, which axum re-exports without its frame: a
+# `/watch` stream ends with the server (issue #744). In the tree through axum.
+http-body = "1"
 
 [dev-dependencies]
 tower = { version = "0.5", features = ["util"] }

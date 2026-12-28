@@ -1683,6 +1683,7 @@ name = "opengrid-serve"
 version = "1.0.0-rc.1"
 dependencies = [
  "axum",
+ "http-body",
  "http-body-util",
  "mysql_async",
  "opengrid-conformance",

@@ -403,9 +403,11 @@ async fn prepare(
             }
         }
         if is_new {
-            // A required column the block did not reach is missing too.
+            // A required column the block did not reach is missing too — not a
+            // read-only one, which the page or the source fills, as in a typed
+            // new row (issues #523, #751).
             for (col, field) in schema.fields().iter().enumerate() {
-                if values[col] == Value::Null && !field.nullable {
+                if values[col] == Value::Null && !field.nullable && !readonly_column(host, field) {
                     let reached = col >= anchor.col && col < anchor.col + cells.len();
                     if !reached {
                         pending.unreadable += 1;

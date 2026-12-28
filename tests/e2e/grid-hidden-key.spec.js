@@ -172,3 +172,31 @@ test("a row-key that is no field of the source is said in the status line", asyn
   await page.waitForFunction(() => window.__ready === true);
   await expect.poll(() => status(page)).toMatch(/nope/);
 });
+
+test("another row-key names the records by its own values, shown or hidden (issue #750)", async ({ page }) => {
+  await open(page);
+  const key = (name) =>
+    page.evaluate((name) => document.querySelector("opengrid-grid").setAttribute("row-key", name), name);
+  const lastKey = () => page.evaluate(() => window.__changes.at(-1)?.key);
+  const select = async (row) => {
+    await shadow(page, (root, row) => root.querySelector(`td[data-row="${row}"][data-col="1"]`).focus(), row);
+    await page.keyboard.press(" ");
+  };
+  await page.evaluate(() =>
+    window.__module.set_values(document.querySelector("opengrid-grid"), [{ key: 999, column: "seats", value: 9 }]),
+  );
+  await expect.poll(() => cellText(page, 1, 1)).toBe("9");
+
+  await key("name");
+  // What the page said was said about records of the old key.
+  await expect.poll(() => cellText(page, 1, 1)).toBe("2");
+  await edit(page, 0, 1, "7");
+  expect(await lastKey()).toBe("Room 01");
+  await select(2);
+  await expect.poll(() => page.evaluate(() => window.__selections.at(-1)?.keys)).toEqual(["Room 03"]);
+
+  await key("id");
+  await expect.poll(() => page.evaluate(() => window.__selections.at(-1)?.keys)).toEqual([]);
+  await edit(page, 3, 1, "8");
+  await expect.poll(lastKey).toBe(997);
+});

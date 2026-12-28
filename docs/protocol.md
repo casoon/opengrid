@@ -251,8 +251,9 @@ in:
    engine (the source does not answer trees itself, and every flat tree) has its scope counted
    against `max_tree_rows` (default 5 000 000) before any row is read, for a level and for an
    export; an Excel export has `max_xlsx_rows` (default 1 000 000, never above the 1 048 576 of a
-   sheet), because the file is assembled, and held in memory, before the first byte: it counts
-   against the timeout, which a million rows of ten columns exceed at the default 10 s.
+   sheet), because the whole file is held in memory until it is complete. Its status is
+   sent once the first rows are read, like every export's; from then on the timeout bounds each
+   fetch, not the whole.
 
 ## Proving a server
 
