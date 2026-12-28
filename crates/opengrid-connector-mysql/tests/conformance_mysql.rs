@@ -202,6 +202,63 @@ async fn mysql_keeps_the_parts_of_a_filter_it_can_say() {
     assert_eq!(answer.row_count(), 3);
 }
 
+/// The server lets an alias have the name of a column its caller cannot see
+/// (issue #748): the row filter and a derived group key still read the column,
+/// the sort the alias.
+#[tokio::test]
+async fn an_alias_may_shadow_a_column_the_caller_cannot_see() {
+    use opengrid_query::{Limits, Query, ValidatedFilter};
+    use opengrid_types::Schema;
+
+    let Some(mysql) = connector("og_hidden_alias", "orders.schema.json", "orders.csv").await else {
+        return;
+    };
+    let engine = LocalConnector::from_csv(
+        &opengrid_conformance::fixture_csv(),
+        &opengrid_conformance::suite_dir().join("data/orders.schema.json"),
+    )
+    .expect("the engine");
+    let schema = my::schema_of("orders.schema.json");
+    let visible = schema
+        .fields()
+        .iter()
+        .filter(|field| !["country", "ordered_on"].contains(&field.name.as_str()))
+        .cloned()
+        .collect();
+    let visible = Schema::new(visible).materialized();
+    let validated = |text: &str, schema: &Schema| {
+        let query: Query = opengrid_json::from_str(text).expect("a query");
+        query.validate(schema, &Limits::default()).expect("valid")
+    };
+    let tenant: Option<ValidatedFilter> = validated(
+        r#"{"source":"t","select":["id"],"filter":{"field":"country","op":"eq","value":"DE"}}"#,
+        &schema,
+    )
+    .filter;
+
+    for alias in ["country", "ordered_on"] {
+        for group in ["customer", "ordered_year"] {
+            let mut query = validated(
+                &format!(
+                    r#"{{"source":"t","select":["{group}","{alias}"],"group":["{group}"],
+                        "aggregate":[{{"fn":"sum","field":"qty","as":"{alias}"}}],
+                        "sort":[{{"field":"{alias}","direction":"desc"}},{{"field":"{group}"}}]}}"#
+                ),
+                &visible,
+            );
+            query.filter = tenant.clone();
+            let expected = block_on(engine.execute(query.clone())).expect("the engine answers");
+            assert!(expected.row_count() > 1, "{alias}, {group}");
+            let actual = mysql
+                .execute(query)
+                .await
+                .unwrap_or_else(|error| panic!("{alias}, {group}: {error}"));
+            assert_eq!(actual.columns, expected.columns, "{alias}, {group}");
+            assert_eq!(actual.total_count, expected.total_count, "{alias}, {group}");
+        }
+    }
+}
+
 /// A sum past the type rule S12 gives it is an error, not the largest number
 /// that fits.
 #[tokio::test]

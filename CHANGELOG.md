@@ -131,6 +131,10 @@ Two things belong in every release entry and are easy to leave out:
   without a word ([#754](https://github.com/casoon/opengrid/issues/754)).
 - **Vue:** a new `provider` that comes with a new `view` is asked once, for that view; it was asked for
   the old one first ([#755](https://github.com/casoon/opengrid/issues/755)).
+- **Server:** the names of columns outside `allowed_fields` can no longer be found out: an alias may
+  have such a name, and a flat tree no longer fails over a hidden `level` or `path`. With a row
+  filter, a filter may be nested as deep as without one
+  ([#748](https://github.com/casoon/opengrid/issues/748)).
 
 ## [1.0.0-rc.1] - 2026-12-10
 
