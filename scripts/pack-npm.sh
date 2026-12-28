@@ -35,11 +35,13 @@ just wasm-build-xlsx packages/opengrid/xlsx
 just wasm-build-collation packages/opengrid/collation
 
 # The tarball is only what CI checked if the same wasm-opt built it: CI pins
-# binaryen (`BINARYEN_VERSION` in .github/workflows/ci.yml), a machine has
-# whatever it installed. A warning, not a failure — packing locally to read the
-# contents is fine; publishing takes the tarballs CI packed (docs/releasing.md).
+# binaryen (`binaryen-version` in .github/actions/setup-build/action.yml), a
+# machine has whatever it installed. A warning, not a failure — packing locally
+# to read the contents is fine; publishing takes the tarballs CI packed
+# (docs/releasing.md).
 wasm_opt="$(wasm-opt --version)"
-pinned="$(sed -n 's/^  BINARYEN_VERSION: "\([0-9]*\)"$/\1/p' "$root/.github/workflows/ci.yml")"
+pinned="$(sed -n '/^  binaryen-version:$/,/^    default:/s/^    default: "\([0-9]*\)"$/\1/p' "$root/.github/actions/setup-build/action.yml")"
+[[ -n "$pinned" ]] || { echo "no binaryen-version in .github/actions/setup-build/action.yml" >&2; exit 1; }
 echo "wasm-opt: $wasm_opt (CI pins $pinned)"
 if [[ "$wasm_opt" != *"version $pinned "* && "$wasm_opt" != *"version $pinned" ]]; then
     echo "warning: wasm-opt is not binaryen $pinned as CI pins it — this tarball is not the one CI checked" >&2
