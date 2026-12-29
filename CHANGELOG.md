@@ -31,6 +31,7 @@ Two things belong in every release entry and are easy to leave out:
   logged as `missing value` ([#668](https://github.com/casoon/opengrid/issues/668)).
 - **Contributors:** `just package` knows again which binaryen CI pins and warns only about another
   one.
+- **Contributors:** Dependabot also updates the packages of `site/` and `bench/`.
 
 ### Fixed
 
