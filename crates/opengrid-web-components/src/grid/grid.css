@@ -15,7 +15,10 @@ ${themes}
                    ${HOVER_PROPERTY}: color-mix(in oklab, var(${INK_PROPERTY}) 4%, var(${SURFACE_PROPERTY}));
                    ${EDITABLE_PROPERTY}: color-mix(in oklab, var(${ACCENT_PROPERTY}) 6%, transparent);
                    background: var(${SURFACE_PROPERTY}); color: var(${INK_PROPERTY});
-                   font-family: var(${FONT_PROPERTY}); font-size: var(${FONT_SIZE_PROPERTY}); }
+                   font-family: var(${FONT_PROPERTY}); font-size: var(${FONT_SIZE_PROPERTY});
+                   /* As a grid or flex item the element may be narrower than its
+                      columns: they scroll inside it (issue #764). */
+                   min-width: 0; }
          /* Density. `normal` is `:host` itself, so a grid without the attribute
             is a normal one rather than a fourth, nameless density. */
          :host([${DENSITY_ATTRIBUTE}="${compact_name}"]) { ${ROW_HEIGHT_PROPERTY}: ${compact_row}px;
@@ -28,7 +31,11 @@ ${themes}
                              height: var(${FILTER_HEIGHT_PROPERTY}); padding: 0 var(${PAD_PROPERTY});
                              background: var(${SURFACE_2_PROPERTY});
                              border-bottom: 1px solid var(${LINE_STRONG_PROPERTY});
-                             overflow-x: auto; overflow-y: hidden; white-space: nowrap; }
+                             overflow-x: auto; overflow-y: hidden; white-space: nowrap;
+                             /* Its fields are as wide as the columns, so they must
+                                not widen the grid the columns fill: in a container
+                                that sizes to content it grew without end (#764). */
+                             contain: inline-size; }
          /* The row is the scroller; its fields stand in this track (see
             `build_filter`). */
          [part="filter"] > [data-filter-track] { display: flex; align-items: center; gap: 0;
