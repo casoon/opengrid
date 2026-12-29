@@ -301,6 +301,8 @@ const presets = [
   /* Views */
   .og-views {
     display: grid;
+    /* Not as wide as the grid's columns, which would run out of the stage. */
+    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
   }
   .og-tabs {

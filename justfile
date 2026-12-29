@@ -154,6 +154,8 @@ measure-engine:
 # der Baselines-Job der CI bauen darüber dasselbe — jeder für sich gepflegt, sind
 # sie auseinandergelaufen (#343).
 e2e-prepare: wasm-build-components wasm-build package mcp-elements
+    # Die Dateien, aus denen /first-look/ der Projektseite lädt (site-assets.spec.js).
+    node site/scripts/demo-assets.mjs
     # Die Hybrid-Specs (Punkt 28) fahren gegen einen echten opengrid-server, den
     # Playwright startet. Hier gebaut, damit dort nur noch gestartet wird — ein
     # Kaltbau innerhalb des webServer-Timeouts wäre ein Glücksspiel.

@@ -137,6 +137,8 @@ Two things belong in every release entry and are easy to leave out:
   have such a name, and a flat tree no longer fails over a hidden `level` or `path`. With a row
   filter, a filter may be nested as deep as without one
   ([#748](https://github.com/casoon/opengrid/issues/748)).
+- **Pages:** the grids on [/first-look/](https://casoon.github.io/opengrid/first-look/) load again;
+  they stayed empty since 0.24.0. The one under *Views are values* no longer runs out of its frame.
 
 ## [1.0.0-rc.1] - 2026-12-10
 

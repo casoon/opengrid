@@ -11,7 +11,9 @@ const out = resolve(repo, 'site/public/opengrid');
 
 const files = {
   'packages/opengrid/loader.js': 'loader.js',
-  // loader.js imports it (#391); the collation module behind it is fetched only by a sort by
+  // What loader.js is made of; tests/e2e/site-assets.spec.js loads the copy.
+  'packages/opengrid/src': 'src',
+  // src/wasm.js imports it (#391); the collation module behind it is fetched only by a sort by
   // a locale, which the demo does not make, so it is not copied.
   'packages/opengrid/collation.js': 'collation.js',
   'packages/opengrid/pkg': 'pkg',
