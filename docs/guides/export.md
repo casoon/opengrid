@@ -258,7 +258,7 @@ in [The public API → Exporting a pivot](../../api/#exporting-a-pivot).
 
 ### A pivot as a workbook
 
-An XLSX file is written by the server, for a pivot as for the grid's rows. `exportPivot` asks the
+A pivot's XLSX file is always written by the server, never in the tab. `exportPivot` asks the
 server for the pivot the element shows and answers the workbook:
 
 ```js
