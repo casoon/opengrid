@@ -24,7 +24,7 @@ or split between the two, with the same results everywhere.
   the engine in the tab.
 - **Column titles** — the page names its columns, in its own language, wherever the grid
   names them.
-- **Export** — what the reader sees, every match of it, as CSV or JSON; XLSX from the server.
+- **Export** — what the reader sees, every match of it, as CSV, JSON or XLSX.
 - **A resource report** — every answer as an event (where it ran, how long, how big), and
   what the engine holds in memory.
 - **Data without JavaScript** — a page can put its own `<table>` inside an element, for
@@ -182,8 +182,8 @@ const query = module.get_query(grid);               // the reader's view, withou
 const blob = await exportRows(provider, query, { format: "csv" });
 ```
 
-CSV per RFC 4180 with a guard against formula injection, or JSON; through
-`createRestProvider` also XLSX, written by the server (`format: "xlsx"`). A pivot exports as
+CSV per RFC 4180 with a guard against formula injection, JSON, or XLSX (`format: "xlsx"`),
+written by the server through `createRestProvider` and in the tab otherwise. A pivot exports as
 shown with `get_pivot`, and as XLSX from a server with `exportPivot`. For paper and PDF,
 `await module.prepare_print(grid)` builds a plain table of every match, and `window.print()` prints
 it. See [Export](https://github.com/casoon/opengrid/blob/main/docs/guides/export.md).

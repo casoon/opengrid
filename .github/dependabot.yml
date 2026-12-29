@@ -14,6 +14,24 @@ updates:
     groups:
       npm:
         patterns: ["*"]
+  # Projects of their own, each with its own lockfile.
+  - package-ecosystem: npm
+    directory: /site
+    schedule:
+      interval: monthly
+    groups:
+      site:
+        patterns: ["*"]
+  - package-ecosystem: npm
+    directory: /bench
+    schedule:
+      interval: monthly
+    # The version the measurements compare with, moved by hand (bench/README.md).
+    ignore:
+      - dependency-name: "@casoon/opengrid"
+    groups:
+      bench:
+        patterns: ["*"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
