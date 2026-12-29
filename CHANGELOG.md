@@ -29,6 +29,8 @@ Two things belong in every release entry and are easy to leave out:
 - **Contributors:** `scripts/vo-log.mjs` reads VoiceOver again: its AppleScript named a variable
   `front`, an AppleScript keyword, and failed on its first poll; nothing spoken yet is no longer
   logged as `missing value` ([#668](https://github.com/casoon/opengrid/issues/668)).
+- **Contributors:** `just package` knows again which binaryen CI pins and warns only about another
+  one.
 
 ### Fixed
 
