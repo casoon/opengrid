@@ -98,6 +98,10 @@ pub fn rustls_connector(
         }
     }
 
+    // Deprecated since rustls 0.23.48, because `ring` has no post-quantum
+    // algorithms. It stays: `ring` is chosen for how it builds (see Cargo.toml),
+    // and `connect_with_tls` takes any other connector.
+    #[allow(deprecated)]
     let provider = Arc::new(rustls::crypto::ring::default_provider());
     let config = rustls::ClientConfig::builder_with_provider(provider)
         .with_safe_default_protocol_versions()
