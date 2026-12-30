@@ -114,11 +114,11 @@
     }
   },
   "devDependencies": {
-    "@solidjs/web": "2.0.4",
-    "@types/react": "19.3.3",
-    "solid-js": "2.0.4",
-    "svelte": "5.59.2",
-    "vue": "3.5.46"
+    "@solidjs/web": "2.0.6",
+    "@types/react": "19.3.4",
+    "solid-js": "2.0.6",
+    "svelte": "5.63.0",
+    "vue": "3.5.48"
   },
   "engines": {
     "node": ">=22.12.0"
