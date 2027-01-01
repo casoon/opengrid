@@ -9,14 +9,14 @@
     "type-check": "astro check"
   },
   "dependencies": {
-    "@casoon/chartlet": "^0.23.0",
+    "@casoon/chartlet": "^0.28.0",
     "@casoon/pages-theme": "^0.30.4",
-    "astro": "^7.3.2"
+    "astro": "^7.5.4"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.10",
-    "@types/node": "^24.13.4",
-    "typescript": "^6.0.3"
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
